@@ -92,13 +92,17 @@ class Fixture:
 
 
 @contextmanager
-def baseline(fixture):
+def baseline(fixture, *, chain=None, certificate="server", alpn="http/1.1", mutual=True):
     """Owned comparison used only to reproduce the missing HTTP authority checks."""
     report = fixture.work / "baseline-ready.log"
     args = [fixture.openssl, "s_server", "-accept", "127.0.0.1:0", "-naccept", "1", "-www",
-            "-cert", "server.pem", "-key", "server.key", "-Verify", "1", "-verify_return_error",
+            "-cert", certificate + ".pem", "-key", certificate + ".key", "-verify_return_error",
             "-verifyCAfile", "client-root.pem", "-tls1_3", "-groups", "MLKEM768", "-sigalgs", "mldsa65",
-            "-ciphersuites", CIPHER, "-alpn", "http/1.1", "-no_ticket", "-num_tickets", "0", "-no_cache"]
+            "-ciphersuites", CIPHER, "-alpn", alpn, "-no_ticket", "-num_tickets", "0", "-no_cache"]
+    if mutual:
+        args += ["-Verify", "1"]
+    if chain:
+        args += ["-cert_chain", chain]
     with report.open("wb") as output, subprocess.Popen(args, cwd=fixture.work, env=fixture.env,
             stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.DEVNULL) as child:
         try:

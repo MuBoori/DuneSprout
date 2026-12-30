@@ -32,6 +32,23 @@
    --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
    --rsa-certificate %{dep:../pq_postgres/rejected-test-root.pem})))
 
+(rule
+ (alias controlled_client)
+ (deps startup.py qualify.py qualify_dispatch.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:qualify_controlled.py}
+   --worker %{exe:installed_probe.exe}
+   --helper %{dep:../../lib/http_pq/framework-pq-http-helper}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --source %{dep:controlled_client.c}
+   --cert-policy %{dep:../../lib/db_pq/native/cert_policy.h}
+   --rsa-certificate %{dep:../pq_postgres/rejected-test-root.pem}
+   -- %{cc})))
+
+(alias
+ (name qualification)
+ (deps (alias controlled_client)))
+
 (executable
  (name listener_probe)
  (modules listener_probe)

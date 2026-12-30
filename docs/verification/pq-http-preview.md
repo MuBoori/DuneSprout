@@ -26,11 +26,29 @@ RSA-only signatures, an extra RSA client certificate, expired clients,
 typed routing, bounded slots, cancellation, listener shutdown and enrollment
 revocation. See the [loopback matrix](pq-http-loopback-2026-12-05.md).
 
-**[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.** This client is a test peer. A generic PKIX control
-accepted an unused RSA certificate. The fixture rejects such client material,
-but a supported application client still needs equivalent enforcement on the
-server path, including presented certificates and the trust anchor. Require a
-reviewed client implementation, a deployed ingress with authenticated handoff,
-and evidence under sustained load before proposing production support.
-Browser compatibility, remote PostgreSQL and production serving remain outside
-this result.
+## Controlled application client
+
+The `@test/http_pq/qualification` gate now includes
+[`@test/http_pq/controlled_client`](../../test/http_pq/qualify_controlled.py).
+It compiles an [uninstalled client](../../test/http_pq/controlled_client.c)
+against the same pinned archives. The harness owns the socket and injects
+synthetic credentials through a bounded pipe. The client only accepts test
+mode, one connected IPv4 loopback socket, one authority and `GET /reading/41`.
+The typed handler must run once and return `reading=41`.
+
+The generic PKIX comparison deliberately demonstrates that an extra RSA
+certificate can be ignored. The controlled peer checks the entire presented
+list and the independently verified path against its enrolled leaf and root.
+It requires mutual authentication, the exact DNS SAN, the pinned TLS profile
+and a clean end to the bounded response. The harness tries another leaf under
+the same root, extra chain material, wrong trust roots, expired credentials,
+missing client authentication, wrong ALPN and mismatched keys. It swaps
+the server enrollment between fresh processes and requires rejection of the
+old pin. A silent peer must hit the four-second process deadline.
+
+**[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.**
+Both clients are test peers. This experiment has no production key store,
+online revocation, private routes or authenticated handoff. Require an
+independently reviewed client, rotation under traffic, deployed ingress and
+sustained-load evidence before proposing support. General browser access,
+remote PostgreSQL and production serving remain outside this result.
