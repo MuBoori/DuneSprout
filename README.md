@@ -2,11 +2,43 @@
 
 # DuneSprout
 
-A Laravel-inspired framework built with OCaml 5 and Eio, organized as separate packages with one default stack. Package names are working names. The architecture requires post-quantum cryptography by default and excludes RSA; see the [security amendment](docs/superpowers/specs/2026-12-03-post-quantum-security.md) for implemented controls and remaining qualification.
+DuneSprout is a Laravel-inspired, full-stack web framework for OCaml 5 and Eio.
+Start with one [generated application](#generate-an-application) or use individual
+[packages](#packages). The same OCaml types connect your routes, forms, database
+queries and views.
 
-**Status: working development foundation.** The local account slice supports preprovisioned sign-in and sign-out. The PostgreSQL queue supports transactional submission, fenced claims, local effect receipts and pruning. Ordered chains advance after the preceding step settles. Batches run independent jobs and retain progress after member pruning. [Queue chains](docs/queue-chains.md) · [Job batches](docs/queue-batches.md) Optional browser registration verifies a new address before normal sign-in. A full ORM and broader Laravel functionality remain open. PostgreSQL repositories and migrations work against real database tests. See the [feature overview](docs/laravel-parity.md), [Laravel acceptance inventory](docs/laravel-acceptance.md), [machine-readable checklist](config/laravel-acceptance.json) and [security status](docs/security-status.md).
+**Development preview.** Production serving is disabled. A full ORM and broader
+Laravel parity are still in progress. See the [release plan](docs/release-plan.md)
+and [security status](docs/security-status.md).
 
-**Development only.** Production serving is disabled. The [release plan](docs/release-plan.md) tracks the open-source preview and production requirements.
+## Features
+
+| Area | What you can build |
+| --- | --- |
+| [Routing](docs/routing.md) | Define named endpoints with typed parameters, generate links and bind [protected pages](#adding-a-protected-page) to the signed-in account. |
+| [Validation](docs/validation.md) | Decode forms and [nested JSON](docs/structured-json.md) into typed values. Reject unknown or duplicate fields before running domain rules. |
+| [Views](docs/views.md) and [localization](docs/localization.md) | Compose escaped HTML with typed links. Compile JSON translations into OCaml functions, as in [Daybook’s English and Arabic UI](examples/daybook/README.md). |
+| [Authentication](docs/accounts.md) | Add sign-in, sign-out, PostgreSQL-backed sessions and CSRF protection. Opt into [verified registration](docs/account-registration.md) and [account recovery storage](docs/account-recovery.md). |
+| [PostgreSQL](docs/postgresql.md) | Use typed, parameterized queries, bounded connection pools, scoped transactions and keyset pagination. See how [owner-scoped notes](examples/owner_notes/owner_notes.ml) keep each account’s data separate. |
+| [Migrations](docs/postgresql.md) | Generate migration source, preview changes, check status and roll back a step or batch. Checksums and locks guard execution. [Concurrent indexes](docs/postgresql.md#concurrent-b-tree-creation) have a separate recovery workflow. |
+| [Background jobs](#generate-an-application) | Register a typed job once to wire storage, dispatch and a worker. Submit jobs transactionally, run [ordered chains](docs/queue-chains.md), track [batches](docs/queue-batches.md) or [schedule jobs](docs/scheduling.md) in UTC. |
+| [Application services](docs/notifications.md) | Deliver notifications to a database inbox, [cache values](docs/cache.md) and manage files through [local storage](docs/local-storage.md). |
+| [JSON APIs](docs/json-api.md) | Return typed JSON:API resources with bounded encoding and [ARM64 acceleration](docs/verification/benchmark-json-neon-2026-12-05.md) where available. |
+| [HTTP server](#serve-on-multiple-domains) | Run a loopback server with limits on headers, bodies, connections and request time. Supported applications can use up to four OCaml domains. |
+| [Developer and AI tools](docs/discovery.md) | Inspect compiled routes, migrations and command effects with `inspect --json`. Generated apps expose conventions and code examples through `docs --json`. Both work offline. |
+| [Testing](docs/test-clients.md) | Exercise HTTP and console handlers, capture logs and fake queue dispatch. The framework also tests rejected programs, live HTTP requests and disposable PostgreSQL databases. |
+
+### Security boundaries
+
+The build checks compiled artifacts for restricted APIs and unsafe compiler
+settings. The [cryptography package](docs/cryptography.md) supports Argon2id
+password hashing, authenticated envelopes, ML-KEM-768 and ML-DSA-65.
+The [transport policy](docs/superpowers/specs/2026-12-03-post-quantum-security.md)
+requires post-quantum protection and excludes RSA. PostgreSQL TCP connections
+remain disabled pending qualification. Use private Unix sockets for local development.
+
+For a feature-by-feature comparison, see the [Laravel coverage guide](docs/laravel-parity.md),
+[acceptance inventory](docs/laravel-acceptance.md) and [machine-readable checklist](config/laravel-acceptance.json).
 
 ## Start here
 
@@ -30,24 +62,6 @@ Use the [repository example](examples/owner_notes/owner_notes.ml) to
 scope queries to the verified recipient. Keep form decoding and rendering
 in the browser module. See [PostgreSQL relationships](docs/postgresql.md#account-private-relationships)
 for database integrity checks.
-
-## Framework overview
-
-Implemented now:
-
-- Typed form and structured JSON request schemas reject unknown and duplicate fields. JSON supports nested records, arrays, tagged unions, and explicit admission bounds. [Structured JSON](docs/structured-json.md)
-- Typed JSON:API resources use the framework's bounded encoder, with automatic ARM64 NEON string scanning and a scalar fallback. [JSON:API resources](docs/json-api.md) · [Encoder benchmarks and qualification](docs/verification/benchmark-json-neon-2026-12-05.md)
-- [Typed translation functions from JSON](docs/localization.md) with an [English and Arabic Daybook example](examples/daybook/README.md).
-- Opaque local URLs and compiled, escaped HTML views.
-- Named typed endpoints, reviewed access checks and offline route discovery. Numeric GET routes support a checked positive 64-bit ID and typed reverse links.
-- A loopback Eio HTTP server with bounded headers, bodies, connections, and cooperative request deadlines. Qualified public and account applications can serve on one through four domains. [Supported profiles and measurements](docs/verification/http-multicore-2026-12-05.md)
-- A compiler-artifact checker for restricted APIs and unsafe compiler settings.
-- Typed, parameterized PostgreSQL queries, bounded pooling, scoped transactions and authenticated keyset pagination.
-- Checksummed, locked migrations with status, previews and batch/step rollback. Registered concurrent B-tree builds have separate durable intent and recovery commands. [Online index runbook](docs/postgresql.md#concurrent-b-tree-creation)
-- Typed notes repositories, a migration generator and versioned JSON CLI output for agents. Generated applications publish their compiled conventions, workflow and OCaml examples with `docs --json`. [Developer discovery](docs/discovery.md)
-- Opt-in local accounts with PostgreSQL-backed paired sessions, native forms and shared admission across replicas. [Account runbook](docs/accounts.md)
-- Bounded ML-KEM-768 and ML-DSA-65 operations, authenticated envelopes, Argon2id passwords and random tokens. [Cryptography guide](docs/cryptography.md)
-- Unit, compile-failure, policy, real HTTP and isolated PostgreSQL integration tests.
 
 ## Serve on multiple domains
 
