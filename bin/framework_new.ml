@@ -279,7 +279,7 @@ let guide topic =
   | "data" -> result [
       section "migration" "Preview make:migration:preview NAME --json, generate with make:migration, register in database/migrations/dune and app_migrations.ml. Never edit applied versions. Review config/ grants separately.";
       section "relations" "For account-private data use Schema.Owner_scoped.create ~belongs_to:[(field,parent)] table fields. Append action lists parent first. It generates id, owner_id, unique owner/id and same-owner link columns and constraints. Use ~optional for nullable links. For custom keys see Schema.Unique.make and Schema.Foreign_key.composite.";
-      section "queries" "Use typed Query.table, column, param, equal and and_. For multiple parameters pair Sql_type.scalar codecs via Sql_type.pair and project with Query.left/right. See lib/db/query.mli and app/repositories/owner_notes.ml in authenticated apps.";
+      section "queries" "Use typed Query.table, column, param, equal and and_. Name multiple arguments with Query.Params.(build (n @: n @: last text)) @@ fun params owner_id note_id value -> ... . Bind (owner,(id,value)) in that order. See app/repositories/owner_notes.ml.";
       section "access" "A generated shared repository is not owner-scoped. Follow Account_service.Recipient.with_owner with a live grant and Postgres.Work.with_access inside the transaction. Bind the verified recipient on every read and write. Register modules in app/repositories/dune."
     ]
   | "web" -> result [

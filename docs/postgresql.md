@@ -49,6 +49,25 @@ let add = O.insert_pair folder_id label
 let rename = O.compare_and_set label
 ```
 
+For a custom mutation, name the parameters once in their binding order.
+The builder creates the codec and typed placeholders together. The names
+are OCaml variables. They never enter the SQL text.
+
+```ocaml
+let rename_by_id =
+  let n = Sql_type.int64 and text = Sql_type.text () in
+  let owner = Query.column files "owner_id" n and id = Query.column files "id" n in
+  Query.Params.(build (n @: n @: last text)) @@ fun params owner_id file_id value ->
+    Query.update files ~params [Query.set label value]
+      ~where:(Query.and_ (Query.equal owner owner_id) (Query.equal id file_id))
+```
+
+Bind `(owner,(id,value))` in that order. The assignment uses the third
+parameter even though it appears first in SQL. For stale-write protection
+include the expected revision in the predicate, as in
+[owner notes](../examples/owner_notes/owner_notes.ml). Parameter types
+cannot distinguish two identifiers that are both `int64`.
+
 Inside `Postgres.Work.with_access`, use the following bindings.
 
 | Query | Work operation | Parameters | Successful result |

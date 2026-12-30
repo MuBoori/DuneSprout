@@ -23,6 +23,8 @@ let doc_source = Query.Jsonb.required doc
 let _ = Schema.Jsonb_index.make ~name:"docs_gin" ~opclass:Jsonb_ops doc_source
 let nullable_doc = Query.column parent "optional_doc" (Sql_type.option doc_type)
 let _ = Query.Jsonb.contains doc_source (Query.param doc_type)
+let _ = Query.Params.(build (Sql_type.int64 @: last doc_type)) @@
+  fun _ _ document -> Query.Jsonb.contains doc_source document
 let _ = Query.Jsonb.has_key (Query.Jsonb.optional nullable_doc) (Query.param Sql_type.json_key)
 let _ = Schema.Default.column doc (Result.get_ok (Jsonb.of_string "{}"))
 let child = Query.table "children"
@@ -161,6 +163,12 @@ let _ = Postgres.Versioned.find ~scope:scope_a
 '''
 
 fixtures = [
+    ("named_parameter_rejects_wrong_scalar",
+     "let bad = Query.Params.(build (Sql_type.int64 @: last doc_type)) @@ fun _ number _ -> Query.Jsonb.contains doc_source number",
+     "Jsonb.t"),
+    ("named_parameter_rejects_wrong_input",
+     "let bad = Query.Params.(build (Sql_type.int64 @: last doc_type)) @@ fun (params : string Sql_type.t) _ _ -> params",
+     "string"),
     ("catalog_presence_raw_column", 'let bad s = Postgres.Catalog.has_column s (Identifier.make "notes") "body"', "Identifier.t"),
     ("catalog_set_raw_column", 'let bad s = Postgres.Catalog.has_columns s (Identifier.make "notes") ["body"]', "Identifier.t"),
     ("catalog_page_raw_cursor", 'let bad s = Postgres.Catalog.columns_page ~after:"body" s (Identifier.make "notes")', "Column_cursor.t"),
