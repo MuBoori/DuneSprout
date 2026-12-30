@@ -161,12 +161,28 @@ def build_openssl(source, prefix, image, jobs):
     run(source, "make", "install_sw", f"DESTDIR={image}")
 
 
+def add_libpq_runpath(pc, prefix):
+    # Keep the binding and its consumers on the qualified libpq when a child
+    # clears LD_LIBRARY_PATH. Use the final libdir, never the staging directory.
+    if re.search(r"[:,\s$]", str(prefix)):
+        raise ValueError("unsafe Linux libpq runtime search path")
+    text = pc.read_text()
+    libs = "Libs: -L${libdir} -lpq"
+    fields = [line for line in text.splitlines() if line.startswith("Libs:")]
+    if fields != [libs]:
+        raise ValueError("unexpected libpq pkg-config linker flags")
+    pc.write_text(text.replace(libs, libs + " -Wl,-rpath,${libdir}"))
+
+
 def build_postgres(source, build, prefix, image, jobs):
     build.mkdir()
     run(build, source / "configure", f"--prefix={prefix}", f"--libdir={prefix / 'lib'}",
         "--without-readline", "--without-zlib", "--without-openssl")
     run(build, "make", f"-j{jobs}")
     run(build, "make", "install", f"DESTDIR={image}")
+    if sys.platform == "linux":
+        staged = image / prefix.relative_to(prefix.anchor)
+        add_libpq_runpath(staged / "lib/pkgconfig/libpq.pc", prefix)
 
 
 def build_argon2(source, staged, pin, jobs):

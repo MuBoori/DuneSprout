@@ -6,6 +6,8 @@ import subprocess
 import sys
 import tempfile
 
+from crypto_cli_images import openssl_images
+
 inputs = Path(sys.argv[1]).resolve()
 harness = Path(__file__).with_name("test_crypto_pq_cli.py").resolve()
 artifact = Path("../lib/crypto/crypto_artifact.path")
@@ -20,6 +22,19 @@ with tempfile.TemporaryDirectory(prefix="framework-cli-libraries-") as directory
     other.mkdir()
     for library in (crypto, ssl):
         shutil.copy2(library, other / library.name)
+    # Replay Darwin's shared-cache trace on either CI host. The system image
+    # cannot supply either required library or hide another loaded copy.
+    def trace(*paths):
+        return "\n".join(f"dyld[42]: <UUID> {path}" for path in paths)
+
+    cached = "/usr/lib/libcrypto.46.dylib"
+    selected = {crypto.resolve(strict=True), ssl}
+    assert openssl_images(trace(crypto, ssl, cached), "darwin") == selected
+    assert openssl_images(trace(ssl, cached), "darwin") == {ssl}
+    extra = other / "libcrypto.46.dylib"
+    extra.touch()
+    assert openssl_images(trace(crypto, ssl, cached, extra), "darwin") == selected | {extra.resolve()}
+
     env = dict(os.environ)
     env["DYLD_LIBRARY_PATH" if darwin else "LD_LIBRARY_PATH"] = str(other)
     command = [sys.executable, harness, inputs]
