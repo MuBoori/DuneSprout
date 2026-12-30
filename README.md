@@ -11,9 +11,10 @@ and run background jobs from the same codebase.
 > [!WARNING]
 > **Development preview.** Use an isolated environment and test data only.
 > Production serving is disabled. Our dependency audit flagged the pinned
-> OpenSSL 3.5.10. GitHub Actions could not start the pre-publication checks
-> because of an account billing restriction. See the [security status](docs/security-status.md)
-> and [release plan](docs/release-plan.md) before trying the framework.
+> OpenSSL 3.5.10. The [clean Linux install](https://github.com/MuBoori/DuneSprout/actions/runs/52753618765)
+> passed for the public preview. Full hosted verification and a dependency
+> update remain open. See the [security status](docs/security-status.md)
+> and [production roadmap](docs/release-plan.md).
 
 With `framework-kit` installed, try the public starter in a trusted directory.
 
@@ -124,7 +125,7 @@ DuneSprout does not yet include a full ORM or cover all of Laravel. See the [Lar
 
 - [Build and run the demo](CONTRIBUTING.md#run-a-first-example) or read the [development guide](docs/development.md).
 - [Contribute a change](CONTRIBUTING.md), read the [code of conduct](CODE_OF_CONDUCT.md) or [report a vulnerability privately](SECURITY.md).
-- Check the [changelog](CHANGELOG.md) and [release plan](docs/release-plan.md).
+- Check the [changelog](CHANGELOG.md) and [production roadmap](docs/release-plan.md).
 
 Original code, docs and starter templates use [Apache-2.0](LICENSE).
 See [third-party notices and generated application terms](THIRD_PARTY_NOTICES.md).

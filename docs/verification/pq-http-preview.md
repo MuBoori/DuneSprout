@@ -26,7 +26,7 @@ RSA-only signatures, an extra RSA client certificate, expired clients,
 typed routing, bounded slots, cancellation, listener shutdown and enrollment
 revocation. See the [loopback matrix](pq-http-loopback-2026-12-05.md).
 
-**P0.7 remains open.** This client is a test peer. A generic PKIX control
+**[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.** This client is a test peer. A generic PKIX control
 accepted an unused RSA certificate. The fixture rejects such client material,
 but a supported application client still needs equivalent enforcement on the
 server path, including presented certificates and the trust anchor. Require a
