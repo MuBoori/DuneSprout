@@ -8,7 +8,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "application_skeleton"))
-from test_generator import installed, run
+from test_generator import installed, repin, run
 from test_cli import qualify
 
 
@@ -34,8 +34,8 @@ def check(app, env, profile):
     marker = "let commands = ["
     assert source.count(marker) == 1
     main.write_text(source.replace(marker, marker + """
-  command "fixture:lifecycle" "Run a reviewed lifecycle fixture." "listener"
-    ~json:true Lifecycle_fixture.term;"""))
+  listener ~json:true "fixture:lifecycle" "Run a reviewed lifecycle fixture."
+    Lifecycle_fixture.term;"""))
     dune = parent / "dune"
     config = dune.read_text()
     assert config.count("(modules main ") == 1 and config.count("(libraries app_config ") == 1
@@ -52,6 +52,8 @@ def check(app, env, profile):
         opam.write_text(source.replace("depends: [", """depends: [
   "framework-console" {= "0.1.0~dev"}
   "framework-console-eio" {= "0.1.0~dev"}"""))
+    # Record the reviewed bootstrap rule and console dependencies.
+    repin(app)
     run([*build, "bootstrap/main.exe", "bootstrap/main.bc", "bootstrap/companion.exe",
          "app-console-signal.install"], app, env)
     prefix = app.parent / "signal-consumer"
@@ -66,7 +68,11 @@ def check(app, env, profile):
     object_dir = app / "_build/default/bootstrap"
     companion = object_dir / "companion.exe"
     for executable in (prefix / "bin/app-console-signal", object_dir / "main.bc"):
-        qualify(executable, companion, isolated)
+        refused = subprocess.run([executable, "fixture:lifecycle", "--action", "normal"],
+                                 cwd=app, env=isolated, capture_output=True, timeout=8)
+        assert (refused.returncode, refused.stdout, refused.stderr) == (
+            3, b"", b"Production listener disabled.\n")
+        qualify(executable, companion, dict(isolated, FRAMEWORK_ENV="test"))
         result = subprocess.run([executable, "inspect", "--json"], cwd=app, env=isolated,
                                 capture_output=True, timeout=8)
         assert result.returncode == 0 and result.stderr == b""

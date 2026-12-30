@@ -509,7 +509,7 @@ module Registry : sig
      FRAMEWORK_ENV it prints the environment error and exits 2, before the
      body runs. It takes the registry's --grant, which is refused in
      development and test and never admits a listener in production. *)
-  val listener : string -> string -> (unit -> int) Term.t -> command
+  val listener : ?json:bool -> string -> string -> (unit -> int) Term.t -> command
   (* A database_read command. Its body is a thunk that runs only after
      Cmdliner has parsed the invocation and the registry has admitted it; in
      production it needs a read grant. Cmdliner evaluates the term that
@@ -579,14 +579,14 @@ end = struct
     Audit.granted ~application ~operation:name ~grant_class ~grant ~arguments:(Audit.invocation_arguments name)
       ~last_failure ~fail:(fun ({status; code; message} : Audit.failure) -> emit ~json name (Error {status; code; message}))
       body
-  let listener name doc term =
+  let listener ?(json=false) name doc term =
     let run body grant = match environment () with
       | Error issue -> prerr_endline issue.message; issue.status
       | Ok Config.Production -> prerr_endline "Production listener disabled."; 3
       | Ok (Config.Development | Config.Test) when Option.is_some grant ->
           prerr_endline "grant_invalid: Grants apply only in production"; 3
       | Ok (Config.Development | Config.Test) -> body () in
-    {name; effect_kind="listener"; json=false; pretend=false; gated=true; production=Audit.Refused; preview=None;
+    {name; effect_kind="listener"; json; pretend=false; gated=true; production=Audit.Refused; preview=None;
      run=Cmd.v (Cmd.info name ~doc) Term.(const run $ term $ grant)}
   let read name doc ~json:json_output term =
     let json = if json_output then json else Term.const false in

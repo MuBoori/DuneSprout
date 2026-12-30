@@ -8,7 +8,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "application_skeleton"))
-from test_generator import installed, run
+from test_generator import installed, repin, run
 from test_cli import qualify
 
 PACKAGES = ("framework-console", "framework-console-eio", "framework-console-terminal")
@@ -35,8 +35,8 @@ def check(app, env, profile):
     marker = "let commands = ["
     assert source.count(marker) == 1
     main.write_text(source.replace(marker, marker + """
-  command "fixture:prompt" "Run a typed preview fixture." "listener"
-    ~json:true Prompt_fixture.term;"""))
+  listener ~json:true "fixture:prompt" "Run a typed preview fixture."
+    Prompt_fixture.term;"""))
     dune = parent / "dune"
     config = dune.read_text()
     assert config.count("(modules main ") == 1 and config.count("(libraries app_config ") == 1
@@ -48,6 +48,8 @@ def check(app, env, profile):
         assert source.count("depends: [") == 1
         pins = "".join(f'\n  "{package}" {{= "0.1.0~dev"}}' for package in PACKAGES)
         opam.write_text(source.replace("depends: [", "depends: [" + pins))
+    # Record the reviewed bootstrap rule and console dependencies.
+    repin(app)
     run([*build, "bootstrap/main.exe", "bootstrap/main.bc", "app-console-prompt.install"], app, env)
     prefix = app.parent / "prompt-consumer"
     run(["dune", "install", "--profile", profile, "--prefix", prefix, "app-console-prompt"], app, env)
@@ -59,7 +61,11 @@ def check(app, env, profile):
     isolated = dict(env, FRAMEWORK_ENV="production", FRAMEWORK_DATABASE_URL="offline-canary",
                     CAML_LD_LIBRARY_PATH=os.pathsep.join(library_paths))
     for executable in (prefix / "bin/app-console-prompt", app / "_build/default/bootstrap/main.bc"):
-        qualify(executable, isolated)
+        refused = subprocess.run([executable, "fixture:prompt", "--progress-only"],
+                                 cwd=app, env=isolated, capture_output=True, timeout=8)
+        assert (refused.returncode, refused.stdout, refused.stderr) == (
+            3, b"", b"Production listener disabled.\n")
+        qualify(executable, dict(isolated, FRAMEWORK_ENV="test"))
         result = subprocess.run([executable, "inspect", "--json"], cwd=app, env=isolated,
                                 capture_output=True, timeout=8)
         assert result.returncode == 0 and result.stderr == b""
