@@ -17,7 +17,7 @@
 (executable
  (name validation_fixture)
  (modules validation_fixture)
- (libraries framework-auth.bootstrap framework-auth.browser framework-auth.service framework-core
+ (libraries owner_notes_app framework-auth.bootstrap framework-auth.browser framework-auth.service framework-core
   framework-db framework-http framework-http.internal framework-http.bootstrap caqti-eio eio eio_main))
 
 (rule

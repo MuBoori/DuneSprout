@@ -26,6 +26,13 @@ module Input : sig
       each decoded application value to 64 bytes. *)
   val protected_form : 'a Framework_core.Validation.t -> 'a protected_form option
 
+  (** The declared names must match the schema exactly, including optional
+      fields. Up to eight values, each bounded at declaration to at most 256
+      UTF-8 bytes before trimming, 2048 bytes total and 8192 encoded bytes
+      including CSRF. Validation can impose narrower constraints. *)
+  val declared_form : Framework_core.Recipient_form.Extended.t ->
+    'a Framework_core.Validation.t -> 'a protected_form option
+
   (** Decode the same bounded JSON envelope as [recipient_json] for a
       protected change. A successful decode provides typed input. The
       prepared change still requires session and CSRF verification through
