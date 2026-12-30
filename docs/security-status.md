@@ -1,5 +1,20 @@
 # Security implementation status
 
+## Development preview
+
+The pre-publication audit flagged the [OpenSSL 3.5.10 pin](../config/native-dependencies.json).
+A dependency update and repeat qualification of the native libraries and
+transport remain outstanding. Keep this preview isolated from real traffic,
+credentials and production data.
+
+Both framework test profiles and a clean package install passed locally on
+macOS with PostgreSQL 15.20. The pre-publication GitHub Actions jobs stopped
+before running any steps because of an account billing restriction. Hosted
+Linux and macOS verification remains separate from those local results.
+See [the workflows](https://github.com/MuBoori/DuneSprout/actions) for current runs.
+
+## Evidence by boundary
+
 The [security contract](superpowers/specs/2026-12-03-ocaml-framework-security-contract.md) is the requirement. This page records current evidence and gaps. The framework is **not yet compliant with the full contract** and is for local development.
 
 | Boundary | Implemented evidence | Remaining work |

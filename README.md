@@ -6,8 +6,16 @@
 
 DuneSprout is a full-stack OCaml 5 and Eio framework built for developers
 and AI coding agents. Generate an app, build a typed PostgreSQL repository
-and run background jobs from the same codebase. With `framework-kit`
-installed, try the public starter in a trusted directory.
+and run background jobs from the same codebase.
+
+> [!WARNING]
+> **Development preview.** Use an isolated environment and test data only.
+> Production serving is disabled. Our dependency audit flagged the pinned
+> OpenSSL 3.5.10. GitHub Actions could not start the pre-publication checks
+> because of an account billing restriction. See the [security status](docs/security-status.md)
+> and [release plan](docs/release-plan.md) before trying the framework.
+
+With `framework-kit` installed, try the public starter in a trusted directory.
 
 ```sh
 dsprout new my-app
@@ -16,9 +24,6 @@ FRAMEWORK_ENV=development dsprout serve
 ```
 
 [Run the demo](CONTRIBUTING.md#run-a-first-example) · [Generate an app](#generate-an-application) · [Explore features](#features)
-
-**Development preview.** Production serving is disabled. See the
-[release plan](docs/release-plan.md) and [security status](docs/security-status.md).
 
 ## Why DuneSprout?
 

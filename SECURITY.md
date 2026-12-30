@@ -5,13 +5,12 @@ forks and CI logs. Never include real credentials, customer data or key files.
 
 ## Where to report
 
-- During private development, contact the repository owner through the
-  existing private channel you use with the maintainer. Ask for a secure
-  exchange method before sending sensitive details.
-- At public launch, use **Security → Report a vulnerability** in the public
-  repository once the button is available. Check the destination repository
-  before submitting. If the button is missing, use a known private maintainer
-  channel. If you have neither route, withhold details until one is available.
+Use **Security → Report a vulnerability** in
+[MuBoori/DuneSprout](https://github.com/MuBoori/DuneSprout/security) when
+the private reporting button is available. Verify the repository name
+before submitting. If the button is missing, use a known private maintainer
+channel and ask for a secure way to exchange details. If neither route is
+available, withhold details until one is available.
 
 ## What to include
 
@@ -31,7 +30,7 @@ privately, confirm scope, arrange a fix and regression test, then coordinate
 disclosure and credit with the reporter. Request consent before naming a
 reporter. No response or patch deadline is guaranteed.
 
-Once the destination is public, the owner must enable [GitHub private vulnerability
+The owner must enable [GitHub private vulnerability
 reporting](https://docs.github.com/en/code-security/how-tos/report-and-fix-vulnerabilities/configure-vulnerability-reporting/configure-for-a-repository)
 on the destination repository and verify delivery and private replies with
 a harmless test report before inviting submissions.
