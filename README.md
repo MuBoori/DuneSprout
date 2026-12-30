@@ -2,14 +2,45 @@
 
 # DuneSprout
 
-DuneSprout is a Laravel-inspired, full-stack web framework for OCaml 5 and Eio.
-Start with one [generated application](#generate-an-application) or use individual
-[packages](#packages). The same OCaml types connect your routes, forms, database
-queries and views.
+**Build full-stack apps in OCaml. Let the compiler catch breaking changes.**
 
-**Development preview.** Production serving is disabled. A full ORM and broader
-Laravel parity are still in progress. See the [release plan](docs/release-plan.md)
-and [security status](docs/security-status.md).
+DuneSprout brings Laravel-style scaffolding, migrations and background jobs
+to OCaml 5 and Eio. Start with a working web app, then add a signed-in page,
+save data in PostgreSQL and dispatch a job from the same transaction.
+
+[Run the demo](CONTRIBUTING.md#run-a-first-example) · [Generate an app](#generate-an-application) · [Explore features](#features)
+
+**Development preview.** Production serving is disabled. See the
+[release plan](docs/release-plan.md) and [security status](docs/security-status.md).
+
+## Why DuneSprout?
+
+- **Spend less time wiring up jobs.** In an authenticated starter, register a
+  [typed job](#generate-an-application) once. DuneSprout connects the storage
+  migration, dispatch function and worker command. If the transaction rolls
+  back, the job rolls back with it.
+- **Keep each account’s data separate.** Declare an
+  [owner-scoped relationship](docs/postgresql.md#account-private-relationships)
+  and PostgreSQL rejects a note linked to another account’s folder, even if
+  a handler passes the wrong folder ID.
+- **Give your AI coding assistant the same map you use.**
+  [Inspect the compiled app](docs/discovery.md) with `inspect --json` to see
+  its actual routes, migrations and jobs. Use `docs --json` in a generated app
+  for examples that match its conventions. Both commands work offline.
+
+### What the compiler catches
+
+In [Daybook](examples/daybook/README.md), translators edit JSON. Developers
+call an OCaml function generated from those files.
+
+```ocaml
+let duration locale = Lang.minutes locale ~count:5
+```
+
+The same call renders **5 minutes** in English and **٥ دقائق** in Arabic.
+Pass `"5"` instead of the integer `5` and OCaml points to the call site.
+Leave out a required Arabic plural form and the [catalog compiler](docs/localization.md)
+stops the build. You can catch both mistakes before opening a browser.
 
 ## Features
 
@@ -37,7 +68,7 @@ The [transport policy](docs/superpowers/specs/2026-12-03-post-quantum-security.m
 requires post-quantum protection and excludes RSA. PostgreSQL TCP connections
 remain disabled pending qualification. Use private Unix sockets for local development.
 
-For a feature-by-feature comparison, see the [Laravel coverage guide](docs/laravel-parity.md),
+DuneSprout does not yet include a full ORM or cover all of Laravel. See the [Laravel coverage guide](docs/laravel-parity.md),
 [acceptance inventory](docs/laravel-acceptance.md) and [machine-readable checklist](config/laravel-acceptance.json).
 
 ## Start here
