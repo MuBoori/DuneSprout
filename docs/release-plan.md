@@ -4,9 +4,47 @@
 
 The [source preview](https://github.com/MuBoori/DuneSprout/commit/f3e13a596fdecc91b32cd3e0cc70b07a9a4b2ffa)
 is public under [Apache-2.0](../LICENSE) with [retained third-party terms](../THIRD_PARTY_NOTICES.md).
-There is no supported production release. The next milestone is a reproducible
-Linux build and one authenticated request through a qualified post-quantum
-transport. Keep the production refusal in place while either remains open.
+There is no supported production release. The active research question is whether one OCaml
+business rule can govern a whole application. Keep production serving disabled.
+
+## Research first
+
+1. **Write the rule once.** Use the [ticket workflow](typed-workflows.md)
+   to check whether the page and POST handler agree on the available action.
+   Keep the conditional PostgreSQL write and durable job in one transaction.
+   Count every place the rule still needs repeating, including migrations.
+2. **Measure how changes fail.** The [Service Desk pilot](../test/service_desk/README.md)
+   measures first submissions and agent effort. Follow it with the same
+   [five changes](typed-workflows.md#five-changes-to-compare) in Laravel Go,
+   Laravel Rust and both handwritten and typed DuneSprout. Record compiler
+   errors, developer test failures and defects that escape to the grader.
+   Only the two DuneSprout versions isolate the workflow abstraction.
+3. **Remove friction before growing the framework.** Try a larger,
+   schema-declared form on the desk. The [current limits](application-skeleton.md)
+   are three application fields and 64 decoded bytes per value. Prototype
+   eight fields and 256 bytes per value with explicit aggregate and encoded
+   request bounds. Preserve existing narrower schemas. Test UTF-8 byte
+   boundaries, repeated or undeclared fields, CSRF, origin and generated
+   preflight diagnostics. Then replace the nested `Q.left` and `Q.right` in
+   [owner notes](../examples/owner_notes/owner_notes.ml) with named typed
+   parameters. Prove parameter order, ownership, revision checks and
+   rejection of stale updates on PostgreSQL.
+
+The [PHP feature inventory](laravel-acceptance.md) remains a historical
+reference. Pause parity work, throughput tuning and new post-quantum
+features. Leave browser compilation and experimental compiler modes for
+later. The supported compiler must be enough for the first experiment.
+
+- Keep the existing post-quantum requirement and RSA prohibition. Ordinary
+  payment and delivery endpoints that cannot negotiate the required profile
+  remain unavailable through the [outbound client](outbound.md). A separate
+  compatibility profile would need an explicit policy decision and review.
+  Do not silently retry with a different profile.
+- Keep one serving domain as the baseline. With two independent sessions,
+  [signed-in reads](verification/http-multicore-2026-12-05.md) fell from
+  1,034 to 996 to 932 successful requests/s at one, two and four domains.
+  Revisit only after the workflow experiment. Hold the total pool size fixed
+  and measure lock waits, pool waits and tail latency before attributing cause.
 
 ## First deployment to qualify
 
@@ -30,8 +68,8 @@ separate authorization.
 
 ## Priorities and exit criteria
 
-Work on **builds** and **transport** in parallel. Recovery rehearsals can start
-on disposable infrastructure today. Production promotion requires every row.
+These are future release requirements. Transport qualification is paused.
+Production promotion requires every row.
 The P0 references preserve the original release checklist identifiers.
 
 | Order | Owner and status | Next change | Evidence required to finish |
@@ -42,7 +80,7 @@ The P0 references preserve the original release checklist identifiers.
 | 3 | Database and operations (P0.11) · **open** | Rehearse a migration, backup restore, worker crash and key rotation using disposable instances. | Restore to an empty database, compare ledger and rows, prove least privilege, verify one durable receipt after replay and reconcile uncertain commits. Document rollback or forward repair for each irreversible change. |
 | 4 | Reliability and security (P0.9, P0.12) · **open** | Agree workload and recovery budgets, then run soak, overload, failure and independent security reviews. | Record p95/p99 latency, errors, CPU, memory, pool and queue saturation, shutdown deadlines, alert delivery, recovery time and maximum data loss against thresholds set before the run. Retest fixes and exercise rollback. |
 
-## Next pull requests
+## Deferred production work
 
 1. **Public checkout compatibility · locally verified.** The first public
    import is the fixed ancestor. The same view extension rebuilt with both

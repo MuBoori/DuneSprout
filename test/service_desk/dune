@@ -1,0 +1,9 @@
+(rule
+ (alias runtest)
+ (deps compare.py rubric.txt TASK.md pilot.json ../../docs/benchmarks.md)
+ (action (run python3 -B %{dep:test_compare.py})))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -B %{dep:test_workflow.py} %{ocamlc} %{dep:../../docs/typed-workflows.md})))

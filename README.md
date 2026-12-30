@@ -2,11 +2,16 @@
 
 # DuneSprout
 
-**Laravel-style productivity. OCaml’s type system. Native performance.**
+**Write your data rules in OCaml. Keep them in force when AI writes the code.**
 
-DuneSprout is a full-stack OCaml 5 and Eio framework built for developers
-and AI coding agents. Generate an app, build a typed PostgreSQL repository
-and run background jobs from the same codebase.
+DuneSprout is a full-stack OCaml 5 and Eio framework. Declare that a ticket
+and its project must belong to the same account. PostgreSQL then rejects
+a cross-account link even if a developer or coding agent passes the wrong
+project ID.
+
+The [owner-scoped migration](docs/postgresql.md#account-private-relationships)
+creates that constraint. Your application still has to authorize reads and
+writes and take the account identity from the signed-in session.
 
 > [!WARNING]
 > **Development preview.** Use an isolated environment and test data only.
@@ -28,7 +33,7 @@ FRAMEWORK_ENV=development dsprout serve
 
 ## Why DuneSprout?
 
-### AI-ready by design
+### Give your coding agent a way to check its work
 
 Run `dsprout context` to see the routes, migrations and jobs your app
 actually compiled alongside a short API reference. Narrow the reference
@@ -37,10 +42,11 @@ with `dsprout context data` or `dsprout context queue`. After an edit,
 and examples in one command. [Discovery works offline](docs/discovery.md)
 without a runtime AI dependency.
 
-In two independent [Service Desk trials](docs/benchmarks.md#ai-coding),
-agents built the same multi-user app and passed **40/40 checks** on their
-first submissions. The later run used **34.9% fewer total tokens**,
-including cached input. Savings varied across trials.
+In one [Service Desk trial](docs/benchmarks.md#ai-coding), a fresh agent
+passed **40/40 checks** on its first submission. The evaluator tested
+cross-account access, concurrent ticket closes and restart recovery on
+PostgreSQL. See the [three-framework pilot](test/service_desk/README.md)
+for first submissions and the limits of the comparison.
 
 ### Functional OCaml for changing requirements
 
@@ -59,6 +65,11 @@ Add a `Closing` state while a worker prepares the receipt and the
 [framework build](dune) flags the missing case in `status`. You can test
 this pure function without starting a server or database.
 
+Our [typed workflow experiment](docs/typed-workflows.md) asks whether that
+same rule can govern a button and the request behind it. Two tabs can still
+read the same open ticket. A conditional database update decides which
+request wins.
+
 ### Fast feedback and native execution
 
 - **1.19 seconds** to [rebuild the native demo](docs/benchmarks.md#incremental-native-build)
@@ -73,10 +84,10 @@ this pure function without starting a server or database.
   [typed job](#generate-an-application) once. DuneSprout connects the storage
   migration, dispatch function and worker command. If the transaction rolls
   back, the job rolls back with it.
-- **Keep each account’s data separate.** Declare an
-  [owner-scoped relationship](docs/postgresql.md#account-private-relationships)
-  and PostgreSQL rejects a note linked to another account’s folder, even if
-  a handler passes the wrong folder ID.
+- **Keep data rules close to the schema.** One owner-scoped table
+  declaration adds the owner reference and the key used by child tables.
+  [PostgreSQL tests](test/test_migrations.ml) cover rejected inserts,
+  reassignments and deletes.
 
 ### What the compiler catches
 
@@ -118,8 +129,10 @@ The [transport policy](docs/superpowers/specs/2026-12-03-post-quantum-security.m
 requires post-quantum protection and excludes RSA. PostgreSQL TCP connections
 remain disabled pending qualification. Use private Unix sockets for local development.
 
-DuneSprout does not yet include a full ORM or cover all of Laravel. See the [Laravel coverage guide](docs/laravel-parity.md),
-[acceptance inventory](docs/laravel-acceptance.md) and [machine-readable checklist](config/laravel-acceptance.json).
+The [Laravel PHP 13.x inventory](docs/laravel-acceptance.md) tracks 60
+subsystems. At the preview milestone 30 were partial, 30 were planned
+and none met every completion criterion. See the [coverage guide](docs/laravel-parity.md)
+and [machine-readable checklist](config/laravel-acceptance.json).
 
 ## Start here
 
