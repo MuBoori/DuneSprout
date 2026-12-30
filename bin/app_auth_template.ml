@@ -283,8 +283,9 @@ let main ~registration ~recovery ~frontend ~online_indexes ~feature_flags =
 
 let quick_start ~registration ~recovery = {|# Authenticated application
 
-Start with `dune build @verify` and `dsprout --guide account`.
-Use `schema inspect-output-v|} ^ inspect_version ~registration ~recovery ^ {| --json` for the compiled manifest format.
+Start in the reviewed project root with `dsprout list`, `dsprout test` and
+`dsprout --guide account`. These project commands use the installed toolchain.
+Use `dsprout schema inspect-output-v|} ^ inspect_version ~registration ~recovery ^ {| --json` for the compiled manifest format.
 See AGENTS.md for registration points and bootstrap/owner_notes_browser.ml
 for protected forms. Check declarations with
 `dsprout --check-recipient-form --json`. Allow at most three fields
@@ -299,23 +300,23 @@ schema owner for FRAMEWORK_MIGRATION_DATABASE_URL. Give runtime logins
 CONNECT only before grants. Remove PUBLIC, inherited and default privileges.
 
 1. Review the compiled migration pins. With operator authorization preview
-   `migrate --pretend --json` and apply reviewed changes with `migrate --json`.
+   `dsprout migrate --pretend --json` and apply reviewed changes with `dsprout migrate --json`.
    After commit_unknown inspect the ledger on a fresh connection before retry.
 2. Apply config/account-grants.sql and config/owner-notes-grants.sql as
    migration owner. Scope every repository query to the verified recipient.
    The database role can access other owners' rows directly.
-3. Provision with `account:setup EMAIL`, private password stdin and
+3. Provision with `dsprout account:setup EMAIL`, private password stdin and
    FRAMEWORK_ACCOUNT_SETUP_DATABASE_URL (framework_account_setup).
 4. Set FRAMEWORK_ACCOUNTS_DATABASE_URL (framework_account),
    FRAMEWORK_OWNER_NOTES_DATABASE_URL (framework_owner_notes) and
-   FRAMEWORK_ASSET_ROOT (absolute public directory). Run `serve --port PORT`
+   FRAMEWORK_ASSET_ROOT (absolute public directory). Run `dsprout serve --port PORT`
    and visit /login and /account/notes.
 
 ## Native PostgreSQL jobs
 
 Run `dsprout --guide queue`. Review storage order before enabling.
 Apply config/native-job-grants.sql and use a separate framework_queue_worker
-login through FRAMEWORK_QUEUE_WORKER_DATABASE_URL for `queue:work NAME 1`.
+login through FRAMEWORK_QUEUE_WORKER_DATABASE_URL for `dsprout queue:work NAME 1`.
 Grant additional domain privileges only as needed.
 
 Read [operations](OPERATIONS.md) for full setup, optional features and
@@ -385,7 +386,7 @@ exact password bytes through a private descriptor or a no-echo prompt, with
 no trailing newline. For example, after building:
 
     python3 -c 'import getpass, sys, warnings; warnings.simplefilter("error", getpass.GetPassWarning); sys.stdout.buffer.write(getpass.getpass().encode("utf-8"))' |
-      dune exec ./bootstrap/main.exe -- account:setup first@example.test
+      dsprout account:setup first@example.test
 
 If account:setup reports an unknown outcome (exit 4), open a fresh independently
 authorized database connection before making another provisioning decision.
@@ -485,12 +486,12 @@ An absent receipt alone does not distinguish waiting from exhaustion.
 
 ## Advanced declarations
 
-For typed jobs, preview source with make:job:preview NAME --job-version VERSION
+For typed jobs, preview source with dsprout make:job:preview NAME --job-version VERSION
 and choose --chain-step for an ordered chain step or callback, or --batch-job
 for a batch member or callback. Use --queue NAME for a named standalone job,
 --routed-chain-step with --queue NAME for a named chain member or callback, or
 --routed-batch-job with --queue NAME for a named batch member or callback.
-Choose one mode per declaration. Create it with make:job using the same
+Choose one mode per declaration. Create it with dsprout make:job using the same
 arguments. Register the reviewed module in app/jobs/dune, record that file's
 new digest in policy-inputs.b2 and bind its handler in App_jobs.registry
 before building and checking inspect --json.

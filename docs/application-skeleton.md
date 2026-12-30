@@ -7,12 +7,13 @@ application slug of at most 40 ASCII characters, with single hyphens between
 segments. The destination is one fresh child of that directory.
 
 ```sh
-dsprout sample-notes --preview --json
-dsprout sample-notes --json
+dsprout new sample-notes --preview --json
+dsprout new sample-notes --json
 cd sample-notes
-dune build @all
-dune exec ./bootstrap/main.exe -- inspect --json
-FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- serve --port 8080
+dsprout list
+dsprout test
+dsprout inspect --json
+FRAMEWORK_ENV=development dsprout serve --port 8080
 ```
 
 Preview returns every relative path and its exact content in lexical order.
@@ -24,6 +25,79 @@ Existing files, directories and symbolic links cause a conflict. On interruption
 the incomplete directory remains at the reserved path. Inspect or move it aside
 before running the generator again. A complete directory still requires a
 fresh target for future generation.
+
+## One CLI for project commands
+
+Use the installed `dsprout` in the same switch as the framework packages,
+`framework-policy` and Dune. Put the verb first. Run `dsprout --help=plain`
+for launcher options and `dsprout new --help=plain` for generator options.
+These commands, `dsprout --guide TOPIC` and `dsprout --check-recipient-form`
+do not build the application.
+
+From the **trusted project root**, run any registered command after
+`dsprout`. For example, `dsprout migrate --help=plain` shows the options
+compiled into this particular application. The launcher never searches
+parent directories. The following commands have special handling.
+
+| Invocation | Behavior |
+| --- | --- |
+| `dsprout new NAME` | Generate a fresh child directory, even for a name such as `serve`. |
+| `dsprout list` | Display the app’s compiled command help. |
+| `dsprout list --json` | Return the existing `inspect --json` envelope. |
+| `dsprout build` | Build the generated project’s `@all` target. |
+| `dsprout test` | Run `@verify`, including tests, policy checks and compiled examples. |
+
+For example, create a typed job in two steps and review the result.
+
+```sh
+dsprout make:job:preview send_receipt --job-version 1 --json
+dsprout make:job send_receipt --job-version 1
+```
+
+The generator writes one source file exclusively. Follow the starter’s
+registration instructions, review build changes, update the approved pins
+and use `dsprout inspect --json` to confirm what the app actually linked.
+
+On an authorized development database with the migration binding configured,
+use `dsprout migrate:status --json` and `dsprout migrate --pretend --json`.
+Review the plan before applying it with `dsprout migrate`. No launcher
+command selects development mode, adds `--force`, grants permission or
+retries an operation. With no `FRAMEWORK_ENV`, production rules apply.
+Use `dsprout capabilities --json` to review the app’s gates.
+
+### Execution and trust
+
+Project commands compile and run local code, including `list` and
+application help. Review the checkout, toolchain, PATH, source, pins and
+any existing build artifacts first. The marker identifies completed
+generation but cannot establish trust. Use an owner-controlled root
+containing the regular empty `.framework-generated` file, the build
+manifest and `bootstrap/main.ml`. Use a private working directory without
+concurrent writers. Keep secrets outside build inputs.
+
+The installed launcher runs the policy tool’s source checks before Dune.
+A failed check or build stops the command. It reuses the local `_build`
+for development, so still follow the separate clean-build
+`framework-policy verify-inputs` procedure for deliverables. The launcher
+does not repin inputs. Do not nest it in a Dune rule or set a custom Dune
+workspace or build directory.
+
+The application receives its arguments directly, with the caller’s
+environment and standard input. The launcher leaves JSON, exit codes and
+signals to the compiled app. Launcher refusals with `--json` use operation
+`dsprout` and exit 2. Build diagnostics go to stderr. The compiled executable
+remains available for running independently of a source checkout.
+
+### Existing scripts
+
+`framework-new NAME` keeps its generator behavior. The older
+`dsprout NAME` shorthand still works outside an app for non-command
+names. Prefer `dsprout new NAME` to avoid ambiguity. Existing generated
+applications with current pins and the completion marker can use their
+registered commands without regeneration. Older applications may display
+their own name in help or lack the `@verify` target.
+
+## Application structure
 
 The generated source separates ordinary routes and escaped views from the
 reviewed composition root, typed repository and migration declarations. Each
@@ -136,7 +210,7 @@ The generated notes repository supports lookup, insertion, bounded listing, keye
 
 From the generated application root, run `make:migration:preview create_labels --migration-version 20261205000002 --json` through the application executable to inspect the exact source and destination. Use `make:migration` with the same arguments to create it exclusively. Review the table name and down action, register the module in the migrations Dune stanza and manifest, record the stanza's new digest in `policy-inputs.b2` with `framework-policy pin-inputs` (every Dune build file, `tools/` file and root `.opam` and `.opam.locked` file of a generated application is pinned), rebuild, then check `inspect --json`. The generator leaves registration and database execution to those explicit steps. If a write is interrupted, inspect the destination before retrying.
 
-Applications generated before commit 8148eaf pinned only some `dune` files, and none generated before the `tools/` pin covered `tools/embed_docs.ml`, the source of the program `bootstrap/dune` runs during the build. The current `framework-policy` refuses their gated builds and `framework-policy verify-inputs` (`unpinned-build-file`, `unpinned-build-tool`) until the author repins. Remove any symbolic link outside `_build` and dot or underscore directories (the checks refuse them, `symlink`). Review every `dune` file, `dune-project`, the root `.opam` and `.opam.locked` files and every file under `tools/`, for example against `dsprout APP --preview --json` with the same version and flags. Then run `framework-policy pin-inputs` and `framework-policy verify-inputs` from the application root. `pin-inputs` writes the manifest for the tree as it is: the generator's required files, every build file, every `tools/` file and every root `.opam` and `.opam.locked` file. It records digests and does not review anything. Every application generated before the commit that added `(cram disable)` to the generated `dune-project` and pinned the root `.opam.locked` file must also be repinned: add `(cram disable)` to its `dune-project` as a fresh preview shows (under `(lang dune 3.20)` Dune otherwise runs any `*.t` file, including one named `.x.t` or `_x.t`, or `*.t/run.t` as shell commands on `dune runtest`; without it the gates, `pin-inputs` and `verify-inputs` refuse the tree, `cram-enabled`; they read `dune-project` as S-expressions and require exactly one top-level `(cram disable)` form and no other top-level `cram` form, so a `(cram disable)` line inside a string does not count and a datum (`#;`) or block (`#|`) comment is refused), remove any `*.t` file or directory (`cram-test`), review the lock file, then run `pin-inputs` and `verify-inputs` as above. Rename any `bootstrap/Dune`-style spelling back to the pinned name (`build-input-pin`), and delete a leftover `.policy-inputs.b2.new` after inspecting it (`stale-manifest`).
+Applications generated before commit 8148eaf pinned only some `dune` files, and none generated before the `tools/` pin covered `tools/embed_docs.ml`, the source of the program `bootstrap/dune` runs during the build. The current `framework-policy` refuses their gated builds and `framework-policy verify-inputs` (`unpinned-build-file`, `unpinned-build-tool`) until the author repins. Remove any symbolic link outside `_build` and dot or underscore directories (the checks refuse them, `symlink`). Review every `dune` file, `dune-project`, the root `.opam` and `.opam.locked` files and every file under `tools/`, for example against `dsprout new APP --preview --json` with the same version and flags. Then run `framework-policy pin-inputs` and `framework-policy verify-inputs` from the application root. `pin-inputs` writes the manifest for the tree as it is: the generator's required files, every build file, every `tools/` file and every root `.opam` and `.opam.locked` file. It records digests and does not review anything. Every application generated before the commit that added `(cram disable)` to the generated `dune-project` and pinned the root `.opam.locked` file must also be repinned: add `(cram disable)` to its `dune-project` as a fresh preview shows (under `(lang dune 3.20)` Dune otherwise runs any `*.t` file, including one named `.x.t` or `_x.t`, or `*.t/run.t` as shell commands on `dune runtest`; without it the gates, `pin-inputs` and `verify-inputs` refuse the tree, `cram-enabled`; they read `dune-project` as S-expressions and require exactly one top-level `(cram disable)` form and no other top-level `cram` form, so a `(cram disable)` line inside a string does not count and a datum (`#;`) or block (`#|`) comment is refused), remove any `*.t` file or directory (`cram-test`), review the lock file, then run `pin-inputs` and `verify-inputs` as above. Rename any `bootstrap/Dune`-style spelling back to the pinned name (`build-input-pin`), and delete a leftover `.policy-inputs.b2.new` after inspecting it (`stale-manifest`).
 
 Migration commands use the same diagnostic codes as the demo CLI. For example, `migration_drift` identifies an applied version whose compiled checksum changed, `unknown_migration` identifies an applied version absent from the executable, and `unsafe_migration_ledger` signals an ownership or privilege failure. Review the deployment and ledger using a separately authorized connection. After `commit_unknown`, reconcile before retrying.
 
@@ -144,7 +218,7 @@ Migration commands use the same diagnostic codes as the demo CLI. For example, `
 
 Add `--templates` to generate an editable `resources/views/home.fwt` and its
 ordinary OCaml model in `home_model.ml`. For example,
-`dsprout sample-notes --templates --preview --json` displays both files,
+`dsprout new sample-notes --templates --preview --json` displays both files,
 the Dune rule, and the compiler pin before creating the application. The normal
 application build compiles the template and checks the generated views library
 with `framework-policy`. The compiler is a build dependency. The installed
@@ -158,7 +232,7 @@ retain their respective navigation links. [Template language](views.md)
 
 ### Opt-in concurrent indexes
 
-Pass `--online-indexes` to `dsprout` to enable concurrent-index commands
+Pass `--online-indexes` to `dsprout new NAME` to enable concurrent-index commands
 in either starter profile. The generated `bootstrap/online_index_plans.ml`
 starts empty. Register only reviewed `Migrator.Online.plan` values built from
 typed `Schema.Index` descriptors, then build and inspect. The compiled command
@@ -184,8 +258,8 @@ opam exec --root .opam-root --switch . -- \
 
 ## Optional authenticated starter
 
-Run `dsprout private-notes --authenticated --preview --json` to review
-the full file plan. Generate with `dsprout private-notes --authenticated`.
+Run `dsprout new private-notes --authenticated --preview --json` to review
+the full file plan. Generate with `dsprout new private-notes --authenticated`.
 The profile links the normal sign-in, logout, and owner-private notes routes and
 omits the shared notes CLI. Offline `inspect --json` lists protected actions,
 the static GET/HEAD declarations and the local `account:setup` command.
@@ -235,13 +309,12 @@ matching schema is available through `schema inspect-output-v11 --json`.
 
 ## Typed job declarations
 
-Use the demo or the generated application's CLI from the intended workspace.
+From a reviewed generated application root, run the preview first.
 
-    framework-demo make:job:preview refresh_bookmarks --job-version 3 --json
-    framework-demo make:job refresh_bookmarks --job-version 3 --json
+    dsprout make:job:preview refresh_bookmarks --job-version 3 --json
+    dsprout make:job refresh_bookmarks --job-version 3 --json
 
-The preview returns the exact source and destination without accessing the
-workspace. The write exclusively creates `app/jobs/job_refresh_bookmarks_v3.ml`.
+The preview returns the exact source and destination without creating the job. The write exclusively creates `app/jobs/job_refresh_bookmarks_v3.ml`.
 Names are lowercase ASCII identifiers that start with a letter and may contain
 digits and underscores. Versions are canonical decimal integers from 1 through
 65535. [Job scaffold result schema](make-job-output-v1.schema.json)
@@ -295,7 +368,7 @@ Add `--frontend` to the authenticated starter to generate a browser client
 with an independently editable ES module and stylesheet. It also composes
 with `--registration`.
 
-    dsprout private-notes --authenticated --registration --frontend
+    dsprout new private-notes --authenticated --registration --frontend
 
 Follow the generated README for private-socket PostgreSQL setup, migrations,
 account provisioning or local enrollment, and the listener. Open `/notes-app`

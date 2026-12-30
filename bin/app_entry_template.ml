@@ -903,7 +903,8 @@ let () =
           if List.exists (fun c -> not (c.gated ||
               (c.effect_kind <> "listener" && Audit.ungated_effect_permitted c.effect_kind))) commands
           then (prerr_endline "invalid_command_registry: Ungated database command"; exit 2);
-          let name = Project_identity.name in
+          (* Cosmetic help prefix only. Audit and discovery always use the linked identity. *)
+          let name = if Sys.argv.(0) = "dsprout" then "dsprout" else Project_identity.name in
           let command = Cmd.group (Cmd.info name ~version:Project_identity.version)
             (List.map (fun c -> c.run) (describe::commands)) in
           (* The fatal boundary prints the fixed internal_error line with the

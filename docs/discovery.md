@@ -1,5 +1,10 @@
 # Inspect compiled application declarations
 
+From a reviewed generated project root, run `dsprout inspect --json` and
+`dsprout capabilities --json`. The [project launcher](application-skeleton.md#execution-and-trust)
+builds local code before invoking offline inspection. For inspection without a
+build, invoke an already reviewed executable directly.
+
 From this checkout, build and inspect the demo with the pinned local switch.
 
 ```sh
@@ -54,7 +59,7 @@ The CLI envelope has `schema_version: 1`. The compiled package inventory and lin
 | Includes cursor GETs and uses the previous method vocabulary | [v6](inspect-output-v6.schema.json) | v4 |
 | Uses the previous method and query vocabulary | [v5](inspect-output-v5.schema.json) | v3 |
 
-Generate a starter with `dsprout NAME --feature-flags` to opt into
+Generate a starter with `dsprout new NAME --feature-flags` to opt into
 feature declaration inspection. Register a checked catalog in
 `bootstrap/app_flags.ml`. A populated catalog selects v26. With the initial
 `None` registration, the same binary emits its ordinary manifest version.

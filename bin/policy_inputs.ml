@@ -322,3 +322,12 @@ let run argv =
   | Rejected (rule,path) -> Printf.eprintf "%s: %s\n" rule path; exit 1
   | Out_of_memory | Stack_overflow as error -> raise error
   | _ -> prerr_endline "verify-inputs: invalid or unreadable application tree"; exit 1
+
+(* Local iteration may reuse _build. This is only a source preflight, never
+   the clean-build and artifact checks required by verify-inputs. *)
+let check_development_inputs () =
+  try ignore (inputs (Unix.realpath "."))
+  with
+  | Rejected (rule,path) -> Printf.eprintf "%s: %s\n" rule path; exit 1
+  | Out_of_memory | Stack_overflow as error -> raise error
+  | _ -> prerr_endline "check-development-inputs: unreadable application tree"; exit 1

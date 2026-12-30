@@ -9,6 +9,7 @@ ocamlfind query postgresql.framework-bytecode-abi1
 dune --version
 "$PG_BINDIR/postgres" --version
 dune build --root . --profile release @test/discovery @test/ci_smoke @install
+source_root=$PWD
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 prefix="$work/prefix"
@@ -52,8 +53,8 @@ done
 cmp dsprout.guide framework-new.guide
 cmp dsprout.preview framework-new.preview
 test ! -e plain-notes
-dsprout plain-notes --json > plain.json
-dsprout private-notes --authenticated --json > private.json
+dsprout new plain-notes --json > plain.json
+dsprout new private-notes --authenticated --json > private.json
 for app in plain-notes private-notes; do
   (
     cd "$app"
@@ -66,4 +67,7 @@ for app in plain-notes private-notes; do
     done
   )
 done
+(cd private-notes && dsprout account:setup --help=plain > ../setup.help)
+grep -Fq 'dsprout account:setup' setup.help
+python3 -B "$source_root/test/application_skeleton/test_dsprout.py"
 echo "Installed public and authenticated starters verified in dev and release"

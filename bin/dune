@@ -14,7 +14,7 @@
 
 (executable
  (name framework_new)
- (modules framework_new workspace_tree app_template app_entry_template app_auth_template app_auth_sources app_frontend_sources app_registration_sources app_recovery_sources app_local_mail_sources app_common_sources app_cli_schemas app_lock)
+ (modules framework_new dsprout workspace_tree app_template app_entry_template app_auth_template app_auth_sources app_frontend_sources app_registration_sources app_recovery_sources app_local_mail_sources app_common_sources app_cli_schemas app_lock)
  (public_name dsprout)
  (package framework-kit)
  (libraries framework-core cmdliner yojson eio eio_main cstruct unix))

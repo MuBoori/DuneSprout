@@ -77,12 +77,12 @@ prepared page request owns a fresh typed page service. Inspection constructs
 the route declarations without booting either provider. The schema command serves
 the compiled contracts from `bootstrap/cli_schemas.ml`.
 
-    dune build @all
-    dune runtest
-    dune exec ./bootstrap/main.exe -- inspect --json
-    dune exec ./bootstrap/main.exe -- schema --json
-    dune exec ./bootstrap/main.exe -- schema inspect-output-v7 --json
-    FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- serve --port 8080
+    dsprout list
+    dsprout test
+    dsprout inspect --json
+    dsprout schema --json
+    dsprout schema inspect-output-v7 --json
+    FRAMEWORK_ENV=development dsprout serve --port 8080
 
 The listener accepts development and test on 127.0.0.1. The process chooses
 development, test or production through `FRAMEWORK_ENV`; absence selects
@@ -106,14 +106,14 @@ the identity sequence. To enable edits also grant UPDATE(body). To enable
 deletion grant DELETE on notes. The migration grants no runtime privileges.
 Use test-only roles and an owned cluster for verification.
 
-    FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- migrate --pretend --json
-    FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- migrate --json
-    dune exec ./bootstrap/main.exe -- migrate:status --json
-    FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- notes:add 'First note' --json
-    dune exec ./bootstrap/main.exe -- notes:list --json
-    dune exec ./bootstrap/main.exe -- notes:find ID --json
-    FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- notes:update ID 'Edited note' --json
-    FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- notes:delete ID --json
+    FRAMEWORK_ENV=development dsprout migrate --pretend --json
+    FRAMEWORK_ENV=development dsprout migrate --json
+    dsprout migrate:status --json
+    FRAMEWORK_ENV=development dsprout notes:add 'First note' --json
+    dsprout notes:list --json
+    dsprout notes:find ID --json
+    FRAMEWORK_ENV=development dsprout notes:update ID 'Edited note' --json
+    FRAMEWORK_ENV=development dsprout notes:delete ID --json
 
 Replace ID with the decimal ID returned by notes:add. A missing row produces
 null for lookup and a write_conflict for a keyed update or deletion.
@@ -132,12 +132,12 @@ module uses reviewed authenticated recipient grants. To use it, register
 it in a reviewed authenticated application and bind a protected route and
 its scoped repository lookup. The default listener does not activate accounts.
 
-Use make:job:preview NAME --job-version VERSION --json to inspect a typed job
+Use dsprout make:job:preview NAME --job-version VERSION --json to inspect a typed job
 declaration. Use --chain-step for an ordered chain step or callback, or
 --batch-job for a batch member or callback. Use --queue NAME for a named
 standalone job, --routed-chain-step with --queue NAME for a named chain
 member or callback, or --routed-batch-job with --queue NAME for a named batch
-member or callback. Choose one mode per declaration. Create it with make:job
+member or callback. Choose one mode per declaration. Create it with dsprout make:job
 using the same name, version and options.
 Review the payload, register the module in app/jobs/dune, record that file's
 new digest in policy-inputs.b2 and bind a reviewed handler in App_jobs.registry. To publish a named chain plan, edit
@@ -343,7 +343,7 @@ too: add `(cram disable)` to `dune-project` and remove any `*.t` file or
 directory (`cram-test`). Remove any symbolic link outside `_build` and dot or underscore
 directories, review every `dune` file, `dune-project`, the root `.opam`
 and `.opam.locked` files and every file under `tools/` (compare them with a fresh
-`dsprout APP --preview --json` of the same version and flags), then
+`dsprout new APP --preview --json` of the same version and flags), then
 run from the application root:
 
     framework-policy pin-inputs

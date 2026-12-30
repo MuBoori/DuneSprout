@@ -5,8 +5,15 @@
 **Laravel-style productivity. OCaml’s type system. Native performance.**
 
 DuneSprout is a full-stack OCaml 5 and Eio framework built for developers
-and AI coding agents. Generate an app with authentication, build a typed
-PostgreSQL repository and run background jobs from the same codebase.
+and AI coding agents. Generate an app, build a typed PostgreSQL repository
+and run background jobs from the same codebase. With `framework-kit`
+installed, try the public starter in a trusted directory.
+
+```sh
+dsprout new my-app
+cd my-app
+FRAMEWORK_ENV=development dsprout serve
+```
 
 [Run the demo](CONTRIBUTING.md#run-a-first-example) · [Generate an app](#generate-an-application) · [Explore features](#features)
 
@@ -18,10 +25,10 @@ PostgreSQL repository and run background jobs from the same codebase.
 ### AI-ready by design
 
 Give an assistant a small, relevant slice of your application. Run
-`inspect --json` for compiled routes, migrations and jobs, or ask
+`dsprout inspect --json` for compiled routes, migrations and jobs, or ask
 `dsprout --guide queue --json` for just the job API. Generated
 apps include local examples and a single verification command,
-`dune build @verify`. [Discovery works offline](docs/discovery.md)
+`dsprout test`. [Discovery works offline](docs/discovery.md)
 without a runtime AI dependency.
 
 In two independent [Service Desk trials](docs/benchmarks.md#ai-coding),
@@ -133,26 +140,45 @@ for database integrity checks.
 
 ## Serve on multiple domains
 
-For the demo or a qualified generated starter, pass `serve --http-domains 2` in development or test. The default of one keeps the original single-domain serving path. Counts 2–4 initialize local application stacks in sequence. A coordinator checks that the route manifests agree before opening one loopback listener. One global connection cap covers every worker, and each persistent connection stays on its accepting worker.
+Use `dsprout serve --http-domains 2` in a qualified starter or `framework-demo serve --http-domains 2` for the demo in development or test. The default of one keeps the original single-domain serving path. Counts 2–4 initialize local application stacks in sequence. A coordinator checks that the route manifests agree before opening one loopback listener. One global connection cap covers every worker, and each persistent connection stays on its accepting worker.
 
 Custom bootstrap can use `Framework_http_bootstrap.run_workers_validated`. Construct mutable services, route bindings, the registry and any log sink inside each worker factory. A local request counter belongs to that worker. Use reviewed immutable inputs such as an asset snapshot or explicit synchronization for shared state. A closure over an unsynchronized global counter or a non-thread-safe shared sink violates the factory contract. Constructor ownership checks cannot inspect arbitrary closure captures. Per-worker caches can return different values. Cross-worker account sessions and quotas use PostgreSQL. Production HTTP ingress remains gated on qualified PQ transport enforcement. [Bootstrap interface](lib/http/framework_http_bootstrap.mli) · [Profile matrix and qualification](docs/verification/http-multicore-2026-12-05.md)
 
 ## Generate an application
 
-Install `framework-kit` to get `dsprout`. Existing scripts can still use
-`framework-new`. To try the CLI from a source checkout in the development
-switch, run `dune exec dsprout -- --help=plain`.
-
-With the framework installed, run these commands from a trusted project parent directory.
+Install `framework-kit` in your OCaml switch to get `dsprout`. Run
+`dsprout new --help=plain` for starter options. From a trusted parent directory
+you own, preview the files, create the app and try its registered commands.
 
 ```sh
-dsprout sample-notes --preview --json
-dsprout sample-notes
+dsprout new sample-notes --preview --json
+dsprout new sample-notes
 cd sample-notes
-dune build @all
-dune exec ./bootstrap/main.exe -- inspect --json
-FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- serve --port 8080
+dsprout list
+dsprout test
+FRAMEWORK_ENV=development dsprout serve --port 8080
 ```
+
+Run project commands at the root of a reviewed app. DuneSprout checks
+the pinned build inputs, builds the app and passes the command to its
+compiled registry. Even command help can execute local project code.
+See the [CLI guide](docs/application-skeleton.md#one-cli-for-project-commands)
+for setup, compatibility and trust requirements.
+
+| Task | Command |
+| --- | --- |
+| See the compiled routes, jobs and migrations | `dsprout inspect --json` |
+| Review command permissions | `dsprout capabilities --json` |
+| Build the app | `dsprout build` |
+| Check migration status | `dsprout migrate:status --json` |
+| Preview migrations | `dsprout migrate --pretend --json` |
+| Apply approved migrations | `dsprout migrate` |
+| Preview a job | `dsprout make:job:preview send_receipt --job-version 1 --json` |
+| Create the job source | `dsprout make:job send_receipt --job-version 1` |
+
+Database commands require [configured roles](docs/postgresql.md).
+Review generated job source and register the handler before running it.
+The CLI preserves `FRAMEWORK_ENV`. Leaving it unset selects production.
 
 For a short integration reference, use `dsprout --guide queue --json`,
 `dsprout --guide data --json` or `dsprout --guide web --json`.
@@ -162,15 +188,14 @@ in `app/jobs/app_jobs.ml`. This wires the storage migration, typed
 `App_jobs.dispatch`, and a bounded local `queue:work NAME VERSION` command.
 Review the starter README for storage ordering, grant provisioning, retention
 and worker limitations. The queue guide covers the transaction boundary.
-Confirm actual registrations with the compiled application's `inspect --json`.
-Generated AGENTS.md includes a compact jq projection of that manifest.
+Confirm registrations with `dsprout inspect --json`.
 
 Before designing an authenticated recipient form, run `dsprout --check-recipient-form --json` to see the limits.
 Check a proposed declaration with `dsprout --check-recipient-form --field title:64 --field stage:5 --json`.
 [Form limits and pre-build checks](docs/application-skeleton.md#check-recipient-forms-before-compiling-an-application)
 
-For local sign-in and private notes, preview `dsprout private-notes --authenticated --preview --json`.
-Generate with `dsprout private-notes --authenticated` and follow the generated README to provision
+For local sign-in and private notes, preview `dsprout new private-notes --authenticated --preview --json`.
+Generate with `dsprout new private-notes --authenticated` and follow the generated README to provision
 the database roles and the first account. Add `--registration` to generate verified local enrollment
 and a separate delivery worker. Follow the [registration runbook](docs/account-registration.md) for worker credentials and local capture. Add `--recovery` for local password reset with a separately configured capture worker. Add `--frontend` to an authenticated configuration for an editable same-origin browser client at `/notes-app`. All generated applications support offline `inspect --json` and
 `verify --expect-migration-version VERSION --expect-checksum SHA256 --json`. [Application generator guide](docs/application-skeleton.md)

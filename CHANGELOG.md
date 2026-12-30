@@ -7,6 +7,10 @@ The package version `0.1.0~dev` identifies work in progress.
 
 ### Added
 
+- [One CLI for generated applications](docs/application-skeleton.md#one-cli-for-project-commands).
+  Use `dsprout new`, `dsprout list`, `dsprout test` and the app’s registered
+  commands, including `serve`, `migrate` and `make:job`. Existing
+  `framework-new` scripts continue to work.
 - Typed routes, request validation, rendering and JSON translation catalogs.
 - PostgreSQL repositories, migrations and owner-scoped relationships.
 - Transactional jobs, worker receipts, chains and batches.

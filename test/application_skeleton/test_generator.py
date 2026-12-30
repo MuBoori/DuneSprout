@@ -44,6 +44,11 @@ def generate(generator, base, env):
         return run([generator, *args], cwd, env, code)
 
     assert "--check-recipient-form" in new("--help=plain")
+    assert "dsprout new" in new("--help=plain")
+    assert new("new", "sample-notes", "--preview", "--json") == new("sample-notes", "--preview", "--json")
+    for cmd in ("serve", "migrate", "list", "make:job"):
+        assert json.loads(new(cmd, "--json", code=2))["error"]["code"] == "application_required"
+        assert not (base / cmd).exists()
     before = snapshot(base)
     for topic, markers in {
         "queue": ["Queue_native.job", "App_jobs.dispatch", "App_jobs.receipt_present", "queue:work", "Queue_bootstrap.bind", "Queue_producer.bind", "Queue_worker.claim_one", "Queue_worker.perform", "Queue_worker.settle"],
@@ -117,7 +122,7 @@ def generate(generator, base, env):
     files = {entry["path"]:entry["content"] for entry in plan["files"]}
     assert "http-domains" in files["bootstrap/main.ml"], "generated serve has no domain count"
     assert "bootstrap/cli_schemas.ml" in files
-    assert "dune exec ./bootstrap/main.exe -- inspect --json" in files["AGENTS.md"]
+    assert "dsprout inspect --json" in files["AGENTS.md"]
     assert "commit_unknown" in files["AGENTS.md"]
     assert "docs --json" in files["AGENTS.md"]
     conventions = files["AGENTS.md"]

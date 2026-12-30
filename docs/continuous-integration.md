@@ -24,7 +24,9 @@ compiler policy tests and real migrations against a disposable cluster.
 It installs into a temporary prefix and checks licenses. On Linux the demo
 must load libpq, libcrypto and libargon2 from their provisioned prefixes.
 The installed CLI runs outside the source tree. Both plain and authenticated starters must build
-`@verify` in development and release. The generated Darwin locks are checked
+`@verify` in development and release. An installed `dsprout` also exercises
+project checks, command discovery, loopback HTTP, job generation and migration
+preview and apply against a disposable database. The generated Darwin locks are checked
 for compiler and binding pins. Linux does not install from those locks.
 
 ## Reproduce locally

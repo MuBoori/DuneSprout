@@ -290,7 +290,7 @@ let guide topic =
     ]
   | _ -> fail 2 "unknown_guide" "Choose account, queue, data or web."
 
-let dispatch name authenticated registration recovery frontend online_indexes templates feature_flags preview json check fields topic =
+let dispatch ~implicit name authenticated registration recovery frontend online_indexes templates feature_flags preview json check fields topic =
   let generating = Option.is_some name || authenticated || registration || recovery ||
     frontend || online_indexes || templates || feature_flags || preview in
   match topic with
@@ -308,9 +308,12 @@ let dispatch name authenticated registration recovery frontend online_indexes te
     `Ok (render ~json "check:recipient-form" result)
   | None -> match name with
     | None -> `Error (true, "missing application NAME")
+    | Some name when implicit && Dsprout.reserved marker name ->
+        `Ok (render ~json "dsprout" (fail 2 "command_position"
+          "Put the command before its options. Use dsprout new NAME to create a project."))
     | Some name -> `Ok (run name authenticated registration recovery frontend online_indexes templates feature_flags preview json)
 
-let () =
+let generate program man args =
   let topic = Arg.(value & opt (some string) None & info ["guide"] ~docv:"TOPIC"
     ~doc:"Print a short offline integration guide for account, queue, data or web. Omit NAME.") in
   let check = Arg.(value & flag & info ["check-recipient-form"]
@@ -334,14 +337,12 @@ let () =
     ~doc:"Add explicit offline discovery for a reviewed feature flag catalog.") in
   let preview = Arg.(value & flag & info ["preview"] ~doc:"Render the exact file plan without filesystem access.") in
   let json = Arg.(value & flag & info ["json"] ~doc:"Emit a schema-versioned JSON envelope.") in
-  let program =
-    match Filename.basename Sys.executable_name with
-    | "framework-new" | "framework-new.exe" -> "framework-new"
-    | _ -> "dsprout"
-  in
-  let info = Cmd.info program ~version:App_template.version ~doc:"Generate a fresh typed OCaml application." in
+  let argv = Array.of_list (program :: args) in
+  let doc = if program = "dsprout" then "Create, build and run DuneSprout applications."
+    else "Generate a fresh typed OCaml application." in
+  let info = Cmd.info program ~man ~version:App_template.version ~doc in
   let command = Cmd.v info
-    Term.(ret (const dispatch $ name $ authenticated $ registration $ recovery $ frontend $ online_indexes $ templates $ feature_flags $ preview $ json $ check $ fields $ topic)) in
+    Term.(ret (const (dispatch ~implicit:(program = "dsprout")) $ name $ authenticated $ registration $ recovery $ frontend $ online_indexes $ templates $ feature_flags $ preview $ json $ check $ fields $ topic)) in
   (* A 16-byte invocation reference from the OS entropy source, drawn before
      evaluation. Without entropy (for example an unsupported EIO_BACKEND) the
      original fixed line is printed. *)
@@ -355,8 +356,13 @@ let () =
   let fatal = match reference with
     | Some hex -> "internal_error: Command failed unexpectedly (reference " ^ hex ^ ")"
     | None -> "internal_error: Command failed unexpectedly" in
-  exit (try Cmd.eval' ~catch:false command with _ ->
+  try Cmd.eval' ~argv ~catch:false command with _ ->
     close_out_noerr stdout;
     (try prerr_endline fatal
      with Sys_error _ -> close_out_noerr stderr);
-    Cmd.Exit.internal_error)
+    Cmd.Exit.internal_error
+
+let () =
+  let error code message =
+    render ~json:(Array.mem "--json" Sys.argv) "dsprout" (fail 2 code message) in
+  exit (Dsprout.dispatch ~marker ~generate ~error)

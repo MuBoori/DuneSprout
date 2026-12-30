@@ -125,7 +125,7 @@ used development binaries. [Compatibility runner](../test/qualify_postgres.py) Â
 
 ## Compiled declaration inspection
 
-Generate an application with `dsprout NAME --feature-flags`. Its
+Generate an application with `dsprout new NAME --feature-flags`. Its
 `bootstrap/app_flags.ml` starts with `catalog = None`. Set it to
 `Some (Flag_bootstrap.catalog declarations)` using the same catalog as your
 application bootstrap. Register public, non-sensitive declaration names and

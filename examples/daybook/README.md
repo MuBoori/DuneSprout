@@ -10,7 +10,7 @@ Review the files in [starter](starter/) before copying them. The copy replaces
 the starter's route declarations, view, style sheet and route build rules.
 
 ```sh
-dsprout daybook
+dsprout new daybook
 cd daybook
 cp -R "$FRAMEWORK_SOURCE/examples/daybook/starter/." .
 ```
@@ -26,8 +26,8 @@ Keep the other generated pins unchanged.
 
 ```sh
 dune build @all @runtest
-dune exec ./bootstrap/main.exe -- inspect --json
-FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- serve --port 8080
+dsprout inspect --json
+FRAMEWORK_ENV=development dsprout serve --port 8080
 ```
 
 Visit [Plan](http://127.0.0.1:8080/) and switch to [Arabic](http://127.0.0.1:8080/ar).

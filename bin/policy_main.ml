@@ -35,6 +35,7 @@ let check_files argv =
 
 let () =
   match List.tl (Array.to_list Sys.argv) with
+  | ["check-development-inputs"] -> Policy_inputs.check_development_inputs ()
   | "verify-inputs" :: rest -> Policy_inputs.run rest
   | "pin-inputs" :: rest -> Policy_inputs.pin_inputs rest
   | "--library" :: library :: "--build-root" :: build_root :: "--inputs" :: inputs :: "--compiler" :: compiler :: allowed_cmis ->
