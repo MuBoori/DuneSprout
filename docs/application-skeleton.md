@@ -173,7 +173,11 @@ Authenticated and online-index starters declare `base-unix` for the OCaml
 `unix` library. To check the generated manifests against local framework
 package metadata, use `test/application_skeleton/check_package_pins.py`
 with `--generator _build/default/bin/framework_new.exe`. Add `--locked`
-to check the qualified Darwin locks. The check runs the opam solver in
+to check the qualified Darwin locks. Both `ocaml-system` and
+`ocaml-base-compiler` are accepted at exactly 5.5.2. Older generated locks
+may require the system compiler. Review a fresh lock and repin it using
+the process above before switching compiler providers.
+The check runs the opam solver in
 dry-run mode. The
 development listener is loopback-only and requires an explicit development or
 test environment. Database commands use separately configured migration and

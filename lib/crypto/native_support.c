@@ -12,9 +12,11 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH < 10
-#error "framework-crypto requires qualified OpenSSL 3.5.10 or later on the 3.5 LTS line"
+#if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH != 10
+#error "framework-crypto requires qualified OpenSSL 3.5.10+ds.1"
 #endif
+_Static_assert(__builtin_strcmp(OPENSSL_FULL_VERSION_STR, "3.5.10+ds.1") == 0,
+               "missing OpenSSL backports");
 #if !defined(OPENSSL_NO_DEPRECATED) || !defined(OPENSSL_NO_ENGINE)
 #error "framework-crypto requires OpenSSL built with no-deprecated no-engine no-legacy"
 #endif
@@ -46,6 +48,7 @@ static bool qualified_runtime(void)
     if (OPENSSL_version_major() != OPENSSL_VERSION_MAJOR ||
         OPENSSL_version_minor() != OPENSSL_VERSION_MINOR ||
         OPENSSL_version_patch() != OPENSSL_VERSION_PATCH ||
+        strcmp(OpenSSL_version(OPENSSL_FULL_VERSION_STRING), "3.5.10+ds.1") != 0 ||
         OpenSSL_version_num() != OPENSSL_VERSION_NUMBER)
         return false;
     if (!dladdr((const void *)OpenSSL_version_num, &version_library) ||

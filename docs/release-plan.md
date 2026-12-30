@@ -100,6 +100,7 @@ The P0 references preserve the original release checklist identifiers.
    receipt uniqueness. Test [migration recovery](postgresql.md) without
    automatically retrying `commit_unknown`.
 4. **Refresh the native dependency as soon as a reviewed release is available.**
+   Keep the [interim backports](dependency-audit.md) until the replacement passes qualification.
    The [OpenSSL advisory](https://openssl-library.org/news/secadv/20261229.txt)
    schedules releases for 26 January 2027. Recheck availability and the
    [pin](../config/native-dependencies.json) then. Verify the archive and

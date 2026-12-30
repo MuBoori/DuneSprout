@@ -5,6 +5,17 @@
 This development snapshot has no stable API or supported production release.
 The package version `0.1.0~dev` identifies work in progress.
 
+### Security
+
+- Require OpenSSL 3.5.10+ds.1 with six upstream fixes. Existing checkouts
+  need a [fresh native prefix](docs/dependency-audit.md#upgrade-an-existing-checkout).
+  Rebuild private container volumes before running live transport checks.
+
+### Fixed
+
+- Starter locks now resolve with both the system and opam-built OCaml 5.5.2
+  compilers. The compiler version and all other dependency pins stay exact.
+
 ### Added
 
 - `dsprout context` combines compiled application details with a short API

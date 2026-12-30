@@ -1,6 +1,7 @@
 /* Disposable PostgreSQL 19.0 server extension. Only cert login is accepted
  * on TCP. The separately provisioned client anchor is immutable until restart. */
 #include "postgres.h"
+#include <string.h>
 #include "fmgr.h"
 #include "miscadmin.h"
 #include "libpq/libpq.h"
@@ -129,7 +130,8 @@ void _PG_init(void)
     struct stat st;
     ssize_t count;
     int fd;
-    if (!process_shared_preload_libraries_in_progress || ssl_sni || OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10)
+    if (!process_shared_preload_libraries_in_progress || ssl_sni || OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10
+        || strcmp(OpenSSL_version(OPENSSL_FULL_VERSION_STRING), "3.5.10+ds.1") != 0)
         ereport(FATAL, (errmsg("FWPQ incompatible server configuration")));
     fd = open("fw-pq-client-anchor.der", O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != geteuid()

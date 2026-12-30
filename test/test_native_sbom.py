@@ -18,6 +18,7 @@ class InventoryTests(unittest.TestCase):
         self.base = Path(case.name)
         self.root = self.base / "installed"
         pins = json.loads((SCRIPT.parents[1] / "config/native-dependencies.json").read_text())
+        pins["openssl"]["version"] += "+" + pins["openssl_backports"]["build"]
         suffix = ".dylib" if sys.platform == "darwin" else ".so"
         for name, pin, library in (("openssl", "openssl", "libcrypto"), ("install", "postgresql", "libpq"),
                                    ("argon2", "argon2", "libargon2")):
@@ -41,6 +42,8 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(doc["bomFormat"], "CycloneDX")
         parents = {entry["name"]: entry for entry in doc["components"]}
         self.assertEqual(set(parents), {"openssl", "postgresql", "phc-winner-argon2"})
+        self.assertEqual(parents["openssl"]["version"], "3.5.10+ds.1")
+        self.assertEqual(len(parents["openssl"]["externalReferences"]), 7)
         pg = parents["postgresql"]
         file = next(component for component in pg["components"] if component["name"] == "lib/fixture")
         self.assertEqual(file["name"], "lib/fixture")

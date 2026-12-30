@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "Pins for the container-host fixtures. Volumes live in the local colima engine and are removed by the framework.fixture.pq-containers.artifact label; see docs/verification/pq-postgres-private-docker.md.",
+  "note": "The patched OpenSSL inputs supersede the old sealed volumes. Record a fresh native build and both stages before running live qualification.",
   "build_image": {
     "repository": "buildpack-deps:trixie",
     "id": "sha256:53cc146418fe93a530d1e2dc2deac5ed5b075e3612d5e17ab3b5f6bfaade48fb",
@@ -8,57 +8,22 @@
     "architecture": "arm64"
   },
   "inputs": {
-    "volume": "fw-pq-inputs-19570ec857ea5a03",
+    "volume": "fw-pq-inputs-2a16f5d2007ad9e6",
     "manifest": "inputs.sha256",
-    "sha256": "19570ec857ea5a03577526771cec53d6720ae61ea3f8580a3b459977411aa07b",
+    "sha256": "2a16f5d2007ad9e6f26fa9694d335948b3a54eb1513325f9331a5a298b25e733",
     "files": {
       "postgresql-19.0.tar.bz2": "a89fd70efbad6a08c7dbed8d4872e3af30170d9e5ca9dc7906523be95b4e692d",
       "openssl-3.5.10.tar.gz": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
       "debian/bison_2%3a3.8.2+dfsg-1+b2_arm64.deb": "36b26ef0700504923089b4920e0bd704ff03de750515c90399cbc69bf43aed6d",
       "debian/flex_2.6.4-8.2+b4_arm64.deb": "2b5f5aa509bc12ef82cc42b854704ff538efabea9824b49ed53418f1eba43d51",
       "debian/m4_1.4.19-8_arm64.deb": "6f1cd89c9f42844682e2aa8529511f53ad44d4ecb0f1df459a7302be0e1d4f85",
+      "7b8b76968ed09e0d9b9e4a920f269c4b639953f9.patch": "2c2a48ed62307c0bddde95ee08f51b8becbd80cf54f42a602cc11a90a202bc7c",
+      "efa1372d949a1ceb61063aa4cd9fb89caeca1257.patch": "507437f7344d6bcf6b4255c9e8d16f4799b0e75f205561f2881d042990d016ae",
+      "1de0360563458bbcef1f0411bef00824f04601e1.patch": "2e334e3f4d2ec7c7d96ada0a9540a41048409e9c24db55db6975313dd8ad64e9",
+      "9174ab1d126ac2b10b38c9ca825fa7330f4250f1.patch": "a5a735bae0b31036c0913b0375b7724695c62a234bd9ab762d8a6bac9e372e28",
+      "f89bf3e87a0927178b054f1de40df9b84c83b2f2.patch": "ce39035f8708c740eccff97f7798ecb285037f14cc890ed719d4977a96841da1",
+      "03ac1828829ae7f5cc5a382cf91856ec474dd3b0.patch": "67fbbfa565cb4f00162f4892b61312c65af168c62efbf8cf4dbe3c5304c057a9",
       "postgresql-15.20.tar.bz2": "30e65cbbb771a39b553ed2df7e65622e65647aed55dbc19bd0fe853ff0a08442"
-    }
-  },
-  "native": {
-    "volume": "fw-pq-native-a044d6ef56d65281",
-    "manifest": "framework-tree.sha256",
-    "sha256": "a2c5902e9507ba4c3760b2b3ab2745a608251c697ee906bd3f068c3adda39cd8",
-    "sealed": true,
-    "marker": "framework-verified",
-    "recipe": "a044d6ef56d652810b21883e465575e04c438627f6270f6e431b58b1f86fd3c6",
-    "build_script_sha256": "b6727388823566fc5ab2940473a8363b0b9e79e92aac07fddad03222e16d7c40",
-    "container": [
-      "--network",
-      "none",
-      "--memory",
-      "3g",
-      "--memory-swap",
-      "3g",
-      "--cpus",
-      "2",
-      "--pids-limit",
-      "256",
-      "--security-opt",
-      "no-new-privileges",
-      "--restart",
-      "no",
-      "--tmpfs",
-      "/build:rw,exec,size=1200m",
-      "--cap-drop",
-      "ALL",
-      "--env",
-      "TAR_OPTIONS=--no-same-owner"
-    ],
-    "native_manifest": "native-artifacts.sha256",
-    "native_manifest_sha256": "d46a8e71688d28b2036b9ab1d9a0387db7d9f30ed1896e780754cb3337958f49",
-    "entries": {
-      "/opt/framework-pq/postgres/bin/postgres": "539c2d3b0d2c353b9ccea68c01a0a898333910ebab7cdc717df04a8a9d94fcbc",
-      "/opt/framework-pq/postgres/bin/psql": "85b899792ff4d4daf07e0700d21896f0ee3b60dc526f7bf62f7928eaa5464892",
-      "/opt/framework-pq/openssl-server/lib/libssl.so.3": "756735f106b2fbde2450715e9f2ec332bb41b4ed436169a15c8758d8b53634be",
-      "/opt/framework-pq/openssl-server/lib/libcrypto.so.3": "423d13a759becf46e0170ead58086643ec8c70646e57e918c5910056f49f2dea",
-      "/opt/framework-pq/openssl-client/lib/libssl.so.3": "ca0ffdcee77c8f11669e57dfd44ad67e7516e47fddf98762662e82254b08c969",
-      "/opt/framework-pq/openssl-client/lib/libcrypto.so.3": "c14abc744de1cc7f984636227cccea3c5adbea86cd4a7f381b45932428ca6111"
     }
   },
   "stage_inputs": {
@@ -114,136 +79,6 @@
       "files": 89,
       "links": 73,
       "note": "SHA-256 of build_stage.cache_listing over the local opam download cache (89 files, 73 links between checksum entries; links are listed, never streamed); checked on the host before streaming (fix round 1, I3)"
-    }
-  },
-  "stages": {
-    "dev": {
-      "name": "stage-dev",
-      "kind": "stage",
-      "volume": "fw-pq-stage-d5a77f09fae6-dev",
-      "manifest": "framework-tree.sha256",
-      "sha256": "03bf23ea78e38a864df3e6a5daa36faa0aeee2cf640bdc348a7257d64c67a611",
-      "sealed": true,
-      "marker": "framework-verified",
-      "revision": "d5a77f09fae6156d763bcb261cb0ed1a51f34c25",
-      "profile": "dev",
-      "source_digest": "86deaf111bce4202bdd539b9172636e7cac54b502c93dc86a6b2540344fd7d6b",
-      "source_exclusions": [
-        "docs/verification/pq-postgres-private-docker.md",
-        "test/pq_containers/artifacts.json"
-      ],
-      "source_records_absent": [
-        "docs/verification/pq-postgres-private-docker.md",
-        "test/pq_containers/artifacts.json"
-      ],
-      "archive_sha256": "b999e5cd1a4882073f4baf5d949d60e2b2f6b27e22f0c61a0507a5029b66cc11",
-      "recipe": "56c5fefb25569b992d4572df2c5d44f24fe0409ca64d9171261e1ccda89af087",
-      "container": [
-        "--network",
-        "none",
-        "--memory",
-        "3g",
-        "--memory-swap",
-        "3g",
-        "--cpus",
-        "2",
-        "--pids-limit",
-        "1024",
-        "--security-opt",
-        "no-new-privileges",
-        "--cap-drop",
-        "ALL",
-        "--restart",
-        "no",
-        "--env",
-        "TAR_OPTIONS=--no-same-owner"
-      ],
-      "ocaml": "5.5.2",
-      "dune": "3.25.0",
-      "libpq": {
-        "sha256": "49d4bbc3bacdaace0d9989e7e40538e04c835b51bae3bfaaa35236bf97668859",
-        "ssl": false,
-        "version": "15.20"
-      },
-      "digests": {
-        "deployment_probe": "f6da1c69b2d218c6b5eeacccaa71d190dfa6b1df1022e88489609034d7134e98",
-        "driver_probe": "c6e1a85eff683a36e029a4a539ec09ab53617feddf2faba3db9ac8c9e83ab743",
-        "generation_probe": "5a0d81bad08cdbea60902566939dcdb9898f80dffd33c9dd6aa93df0ad0d70cb",
-        "helper": "f8035ff0939d54f92e095a7b72d009722f529e420348c9dbce59516325fc1820",
-        "pack_generation": "0fffe7faa879ab8b746011b11079a4ff8a53a9747ae354d31a5f2cf7e65106ab",
-        "relay": "7b5f4516ae578d6ea425953a7d86fc58988f7f1d24341efd53c11b83b7496ae0",
-        "relay_bridge_probe": "3e103face8db0144d976dbd50359a53455e1a32e174ff28afc583b3e71aa7b3a",
-        "router_bridge_probe": "29b33c573d92e0d0837f2701a1f31c040749d9fc0d9ef791d1d6105e3acc0aa1",
-        "router_probe": "b40e20ea1f67539441342fa2dae199626093f83f95ce52b2575d2d6dec51fb38",
-        "sql_bridge_probe": "c5b735f37afe41864fd030871ca69fe9c871f7e7980975533a50df14f7bab38d",
-        "standby_fence_probe": "c8c7d6edf4dae97e4c4ad7903139d6b4614c8526cd008581aeb70ac2986c0ee3",
-        "standby_reader_probe": "cd5812b6c6321814bd302662a44e8a0595584f5f0e6902c378f1b6237666cea9",
-        "tenant_standby_probe": "7ab41426cfebe659b664245592ebfc254043887e87cb788718fdd32641241ae6"
-      }
-    },
-    "release": {
-      "name": "stage-release",
-      "kind": "stage",
-      "volume": "fw-pq-stage-d5a77f09fae6-release",
-      "manifest": "framework-tree.sha256",
-      "sha256": "2fc5fe7a8075200ada9b1aefeaaf0421fa3bab58982e29f1613dc28553b38672",
-      "sealed": true,
-      "marker": "framework-verified",
-      "revision": "d5a77f09fae6156d763bcb261cb0ed1a51f34c25",
-      "profile": "release",
-      "source_digest": "86deaf111bce4202bdd539b9172636e7cac54b502c93dc86a6b2540344fd7d6b",
-      "source_exclusions": [
-        "docs/verification/pq-postgres-private-docker.md",
-        "test/pq_containers/artifacts.json"
-      ],
-      "source_records_absent": [
-        "docs/verification/pq-postgres-private-docker.md",
-        "test/pq_containers/artifacts.json"
-      ],
-      "archive_sha256": "b999e5cd1a4882073f4baf5d949d60e2b2f6b27e22f0c61a0507a5029b66cc11",
-      "recipe": "6300ea85c3249eac563d3d4103bdd95d9cb70c28ee8daf577911edd7a346a399",
-      "container": [
-        "--network",
-        "none",
-        "--memory",
-        "3g",
-        "--memory-swap",
-        "3g",
-        "--cpus",
-        "2",
-        "--pids-limit",
-        "1024",
-        "--security-opt",
-        "no-new-privileges",
-        "--cap-drop",
-        "ALL",
-        "--restart",
-        "no",
-        "--env",
-        "TAR_OPTIONS=--no-same-owner"
-      ],
-      "ocaml": "5.5.2",
-      "dune": "3.25.0",
-      "libpq": {
-        "sha256": "49d4bbc3bacdaace0d9989e7e40538e04c835b51bae3bfaaa35236bf97668859",
-        "ssl": false,
-        "version": "15.20"
-      },
-      "digests": {
-        "deployment_probe": "e6e9e7dfd261baf7a743b95d6731c58aadb9b24839b1c18b854e5fe72758d6d4",
-        "driver_probe": "0d8dc8d2c10e1c76c54801fa19ecb6371cf900b427d05941ccc9caab8f2dc421",
-        "generation_probe": "fba3f2700c60e476e10b597f26e583e949dd8dd6237f1a3f12ecf594691f7cc4",
-        "helper": "f8035ff0939d54f92e095a7b72d009722f529e420348c9dbce59516325fc1820",
-        "pack_generation": "0fffe7faa879ab8b746011b11079a4ff8a53a9747ae354d31a5f2cf7e65106ab",
-        "relay": "7b5f4516ae578d6ea425953a7d86fc58988f7f1d24341efd53c11b83b7496ae0",
-        "relay_bridge_probe": "24a30abfdd10a7d75b754ea7dd00678b14d5c380847bb9b7fa540194f9b05f42",
-        "router_bridge_probe": "a134c47fb5e38fa45d8057ed45fe9f459aa9c138f8f97a87b30459f67d642cd7",
-        "router_probe": "f2638b2694a5f4a270cc889391077361562b1f445720324fcffbbe896db63e09",
-        "sql_bridge_probe": "c1bc9dd06393cfa945496023cd296779192fc9270817fcc359d20f74c6f510f4",
-        "standby_fence_probe": "4bb7683bfd08a62782257a331cf8208ffd2661c1bbd9961f6708612ecb45e13c",
-        "standby_reader_probe": "44ff3d40f020d2dc6baed0f1cfb5af641cc281358bbd5b924e944079c345827d",
-        "tenant_standby_probe": "746f46af751ee9375068caa419902a3a66efe3a06a5afa95cb19fa28f6ff7570"
-      }
     }
   }
 }

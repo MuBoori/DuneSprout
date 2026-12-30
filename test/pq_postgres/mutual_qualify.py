@@ -36,8 +36,8 @@ def main():
         call = lambda argv, **kw: run(argv, env=env, cwd=work, **kw)
         ssl = lambda *argv: call([prefix / "bin/openssl", *argv])
         if (call([pg / "postgres", "--version"]) != "postgres (PostgreSQL) 19.0"
-                or not ssl("version").startswith("OpenSSL 3.5.10 ")
-                or not call([server_ssl / "bin/openssl", "version"]).startswith("OpenSSL 3.5.10 ")):
+                or not ssl("version").startswith("OpenSSL 3.5.10+ds.1 ")
+                or not call([server_ssl / "bin/openssl", "version"]).startswith("OpenSSL 3.5.10+ds.1 ")):
             raise RuntimeError("Unexpected qualification versions")
         linux = sys.platform.startswith("linux")
         extra = ["-ldl", "-pthread"] if linux else []
@@ -144,7 +144,7 @@ def main():
 
         def interrupted_flight():
             # This private relay models an interrupted stock TLS server flight. OpenSSL
-            # 3.5.10 sends the SHA-384 Finished in its own unpadded 69-byte TLSCiphertext.
+            # 3.5.10+ds.1 sends the SHA-384 Finished in its own unpadded 69-byte TLSCiphertext.
             def record(sock):
                 def exact(length):
                     data = bytearray()

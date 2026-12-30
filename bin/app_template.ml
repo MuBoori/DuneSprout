@@ -40,8 +40,15 @@ let pins = [
 
 let opam ?(build_tools = []) deps =
   let dependencies = List.map (fun (name, version) ->
-    let condition = if List.mem name build_tools then "build & " else "" in
-    Printf.sprintf "  %S {%s= %S}" name condition version) deps in
+    match name with
+    | "ocaml-system" ->
+        (* The Darwin snapshot records the system compiler. Hosted switches
+           build the same pinned version from source. Keep both exact. *)
+        Printf.sprintf "  (%S {= %S} | %S {= %S})"
+          name version "ocaml-base-compiler" version
+    | _ ->
+        let condition = if List.mem name build_tools then "build & " else "" in
+        Printf.sprintf "  %S {%s= %S}" name condition version) deps in
   "opam-version: \"2.0\"\nversion: \"" ^ version ^ "\"\n" ^
   "synopsis: \"Typed OCaml development application\"\n" ^
   "build: [[\"dune\" \"build\" \"-p\" name \"-j\" jobs]]\n" ^
@@ -64,6 +71,7 @@ to the registry after reviewing their actions and database scope.
 Use the pinned opam environment in which the framework packages and the reviewed
 PostgreSQL binding were installed. The .opam file pins direct dependencies. The
 .locked file also records the transitive versions of the qualified Darwin switch.
+The lock accepts either the system or opam-built OCaml 5.5.2 compiler.
 Use `opam install . --deps-only --locked` with the matching package repository and
 approved native binding provisioned. Both files are pinned in policy-inputs.b2,
 which binds only through review: provision the toolchain that verifies and builds

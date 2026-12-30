@@ -32,7 +32,29 @@ with tempfile.TemporaryDirectory(prefix="framework-provision-native-") as direct
     shutil.copyfile(sys.argv[1], script)
     manifest = config_dir / "native-dependencies.json"
     shutil.copyfile(sys.argv[2], manifest)
-    version = json.loads(manifest.read_text())["openssl"]["version"]
+    pins = json.loads(manifest.read_text())
+    version = pins["openssl"]["version"]
+    # The release alone must never be accepted as the patched build.
+    fixes = pins.pop("openssl_backports")
+    manifest.write_text(json.dumps(pins))
+    reject(script, "--check-sources", reason="OpenSSL backports")
+    pins["openssl_backports"] = fixes
+    original = fixes["patches"].copy()
+    fixes["patches"].pop()
+    manifest.write_text(json.dumps(pins))
+    reject(script, "--check-sources", reason="OpenSSL backports")
+    fixes["patches"] = original
+    manifest.write_text(json.dumps(pins))
+    helper = runpy.run_path(str(script))
+    for fix in original:
+        (native_dir / (fix["commit"] + ".patch")).write_bytes(b"corrupt patch")
+        try:
+            helper["patch_bytes"](fix, native_dir)
+        except ValueError as exc:
+            if "checksum mismatch" not in str(exc):
+                raise
+        else:
+            raise SystemExit("corrupt OpenSSL patch accepted")
     (native_dir / f"openssl-{version}.tar.gz").write_bytes(b"corrupt archive")
     reject(script, "--check-sources", reason="checksum mismatch")
 

@@ -15,10 +15,9 @@ writes and take the account identity from the signed-in session.
 
 > [!WARNING]
 > **Development preview.** Use an isolated environment and test data only.
-> Production serving is disabled. Our dependency audit flagged the pinned
-> OpenSSL 3.5.10. The [clean Linux install](https://github.com/MuBoori/DuneSprout/actions/runs/52753618765)
-> passed for the public preview. Full hosted verification and a dependency
-> update remain open. See the [security status](docs/security-status.md)
+> Production serving is disabled. Rebuild native dependencies with the
+> [six verified OpenSSL backports](docs/dependency-audit.md). Stock OpenSSL
+> 3.5.10 is rejected. Review the [security status](docs/security-status.md)
 > and [production roadmap](docs/release-plan.md).
 
 With `framework-kit` installed, try the public starter in a trusted directory.

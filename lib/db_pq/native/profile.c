@@ -12,8 +12,10 @@
 #include <string.h>
 
 #if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH != 10
-#error "This PostgreSQL profile is qualified only with OpenSSL 3.5.10"
+#error "This PostgreSQL profile is qualified only with OpenSSL 3.5.10+ds.1"
 #endif
+_Static_assert(__builtin_strcmp(OPENSSL_FULL_VERSION_STR, "3.5.10+ds.1") == 0,
+               "missing OpenSSL backports");
 
 #if defined(FWPQ_OPERATOR) && (!defined(OPENSSL_NO_DEPRECATED) || !defined(OPENSSL_NO_ENGINE))
 #error "The operator client requires the qualified no-deprecated no-engine OpenSSL configuration"
@@ -102,7 +104,8 @@ struct profile_stream *profile_create(const unsigned char *der, size_t len,
     if (der == NULL || len == 0 || len > max_cert)
         return NULL;
     *error = PROFILE_SETUP;
-    if (OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10)
+    if (OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10
+        || strcmp(OpenSSL_version(OPENSSL_FULL_VERSION_STRING), "3.5.10+ds.1") != 0)
         return NULL;
     struct profile_stream *s = calloc(1, sizeof(*s));
     if (s == NULL)

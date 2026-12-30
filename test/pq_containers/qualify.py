@@ -119,6 +119,8 @@ def source_root(environ):
 
 def pins(root, profile):
     artifacts = json.loads((root / "test/pq_containers/artifacts.json").read_text())
+    if "native" not in artifacts or profile not in artifacts.get("stages", {}):
+        raise Failure("artifact_pins_missing", "record the native and stage builds before qualification")
     native, stage = artifacts["native"], artifacts["stages"][profile]
     items = [{"name": "native", "volume": native["volume"], "manifest": native["manifest"],
               "sha256": native["sha256"], "sealed": True}, stage]

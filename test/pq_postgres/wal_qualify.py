@@ -88,7 +88,7 @@ def main():
         call = lambda argv, **kw: run(argv, env=env, cwd=work, **kw)
         ssl = lambda *argv: call([client_ssl / "bin/openssl", *argv])
         if (call([pg / "postgres", "--version"]) != "postgres (PostgreSQL) 19.0"
-                or not ssl("version").startswith("OpenSSL 3.5.10 ")):
+                or not ssl("version").startswith("OpenSSL 3.5.10+ds.1 ")):
             raise RuntimeError("Unexpected qualified toolchain")
 
         linux = sys.platform.startswith("linux")

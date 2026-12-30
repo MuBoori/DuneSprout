@@ -90,6 +90,8 @@ with tempfile.TemporaryDirectory(prefix="framework-crypto-discovery-") as direct
     # Alter only copied headers or metadata to exercise the build checks
     # against shared libraries that would otherwise link successfully.
     for name, header, directive, replacement, diagnostic in [
+        ("unpatched OpenSSL headers", "opensslv.h", r"^#\s*define\s+OPENSSL_FULL_VERSION_STR\s+.*$",
+         '#define OPENSSL_FULL_VERSION_STR "3.5.10"', "missing OpenSSL backports"),
         ("older OpenSSL headers", "opensslv.h", r"^#\s*define\s+OPENSSL_VERSION_PATCH\s+\d+.*$",
          "#define OPENSSL_VERSION_PATCH 9", "unsupported OpenSSL version"),
         ("unrestricted OpenSSL headers", "configuration.h", r"^#\s*define\s+OPENSSL_NO_DEPRECATED\s*$",

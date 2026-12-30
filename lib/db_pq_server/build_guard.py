@@ -65,8 +65,8 @@ def build(args):
         raise ValueError("OpenSSL prefix must be absolute")
     prefix = args.openssl_prefix.resolve(strict=True)
     openssl = regular(prefix / "bin/openssl")
-    if not version(openssl, "version").startswith("OpenSSL 3.5.10 "):
-        raise ValueError("expected OpenSSL 3.5.10")
+    if not version(openssl, "version").startswith("OpenSSL 3.5.10+ds.1 "):
+        raise ValueError("expected OpenSSL 3.5.10+ds.1")
     openssl_header = regular(prefix / "include/openssl/opensslv.h")
     if sys.platform == "darwin":
         suffix, linkage = ".3.dylib", ["-bundle", "-undefined", "dynamic_lookup"]
@@ -104,7 +104,7 @@ def build(args):
                 "pq_private_pair_staging_v3", "pq_sql_physical_private_v4", "pq_standby_reader_private_v5",
             ],
             "postgresql": "19.0",
-            "openssl": "3.5.10",
+            "openssl": "3.5.10+ds.1",
             "os": sys.platform,
             "architecture": platform.machine(),
             "sha256": {name: digest(path) for name, path in (

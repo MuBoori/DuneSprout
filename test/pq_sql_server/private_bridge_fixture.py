@@ -323,7 +323,7 @@ else:
         guard = artifacts / "framework_pq_sql_guard.so"
         def check_guard(node, artifacts, guard):
             provenance = json.loads(exec_in(node, "cat", artifacts / "framework_pq_sql_guard.provenance.json"))
-            assert (provenance["postgresql"], provenance["openssl"]) == ("19.0", "3.5.10")
+            assert (provenance["postgresql"], provenance["openssl"]) == ("19.0", "3.5.10+ds.1")
             assert provenance["supported_profiles"] == [
                 "pq_sql_server_v1", "pq_sql_physical_loopback_v2",
                 "pq_private_pair_staging_v3", "pq_sql_physical_private_v4", "pq_standby_reader_private_v5",

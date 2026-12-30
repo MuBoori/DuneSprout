@@ -2712,7 +2712,7 @@
         "Contributions": "https://laravel.com/php/docs/13.x/contributions"
       },
       "evidence": {
-        "observed": "The repository has architecture/development/security docs, a hand-started check workflow, an installed dependency snapshot and a CycloneDX inventory of provisioned native files. Its Linux job runs an OpenSSL 3.5 advisory gate before native provisioning. The 3.5.10 pin matched none of the 313 upstream records in the reviewed snapshot. It also checks the source pin used for the default PostgreSQL 15 server and libpq against the upstream advisory table and supported release feed. The pinned 15.20 had zero findings across 99 records, and a 15.19 control matched 41. Signed release provenance, optional PostgreSQL builds, Argon2 and operating-system advisory checks remain open.",
+        "observed": "The repository has architecture/development/security docs, a hand-started check workflow, an installed dependency snapshot and a CycloneDX inventory of provisioned native files. Its Linux job runs an OpenSSL 3.5 advisory gate before native provisioning. The 3.5.10 base matched six of 320 upstream records. The 3.5.10+ds.1 build verifies all six upstream fixes and the resulting source files. It also checks the source pin used for the default PostgreSQL 15 server and libpq against the upstream advisory table and supported release feed. The pinned 15.20 had zero findings across 99 records, and a 15.19 control matched 41. Signed release provenance, optional PostgreSQL builds, Argon2 and operating-system advisory checks remain open.",
         "source": [
           "README.md",
           "docs/development.md",

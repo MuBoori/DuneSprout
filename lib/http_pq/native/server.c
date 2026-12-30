@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 #include <openssl/decoder.h>
 #include <openssl/err.h>
 #include <openssl/evp.h>
@@ -22,8 +23,10 @@
 #include <unistd.h>
 
 #if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH != 10
-#error "The PQ HTTP transport requires OpenSSL 3.5.10"
+#error "The PQ HTTP transport requires OpenSSL 3.5.10+ds.1"
 #endif
+_Static_assert(__builtin_strcmp(OPENSSL_FULL_VERSION_STR, "3.5.10+ds.1") == 0,
+               "missing OpenSSL backports");
 
 static const unsigned char protocol[] = "http/1.1";
 enum {
@@ -280,7 +283,8 @@ static int client_key_identity(struct profile *profile, char *identity)
 
 static int configure(struct profile *profile, const char *path, char *identity, char *client_key)
 {
-    if (OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10) return 0;
+    if (OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10
+        || strcmp(OpenSSL_version(OPENSSL_FULL_VERSION_STRING), "3.5.10+ds.1") != 0) return 0;
     int directory = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (directory < 0) return 0;
     struct stat st;

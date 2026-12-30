@@ -2,9 +2,9 @@
 
 ## Development preview
 
-The pre-publication audit flagged the [OpenSSL 3.5.10 pin](../config/native-dependencies.json).
-A dependency update and repeat qualification of the native libraries and
-transport remain outstanding. Keep this preview isolated from real traffic,
+The preview requires [OpenSSL 3.5.10+ds.1](dependency-audit.md), a local
+build with six upstream security fixes. Production promotion still requires
+a reviewed upstream release and repeat transport qualification. Keep this preview isolated from real traffic,
 credentials and production data.
 
 Both framework test profiles and a clean package install passed locally on

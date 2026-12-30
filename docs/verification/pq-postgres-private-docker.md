@@ -1,5 +1,10 @@
 # Local container infrastructure for PostgreSQL PQ qualification
 
+The older recorded native and stage volumes used unpatched OpenSSL. The
+[current recipe](../dependency-audit.md) requires six additional patch files.
+Rebuild and record the native volume, then both stages, before live qualification.
+Historical results below describe the older recipe.
+
 This infrastructure check uses two disposable Linux arm64 containers on an
 internal bridge inside one local Linux VM. Both containers share that VM's
 kernel and engine; they are not independent machines. The check leaves

@@ -37,8 +37,8 @@ def main():
         ssl = lambda *args: call([prefix / "bin/openssl", *args])
         if call([pg / "postgres", "--version"]) != "postgres (PostgreSQL) 19.0":
             raise RuntimeError("Expected PostgreSQL 19.0")
-        if not ssl("version").startswith("OpenSSL 3.5.10 "):
-            raise RuntimeError("Expected OpenSSL 3.5.10")
+        if not ssl("version").startswith("OpenSSL 3.5.10+ds.1 "):
+            raise RuntimeError("Expected OpenSSL 3.5.10+ds.1")
         platform_libs = ["-ldl", "-pthread"] if sys.platform.startswith("linux") else []
         call(["cc", "-I"+str(native), "-std=c11", "-Wall", "-Wextra", "-Werror", "-I" + str(prefix / "include"),
               native / "profile.c", sources / "probe.c",
@@ -198,7 +198,7 @@ def main():
             check(port, "certificate")
         with server(extra=(sources / "rejected-test-root.pem").read_bytes()) as port:
             check(port, "certificate")
-        print("PostgreSQL 19.0 direct TLS and SCRAM challenge verified with OpenSSL 3.5.10.")
+        print("PostgreSQL 19.0 direct TLS and SCRAM challenge verified with OpenSSL 3.5.10+ds.1.")
         print("Verified DNS/IP SANs, complete ML-DSA-65 path, issuer trust and rejection of an unused presented RSA certificate.")
         print("Wrong identity, anchor, issuer algorithm, expiry, TLS version, group, cipher and trailing trust data refused.")
         print("Independent TLS peer saw one exact startup after verification and zero application bytes on identity/ALPN refusal.")

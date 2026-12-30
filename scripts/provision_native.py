@@ -37,8 +37,61 @@ class Source:
         return f"{self.directory}.{self.extension}"
 
 
+# The build label is bound to this exact ordered patch set and output hashes.
+BACKPORT_SET = "97ce9dd8db649ae4ff4bcd7a71d20cf7e34bb50f8bdce8c7b3df5b767217b54f"
+OPENSSL_BUILD = "3.5.10+ds.1"
+
+
+def backports(data):
+    fixes = data.get("openssl_backports")
+    fingerprint = hashlib.sha256(json.dumps(fixes, sort_keys=True).encode()).hexdigest()
+    if (fingerprint != BACKPORT_SET or data["openssl"]["version"] != "3.5.10"
+            or data["openssl"]["sha256"] != "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"):
+        raise ValueError("missing or unreviewed OpenSSL backports")
+    return fixes
+
+
+def patch_url(fix):
+    return f"https://github.com/openssl/openssl/commit/{fix['commit']}.patch"
+
+
+def patch_bytes(fix, source_dir):
+    if source_dir is None:
+        content = subprocess.check_output([
+            "curl", "--disable", "--fail", "--silent", "--show-error", "--location",
+            "--proto", "=https", "--proto-redir", "=https", "--retry", "2",
+            "--connect-timeout", "20", "--max-time", "60", "--max-filesize", "131072",
+            patch_url(fix)])
+    else:
+        content = (source_dir / (fix["commit"] + ".patch")).read_bytes()
+    if hashlib.sha256(content).hexdigest() != fix["sha256"]:
+        raise ValueError(f"checksum mismatch for {fix['cve']} patch")
+    return content
+
+
+def patch_openssl(source, source_dir, fixes):
+    # Only library code is backported. Upstream's tests, docs and changelog
+    # refer to the unreleased branch. Verify all final source bytes before Configure.
+    for fix in fixes["patches"]:
+        parts = patch_bytes(fix, source_dir).split(b"diff --git ")[1:]
+        diff = b"".join(b"diff --git " + part for part in parts
+                        if part.startswith((b"a/crypto/", b"a/providers/", b"a/ssl/")))
+        if not diff:
+            raise ValueError("empty OpenSSL backport")
+        subprocess.run(["patch", "-f", "-F", "0", "-p1"], cwd=source, input=diff, check=True)
+    for name, digest in fixes["outputs"].items():
+        if hashlib.sha256((source / name).read_bytes()).hexdigest() != digest:
+            raise ValueError(f"unexpected patched source: {name}")
+    version = source / "VERSION.dat"
+    contents = version.read_text()
+    if contents.count("BUILD_METADATA=\n") != 1:
+        raise ValueError("unexpected upstream build metadata")
+    version.write_text(contents.replace("BUILD_METADATA=\n", f"BUILD_METADATA={fixes['build']}\n"))
+
+
 def sources():
     data = json.loads((ROOT / "config" / "native-dependencies.json").read_text())
+    fixes = backports(data)
     result = []
     for name, extension, host in (
         ("openssl", "tar.gz", "github.com"),
@@ -59,7 +112,7 @@ def sources():
             and argon2.url == f"https://github.com/P-H-C/phc-winner-argon2/archive/{argon2.version}.tar.gz"):
         raise ValueError("invalid source pin for argon2")
     result.append(argon2)
-    return result
+    return result, fixes
 
 
 def verify_archive(source, archive):
@@ -216,7 +269,7 @@ def activate(staged, prefixes):
         raise
 
 
-def install(destination, source_dir, pins, jobs, argon2_only):
+def install(destination, source_dir, pins, jobs, argon2_only, fixes):
     if sys.platform not in ("darwin", "linux"):
         raise ValueError("native provisioning supports macOS and Linux")
     if destination.is_symlink():
@@ -238,9 +291,10 @@ def install(destination, source_dir, pins, jobs, argon2_only):
             image = stage / "image"
             staged = [image / prefix.relative_to(prefix.anchor) for prefix in prefixes]
             if not argon2_only:
+                patch_openssl(staged_sources[0], source_dir, fixes)
                 build_openssl(staged_sources[0], prefixes[0], image, jobs)
                 build_postgres(staged_sources[1], stage / "postgres-build", prefixes[1], image, jobs)
-                verify_images(*staged[:2], versions=[pin.version for pin in pins[:2]])
+                verify_images(*staged[:2], versions=[OPENSSL_BUILD, pins[1].version])
             build_argon2(staged_sources[-1], staged[-1], pins[-1], jobs)
             verify_argon2_image(staged[-1], pins[-1].version)
             require_new_prefixes(prefixes)
@@ -267,15 +321,18 @@ def main():
     try:
         if not hasattr(hashlib, "file_digest") or not hasattr(tarfile, "data_filter"):
             raise ValueError("Python 3.12 or a Python 3.11 build with safe tar extraction is required")
-        pins = sources()
+        pins, fixes = sources()
         if args.argon2_only:
             pins = pins[-1:]
         if args.check_sources:
             source_dir = args.source_dir or DEFAULT_DESTINATION
             for pin in pins:
                 verify_archive(pin, source_dir / pin.filename)
+            if not args.argon2_only:
+                for fix in fixes["patches"]:
+                    patch_bytes(fix, source_dir)
         else:
-            install(args.destination, args.source_dir, pins, args.jobs, args.argon2_only)
+            install(args.destination, args.source_dir, pins, args.jobs, args.argon2_only, fixes)
     except (OSError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
         print(f"Native provisioning failed: {error}", file=sys.stderr)
         return 1

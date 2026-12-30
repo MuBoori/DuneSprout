@@ -198,6 +198,14 @@ def generate(generator, base, env):
             dependencies = generated["app-pin-check" + ext]
             assert dependencies.count('"base-unix" {= "base"}') == 1
             assert '"unix" {= "base"}' not in dependencies
+            assert '"ocaml" {= "5.5.2"}' in dependencies
+            if ext == ".opam.locked":
+                providers = '("ocaml-system" {= "5.5.2"} | "ocaml-base-compiler" {= "5.5.2"})'
+                assert providers in dependencies
+                assert dependencies.count('"ocaml-system"') == 1
+            else:
+                assert '"ocaml-system"' not in dependencies
+                assert '"ocaml-base-compiler"' not in dependencies
     assert "config/account-rehash-grants.sql" in auth_files
     assert "account-passwords" in auth_files["bootstrap/main.ml"]
     assert "config/account-rehash-grants.sql" not in {entry["path"] for entry in plan["files"]}
