@@ -24,11 +24,11 @@ FRAMEWORK_ENV=development dsprout serve
 
 ### AI-ready by design
 
-Give an assistant a small, relevant slice of your application. Run
-`dsprout inspect --json` for compiled routes, migrations and jobs, or ask
-`dsprout --guide queue --json` for just the job API. Generated
-apps include local examples and a single verification command,
-`dsprout test`. [Discovery works offline](docs/discovery.md)
+Run `dsprout context` to see the routes, migrations and jobs your app
+actually compiled alongside a short API reference. Narrow the reference
+with `dsprout context data` or `dsprout context queue`. After an edit,
+`dsprout verify` checks development and release builds, tests, policies
+and examples in one command. [Discovery works offline](docs/discovery.md)
 without a runtime AI dependency.
 
 In two independent [Service Desk trials](docs/benchmarks.md#ai-coding),
@@ -154,8 +154,8 @@ you own, preview the files, create the app and try its registered commands.
 dsprout new sample-notes --preview --json
 dsprout new sample-notes
 cd sample-notes
-dsprout list
-dsprout test
+dsprout context
+dsprout verify
 FRAMEWORK_ENV=development dsprout serve --port 8080
 ```
 
@@ -170,6 +170,8 @@ for setup, compatibility and trust requirements.
 | See the compiled routes, jobs and migrations | `dsprout inspect --json` |
 | Review command permissions | `dsprout capabilities --json` |
 | Build the app | `dsprout build` |
+| Run the default profile checks | `dsprout test` |
+| Force checks in both profiles | `dsprout verify` |
 | Check migration status | `dsprout migrate:status --json` |
 | Preview migrations | `dsprout migrate --pretend --json` |
 | Apply approved migrations | `dsprout migrate` |

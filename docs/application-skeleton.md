@@ -10,9 +10,8 @@ segments. The destination is one fresh child of that directory.
 dsprout new sample-notes --preview --json
 dsprout new sample-notes --json
 cd sample-notes
-dsprout list
-dsprout test
-dsprout inspect --json
+dsprout context
+dsprout verify
 FRAMEWORK_ENV=development dsprout serve --port 8080
 ```
 
@@ -44,8 +43,37 @@ parent directories. The following commands have special handling.
 | `dsprout new NAME` | Generate a fresh child directory, even for a name such as `serve`. |
 | `dsprout list` | Display the app’s compiled command help. |
 | `dsprout list --json` | Return the existing `inspect --json` envelope. |
+| `dsprout context [TOPIC] [--json]` | Show a compact compiled registry and API guide. |
+| `dsprout verify [--json]` | Run fresh dev and release checks with a short result. |
 | `dsprout build` | Build the generated project’s `@all` target. |
 | `dsprout test` | Run `@verify`, including tests, policy checks and compiled examples. |
+
+Run `dsprout context` before editing a reviewed project. It builds the local
+bootstrap, reads its offline `inspect --json` response (up to 1 MiB) and
+selects the account reference when the registry contains `account:setup`.
+Other apps default to web. Choose the reference explicitly with
+`dsprout context account`, `web`, `data` or `queue`. The installed CLI supplies
+the advice, so local documentation edits do not change it. Check the current
+interfaces for differences. Review authority with `dsprout capabilities --json`.
+
+`dsprout context --json` returns schema version 1 and operation `context`.
+Its data includes application name and version, routes as [method, path],
+migrations as [version, name, checksum], jobs as [name], the selected topic,
+reference text and a next step. These are declarations. They cannot establish
+which migrations are applied or grant permission to perform an operation.
+
+`dsprout verify` forces `@verify` first in dev, then in release. It stops on
+the first failure and reports the profile with up to 8 KiB of build diagnostics
+on stderr. For detailed output run `dune build --root . --profile dev --force @verify`
+or substitute `release`. The default starter checks need no database.
+Review any additional tests before running them.
+
+`dsprout verify --json` runs both profiles and returns the compiled
+[`verify --examples --json` result](verify-output-v1.schema.json) on success.
+An explicit `--examples`, migration pin or help flag selects just the compiled
+application verifier as before. For example, use
+`dsprout verify --expect-migration-version VERSION --expect-checksum SHA256 --json`
+for a reviewed pin. Passing the build checks does not establish this comparison.
 
 For example, create a typed job in two steps and review the result.
 

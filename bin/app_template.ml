@@ -77,8 +77,8 @@ prepared page request owns a fresh typed page service. Inspection constructs
 the route declarations without booting either provider. The schema command serves
 the compiled contracts from `bootstrap/cli_schemas.ml`.
 
-    dsprout list
-    dsprout test
+    dsprout context
+    dsprout verify
     dsprout inspect --json
     dsprout schema --json
     dsprout schema inspect-output-v7 --json
@@ -262,7 +262,8 @@ let () =
 let pins_readme = {app|
 ## Offline verification
 
-After reviewing source and build inputs, run `dune build @verify` from the
+For fresh dev and release checks run `dsprout verify` after reviewing source
+and build inputs. For one profile run `dune build @verify` from the
 project root. It builds all targets, runs tests and both policy gates, checks
 compiled examples and prints the linked routes, migration versions, names,
 checksums and job names. Dune may reuse successful build and test actions.

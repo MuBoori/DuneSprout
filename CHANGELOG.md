@@ -7,6 +7,10 @@ The package version `0.1.0~dev` identifies work in progress.
 
 ### Added
 
+- `dsprout context` combines compiled application details with a short API
+  reference. `dsprout verify` forces development and release checks in order.
+  Existing example and migration pin options select the app verifier.
+
 - [One CLI for generated applications](docs/application-skeleton.md#one-cli-for-project-commands).
   Use `dsprout new`, `dsprout list`, `dsprout test` and the app’s registered
   commands, including `serve`, `migrate` and `make:job`. Existing

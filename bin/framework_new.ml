@@ -365,4 +365,22 @@ let generate program man args =
 let () =
   let error code message =
     render ~json:(Array.mem "--json" Sys.argv) "dsprout" (fail 2 code message) in
-  exit (Dsprout.dispatch ~marker ~generate ~error)
+  let reference = function
+    | "account" -> List.assoc "ACCOUNT.md" App_auth_sources.reviewed
+    | topic ->
+        match guide topic with
+        | Ok (`Assoc fields) ->
+            fields |> List.filter_map (function
+              | "topic", _ -> None
+              | name, `String text -> Some (name ^ "  " ^ text)
+              | _ -> None) |> String.concat "\n"
+        | _ -> assert false in
+  let emit summary reference =
+    let next = "Review build input changes before framework-policy pin-inputs. Run dsprout verify." in
+    if Array.mem "--json" Sys.argv then
+      render ~json:true "context" (Ok (`Assoc (summary @ ["reference", `String reference; "next", `String next])))
+    else (
+      print_endline (Yojson.Basic.to_string (`Assoc summary));
+      print_endline reference;
+      print_endline next; 0) in
+  exit (Dsprout.dispatch ~marker ~generate ~error ~reference ~emit)

@@ -122,6 +122,7 @@ def generate(generator, base, env):
     files = {entry["path"]:entry["content"] for entry in plan["files"]}
     assert "http-domains" in files["bootstrap/main.ml"], "generated serve has no domain count"
     assert "bootstrap/cli_schemas.ml" in files
+    assert "dsprout context" in files["AGENTS.md"] and "dsprout verify" in files["AGENTS.md"]
     assert "dsprout inspect --json" in files["AGENTS.md"]
     assert "commit_unknown" in files["AGENTS.md"]
     assert "docs --json" in files["AGENTS.md"]

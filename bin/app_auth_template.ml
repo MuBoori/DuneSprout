@@ -283,8 +283,8 @@ let main ~registration ~recovery ~frontend ~online_indexes ~feature_flags =
 
 let quick_start ~registration ~recovery = {|# Authenticated application
 
-Start in the reviewed project root with `dsprout list`, `dsprout test` and
-`dsprout --guide account`. These project commands use the installed toolchain.
+Start in the reviewed project root with `dsprout context`. Run `dsprout verify`
+for fresh dev and release checks. See `dsprout list` for compiled commands.
 Use `dsprout schema inspect-output-v|} ^ inspect_version ~registration ~recovery ^ {| --json` for the compiled manifest format.
 See AGENTS.md for registration points and bootstrap/owner_notes_browser.ml
 for protected forms. Check declarations with
