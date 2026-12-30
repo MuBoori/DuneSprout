@@ -103,7 +103,13 @@ agents changed the three apps and a second DuneSprout app with a typed
 workflow. All four passed the tested races and job upgrades. Both
 DuneSprout apps lost per-ticket Close forms on a full desk. The workflow
 version used 22.4% more tokens than the original DuneSprout app across
-these five changes. One round cannot establish a framework ranking.
+these five changes.
+
+The [rerun with shared workflow rules](verification/service-desk-replay.md)
+kept all 15 Close and 15 Cancel targets on the full desk. All four apps
+passed the independent checks. The typed app used 1,550,635 tokens, down
+14.9% from its first run. Long gaps in the timing records and differences
+between submissions limit comparisons.
 
 ## Incremental native build
 

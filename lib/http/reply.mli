@@ -58,6 +58,9 @@ module Browser_output : sig
   (** Resolve one named Action_post among the linked route's declared uses. *)
   val named_action : destinations:Declaration.browser_destination list -> name:string ->
     Framework_view.View.Form.t -> action option
+
+  (** Up to 64 actions and 16 paragraphs, still subject to the wire limit. *)
+  val max_actions : int
   val actions_form : layout -> paragraphs:string list -> action list -> form_document option
   val has_validation_errors : form_document -> bool
   val action_form : layout -> action_destination -> form_document

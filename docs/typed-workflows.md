@@ -1,12 +1,71 @@
 # Can one OCaml rule govern a ticket close?
 
-**Application prototype.** Write “only an open ticket can be closed” once as a
-function that returns an available action. Use it to draw the form and to
-decide a fresh POST. PostgreSQL still has to decide which write wins.
-DuneSprout supplies the account, query and queue APIs below. The prototype keeps
-`Workflow` in the application. The [five-change pilot](verification/service-desk-maintenance.md)
-found that adding cancellation split the rule across two functions again.
-The generator remains a proposal.
+Use [Framework_core.Workflow.Make](../lib/core/workflow.mli) to describe
+which commands a ticket permits. The page renders the offers. A POST asks
+for the same command on the current row. The interaction with PostgreSQL
+still determines which concurrent change commits.
+
+## The shared rule
+
+Define the states and the commands in the repository. This example uses
+the revision to distinguish two successive open states of the same ticket.
+
+```ocaml
+module Rule = struct
+  type status = Open | Closing | Resolved | Duplicate | Cancelled
+  type state = { id : int64; revision : int64; status : status }
+  type target = int64 * int64
+  type action = Close | Cancel | Reopen
+
+  let target t = t.id, t.revision
+  let equal_target (id, rev) (other, current) =
+    Int64.equal id other && Int64.equal rev current
+  let equal_action (a : action) b = a = b
+  let actions t = match t.status with
+    | Open -> [Close; Cancel]
+    | Duplicate -> [Reopen]
+    | Closing | Resolved | Cancelled -> []
+end
+
+module Ticket = Framework_core.Workflow.Make (Rule)
+
+let buttons ~form ticket =
+  List.map (fun (offer : Ticket.offer) ->
+    form offer.action offer.target) (Ticket.offers ticket)
+
+let submit ~load ~write ~target ~action =
+  Ticket.run ~target ~action ~denied:`Denied ~load
+    ~perform:(fun (approved : Ticket.approval) -> write approved)
+```
+
+1. Use an authenticated read grant for the page. Render a protected form
+   for each offer. Map its action to a declared route, with the target ID
+   and revision in validated fields. A page supports 64 actions within
+   the [response limits](application-skeleton.md).
+2. Bind each protected POST route to a fixed action. Validate its fields,
+   session, Origin and CSRF token. Within `Recipient.run_owned`, supply
+   a loader that reads the target for the current owner, using the same
+   decoder as the page. Return `Ok None` for an unavailable row. Map
+   a denial to 403 and propagate database errors.
+3. Keep the write function private to the repository. Accept only an
+   approval and use its server-side offer and snapshot. Check the stored
+   owner, identity, source state and revision in the conditional write.
+   Dispatch any durable job in that same transaction. A stale write must
+   roll back any dispatch.
+
+An offer cannot be used as an approval and application code cannot
+construct either record directly. The type system does not make approvals
+single-use, enforce the correctness of the loader or prevent code from
+writing through an unrelated repository operation. Keep the module
+instance, loaders and raw queries behind the repository interface.
+
+The [executable matrix](../test/service_desk/test_transitions.ml) tests
+agreement for allowed and forbidden actions, stale revisions, missing
+rows and errors. [Negative compilation](../test/service_desk/test_approvals.py)
+checks the private types. The [earlier prototype](verification/service-desk-maintenance.md)
+allowed cancellation to split the view and handler rules. The rest of
+this note records that prototype and the research protocol. A generator
+remains a proposal.
 
 ## What to borrow
 
@@ -200,7 +259,8 @@ Before promotion, require independent checks at each boundary.
 The [first round](verification/service-desk-maintenance.md) ran all five
 changes with 20 fresh agents. It carried forward one usability regression
 in both DuneSprout apps, and sessions shared a machine. For controlled
-repetitions, use the protocol below.
+repetitions, use the protocol below. The [second exploratory round](verification/service-desk-replay.md)
+used the framework API, the higher action limit and the same five briefs.
 
 Freeze reviewed, idiomatic handwritten
 desks for DuneSprout, Laravel Go and Laravel Rust that all pass the same

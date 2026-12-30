@@ -15,8 +15,9 @@ business rule can govern a whole application. Keep production serving disabled.
    Count every place the rule still needs repeating, including migrations.
 2. **Measure how changes fail.** In the [maintenance pilot](verification/service-desk-maintenance.md),
    the page and handler gained separate checks when cancellation arrived.
-   Make both use the same private operation. Preserve prefilled actions
-   on a full desk and test that boundary from the start. Repeat the
+   The [workflow rerun](verification/service-desk-replay.md) kept both
+   paths on one rule and preserved all prefilled actions on a full desk.
+   Next exercise additional rule edits and repeat the
    [five changes](typed-workflows.md#five-changes-to-compare) with matched
    resources and rotated order. Record which errors reach the grader.
 3. **Remove friction before growing the framework.** Try a larger,

@@ -13,6 +13,12 @@ root, run `python3 -B test/service_desk/maintenance.py` to validate the
 `--check docs/verification/service-desk-maintenance.md` to compare them
 with the report. Replaying the app checks needs the local research fixtures.
 
+For the [workflow rerun](../../docs/verification/service-desk-replay.md),
+use `python3 -B test/service_desk/replay.py`. It checks the [rerun
+records](replay.json) against the original model fingerprint, briefs and
+rubric, then shows the change in escaped defects, token totals and times.
+Add `--check docs/verification/service-desk-replay.md` to verify the tables.
+
 ## Question
 
 When a fresh agent implements the same private Service Desk, which data

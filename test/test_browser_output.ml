@@ -196,6 +196,34 @@ let named_form () =
   equal "named form renders escaped controls and just one token"
     (page ("<p>Validation failed</p>" ^ form ~submit:"Save &lt;item&gt;" "/fixture/action" other_csrf fields)) wire.body
 
+let protected_actions () =
+  let declared = Result.get_ok action in
+  let destination = Option.get (B.action_destination declared) in
+  let action = Option.get (B.action ~label:"Close" ~destination ~fields:["ticket_id", "42"]) in
+  let document n = B.actions_form layout ~paragraphs:[] (List.init n (fun _ -> action)) in
+  let token = Option.get (B.csrf_value other_csrf) in
+  let expected = form ~submit:"Close" "/fixture/action" other_csrf
+      "<input type=\"hidden\" name=\"ticket_id\" value=\"42\">" in
+  List.iter (fun n ->
+    let doc = document n in
+    check "admit full protected page" true (Option.is_some doc);
+    List.iter (fun profile ->
+      let response = B.clean_form Ready (Option.get doc) token in
+      let wire = Option.get (R._render_browser ~profile response) in
+      equal "every action contains exactly one token and its target"
+        (page (String.concat "" (List.init n (fun _ -> expected)))) wire.body)
+      [B.Loopback; B.Protected]) [32; 64];
+  check "one over action limit" true (Option.is_none (document 65));
+  let module F = Framework_view.View.Form in
+  let field = Option.get (F.text ~name:"title" ~label:"Title" ~value:(String.make 1024 '"') ()) in
+  let form = Option.get (F.make ~submit:"Save" [field]) in
+  let large = Option.get (B.named_action ~destinations:[declared] ~name:"fixture.action" form) in
+  let doc = Option.get (B.actions_form layout ~paragraphs:[] (List.init 64 (fun _ -> large))) in
+  check "escaped forms still obey the complete response cap" true
+    (Option.is_none (R._render_browser ~profile:B.Protected (B.clean_form Ready doc token)));
+  check "paragraph cap unchanged" true
+    (Option.is_none (B.actions_form layout ~paragraphs:(List.init 17 (fun _ -> "a")) [action]))
+
 let multipart_form () =
   let module F = Framework_view.View.Form in
   let module M = Framework_core.Multipart in
@@ -283,7 +311,7 @@ let connection_framing () =
 
 let () = Alcotest.run "browser output" [
   "admission", List.map (fun (name, f) -> Alcotest.test_case name `Quick f)
-    ["named form", named_form; "multipart form", multipart_form; "contextual field error", contextual_field_error; "form feedback", form_feedback; "destinations", destinations; "UTF-8, lengths and controls", text_bounds;
+    ["protected actions", protected_actions; "named form", named_form; "multipart form", multipart_form; "contextual field error", contextual_field_error; "form feedback", form_feedback; "destinations", destinations; "UTF-8, lengths and controls", text_bounds;
      "canonical token bits", tokens];
   "errors", [Alcotest.test_case "ordinary errors and HEAD" `Quick emergency_contexts];
   "wire", Alcotest.test_case "connection frame decision" `Quick connection_framing ::

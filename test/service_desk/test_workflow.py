@@ -11,7 +11,7 @@ def run(directory, *args):
 
 
 def compile_example(compiler, source):
-    interface, implementation = re.findall(r"```ocaml\n(.*?)\n```", source, re.S)
+    _, interface, implementation = re.findall(r"```ocaml\n(.*?)\n```", source, re.S)
     # A test-only fixture supplies snapshots from inside the sealed module.
     signature, repository = interface.split("\nend\n", 1)
     assert "val close : pool:" in repository

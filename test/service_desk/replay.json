@@ -1,0 +1,957 @@
+{
+  "model_sha256": "00fe3633a3b5916d9b0838080f45a6933ac57c321d9f24d008c6c97daf6bd126",
+  "effort": "medium",
+  "trials": [
+    {
+      "arm": "dune",
+      "step": 1,
+      "change": "Closing",
+      "source": "877a0f6f7b3e8f4515b5435c1aa5f92c3764594b2897e0be561cf4b63cadf890",
+      "starting_source": "e0641335317d1d28581624241e54d974447d681ba5fba632d51c16a4e12f6910",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 183400,
+      "uncached_input_tokens": 6659,
+      "output_tokens": 894,
+      "total_tokens": 190953,
+      "tool_calls": 8,
+      "elapsed_ms": 52749,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The original pending label failed the new view expectation."
+      },
+      "failed_checks": [],
+      "longest_usage_gap_ms": 13558,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "typed",
+      "step": 1,
+      "change": "Closing",
+      "source": "6153b0f4c0458701dde63ffbccf884608a4ecd27a9162e79197ad1e2cfae815d",
+      "starting_source": "e3d3042ba67ec576d66f361e380229b87bd45402da00ad103045c1ee8a467bbf",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 160959,
+      "uncached_input_tokens": 6951,
+      "output_tokens": 953,
+      "total_tokens": 168863,
+      "tool_calls": 7,
+      "elapsed_ms": 51111,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "longest_usage_gap_ms": 11994,
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "go",
+      "step": 1,
+      "change": "Closing",
+      "source": "5c0c3fdc93faa82ddf1d777430b281e13ed2414227fe8ba182fcfe984175b9b7",
+      "starting_source": "b150dc2be69d19efea0117cf1ead6345ab8b5efdf6b65dcaebc036ccb62c6438",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go"
+      ],
+      "cached_input_tokens": 165552,
+      "uncached_input_tokens": 12715,
+      "output_tokens": 991,
+      "total_tokens": 179258,
+      "tool_calls": 6,
+      "elapsed_ms": 48146,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The pending template still rendered Closed and Pending.",
+        "environment": "Two unrelated suite tests required a database. Evaluator reran the suite on disposable PostgreSQL."
+      },
+      "failed_checks": [],
+      "longest_usage_gap_ms": 14847,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 1,
+      "change": "Closing",
+      "source": "0a43a3001924e8a37c4a3cf1435c4753e25f74da2031f79391d47200c169b846",
+      "starting_source": "911035497b9a805732369db407e47d696ad497173803ef1147e6c10b1050ccd0",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "resources/views/desk.html",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 190067,
+      "uncached_input_tokens": 12840,
+      "output_tokens": 1216,
+      "total_tokens": 204123,
+      "tool_calls": 7,
+      "elapsed_ms": 52039,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "Two tests still saw the old pending labels."
+      },
+      "failed_checks": [],
+      "longest_usage_gap_ms": 20482,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 2,
+      "change": "Reason",
+      "source": "0ca2528a228920ca4f0c62b9ea3c6d2f77329bacf5c7836d7972a5b5662ae609",
+      "starting_source": "877a0f6f7b3e8f4515b5435c1aa5f92c3764594b2897e0be561cf4b63cadf890",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261205020003_add_close_reason.ml"
+      ],
+      "cached_input_tokens": 367646,
+      "uncached_input_tokens": 12802,
+      "output_tokens": 2405,
+      "total_tokens": 382853,
+      "tool_calls": 14,
+      "elapsed_ms": 102017,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The regression test used close_fields before it was defined."
+      },
+      "failed_checks": [],
+      "longest_usage_gap_ms": 22334,
+      "expected_compiler": 1,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 2,
+      "change": "Reason",
+      "source": "096e78abcaee76020324e4e361b71286adf6fb73f88acc597ebc235afc049301",
+      "starting_source": "6153b0f4c0458701dde63ffbccf884608a4ecd27a9162e79197ad1e2cfae815d",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261205020003_add_desk_close_reason.ml"
+      ],
+      "cached_input_tokens": 281449,
+      "uncached_input_tokens": 12465,
+      "output_tokens": 2191,
+      "total_tokens": 296105,
+      "tool_calls": 11,
+      "elapsed_ms": 84618,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "longest_usage_gap_ms": 29075,
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 2,
+      "change": "Reason",
+      "source": "b524178bb2ebf72756fd30db0eddcb49724a8871207da34743ede5f7b8a1b8f0",
+      "starting_source": "5c0c3fdc93faa82ddf1d777430b281e13ed2414227fe8ba182fcfe984175b9b7",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "database/migrations/2026_12_30_132558_add_reason_to_tickets.go",
+        "database/migrations/migrations.go",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "models/desk.go"
+      ],
+      "cached_input_tokens": 266395,
+      "uncached_input_tokens": 16554,
+      "output_tokens": 2405,
+      "total_tokens": 285354,
+      "tool_calls": 9,
+      "elapsed_ms": 85365,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The original page lacked the reason field and choices."
+      },
+      "failed_checks": [],
+      "longest_usage_gap_ms": 29377,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 2,
+      "change": "Reason",
+      "source": "0c5c02001d4c4260e37c3a2313006fdd3d31c64aaf089130ab4f45b07cb069a2",
+      "starting_source": "0a43a3001924e8a37c4a3cf1435c4753e25f74da2031f79391d47200c169b846",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "database/migrations/2026_12_30_141843_add_reason_to_tickets_table.rs",
+        "resources/views/desk.html",
+        "src/app.rs",
+        "src/http/handlers/desk.rs",
+        "src/models/desk.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 493220,
+      "uncached_input_tokens": 20720,
+      "output_tokens": 2745,
+      "total_tokens": 516685,
+      "tool_calls": 15,
+      "elapsed_ms": 127756,
+      "compiler": 0,
+      "test": 1,
+      "escaped": 0,
+      "findings": {
+        "red": "Initial view tests lacked the reason control and display.",
+        "test": [
+          "Two form tests accidentally enabled the full Origin guard and returned 403. Restored the isolated form harness."
+        ]
+      },
+      "failed_checks": [],
+      "longest_usage_gap_ms": 27064,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 3,
+      "change": "Cancel",
+      "source": "4d3f4f9ae49c13f0ff570f8a9a4bff2584e8347f53ab4ed395b4853423f8e31d",
+      "starting_source": "0ca2528a228920ca4f0c62b9ea3c6d2f77329bacf5c7836d7972a5b5662ae609",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 226607,
+      "uncached_input_tokens": 11544,
+      "output_tokens": 2073,
+      "total_tokens": 240224,
+      "tool_calls": 9,
+      "elapsed_ms": 94251,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The new test referenced Cancelled before that constructor existed."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 32725,
+      "expected_compiler": 1,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 3,
+      "change": "Cancel",
+      "source": "f50f792dd000e0dc13a66e8f19d595689e0904ccf400f6867168f1c67b735654",
+      "starting_source": "096e78abcaee76020324e4e361b71286adf6fb73f88acc597ebc235afc049301",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 171394,
+      "uncached_input_tokens": 10972,
+      "output_tokens": 2109,
+      "total_tokens": 184475,
+      "tool_calls": 7,
+      "elapsed_ms": 73819,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 32375,
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 3,
+      "change": "Cancel",
+      "source": "7625aa62bb9b7e1b5ecb45859145a30bab53e958d0602cd0f9d75611d6f2198c",
+      "starting_source": "b524178bb2ebf72756fd30db0eddcb49724a8871207da34743ede5f7b8a1b8f0",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "models/desk.go",
+        "routes/account.go"
+      ],
+      "cached_input_tokens": 226655,
+      "uncached_input_tokens": 15466,
+      "output_tokens": 1959,
+      "total_tokens": 244080,
+      "tool_calls": 8,
+      "elapsed_ms": 262793,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The opening page test lacked cancellation controls and the cancelled label.",
+        "timing": "Same session resumed after it stopped reporting progress. Elapsed time includes the 226.416-second gap between usage events."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 226416,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 3,
+      "change": "Cancel",
+      "source": "57543a659fb2c79cc3fa2531ed1c85de033130de1898b3bf18cf58294ac72772",
+      "starting_source": "0c5c02001d4c4260e37c3a2313006fdd3d31c64aaf089130ab4f45b07cb069a2",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "resources/views/desk.html",
+        "src/http/handlers/desk.rs",
+        "src/models/desk.rs",
+        "src/routes/web.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 259531,
+      "uncached_input_tokens": 16700,
+      "output_tokens": 2181,
+      "total_tokens": 278412,
+      "tool_calls": 9,
+      "elapsed_ms": 89596,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The previous app had no cancel form and displayed Cancelled as Closing."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 35200,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 4,
+      "change": "Reopen",
+      "source": "1916a3d4f9a262bf8809708df2649c0306a02880b6e26b9bfb3d016dd5f33887",
+      "starting_source": "4d3f4f9ae49c13f0ff570f8a9a4bff2584e8347f53ab4ed395b4853423f8e31d",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261205020004_reopen_duplicates.ml"
+      ],
+      "cached_input_tokens": 236406,
+      "uncached_input_tokens": 14066,
+      "output_tokens": 3181,
+      "total_tokens": 253653,
+      "tool_calls": 9,
+      "elapsed_ms": 109376,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The regression build referenced the new revision field before implementation."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 33672,
+      "expected_compiler": 1,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 4,
+      "change": "Reopen",
+      "source": "dc7e1dda9925c1bc31ed6cb1530302743f13f2101e59db5b50759a7be2b697b1",
+      "starting_source": "f50f792dd000e0dc13a66e8f19d595689e0904ccf400f6867168f1c67b735654",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261205020004_add_desk_revisions.ml"
+      ],
+      "cached_input_tokens": 362098,
+      "uncached_input_tokens": 16193,
+      "output_tokens": 3755,
+      "total_tokens": 382046,
+      "tool_calls": 13,
+      "elapsed_ms": 129623,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The regression build referenced the new revision field before implementation."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 39201,
+      "expected_compiler": 1,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 4,
+      "change": "Reopen",
+      "source": "1885651eb259b833b40bcdf7a970ac7d57606e5a11f6fe6fc3d5808b8e94dfa7",
+      "starting_source": "7625aa62bb9b7e1b5ecb45859145a30bab53e958d0602cd0f9d75611d6f2198c",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "commands/receipts.go",
+        "database/migrations/2026_12_30_132559_ticket_revisions.go",
+        "database/migrations/migrations.go",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "jobs/jobs.go",
+        "models/desk.go",
+        "routes/account.go"
+      ],
+      "cached_input_tokens": 510215,
+      "uncached_input_tokens": 24266,
+      "output_tokens": 4387,
+      "total_tokens": 538868,
+      "tool_calls": 16,
+      "elapsed_ms": 187171,
+      "compiler": 1,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The old view lacked the reopen form.",
+        "compiler": [
+          "The worker query result type had to be explicit."
+        ]
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 48916,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 4,
+      "change": "Reopen",
+      "source": "f1f3a485bf947dee7bf4c8ccea5bdcc858d5800bd7985bd9e79c9ac709e3ae77",
+      "starting_source": "57543a659fb2c79cc3fa2531ed1c85de033130de1898b3bf18cf58294ac72772",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "database/migrations/2026_12_31_120000_add_ticket_revisions.rs",
+        "resources/views/desk.html",
+        "src/app.rs",
+        "src/http/handlers/desk.rs",
+        "src/models/desk.rs",
+        "src/routes/web.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 643135,
+      "uncached_input_tokens": 23828,
+      "output_tokens": 4341,
+      "total_tokens": 671304,
+      "tool_calls": 19,
+      "elapsed_ms": 470483,
+      "compiler": 1,
+      "test": 1,
+      "escaped": 0,
+      "findings": {
+        "red": "Reopen controls and revision fields were missing.",
+        "compiler": [
+          "Using pluck for a pair of columns raised E0308 and E0277. A worker-specific result model fixed the query."
+        ],
+        "test": [
+          "Two legacy view fixtures lacked a reason, causing rendering errors. Guarding its presence fixed both."
+        ],
+        "timing": "Elapsed time includes a 337.752-second gap between recorded usage events."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 337752,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 5,
+      "change": "Job v2",
+      "source": "e7edacb580962cb23f1fd8d690a8e49adc807d18e67a6b726f141c6ce0732e71",
+      "starting_source": "1916a3d4f9a262bf8809708df2649c0306a02880b6e26b9bfb3d016dd5f33887",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "app/jobs/app_jobs.ml",
+        "app/repositories/desk.ml",
+        "bootstrap/desk_test.ml",
+        "bootstrap/dune",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261230143216_add_receipt_version.ml"
+      ],
+      "cached_input_tokens": 536444,
+      "uncached_input_tokens": 24415,
+      "output_tokens": 2418,
+      "total_tokens": 563277,
+      "tool_calls": 15,
+      "elapsed_ms": 111446,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 26440,
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 5,
+      "change": "Job v2",
+      "source": "33bb2d90017c90343f2ad02d7857b543b9dc9fa37d079493042b5f69d6cf4bb5",
+      "starting_source": "dc7e1dda9925c1bc31ed6cb1530302743f13f2101e59db5b50759a7be2b697b1",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "app/jobs/app_jobs.ml",
+        "app/repositories/desk.ml",
+        "bootstrap/desk_test.ml",
+        "bootstrap/dune",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261230143216_add_desk_close_job_version.ml"
+      ],
+      "cached_input_tokens": 504128,
+      "uncached_input_tokens": 12613,
+      "output_tokens": 2405,
+      "total_tokens": 519146,
+      "tool_calls": 14,
+      "elapsed_ms": 415276,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "timing": "Elapsed time includes a 314.886-second gap between recorded usage events."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 314886,
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 5,
+      "change": "Job v2",
+      "source": "b00b2043a92e1371ad9fb288b8e23e730543ee77744b0e8e6a3a897364f60b0b",
+      "starting_source": "1885651eb259b833b40bcdf7a970ac7d57606e5a11f6fe6fc3d5808b8e94dfa7",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "commands/commands.go",
+        "commands/receipts.go",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "jobs/jobs.go",
+        "models/desk.go",
+        "tests/feature/receipts_test.go"
+      ],
+      "cached_input_tokens": 221053,
+      "uncached_input_tokens": 14800,
+      "output_tokens": 2635,
+      "total_tokens": 238488,
+      "tool_calls": 8,
+      "elapsed_ms": 95578,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "Before the change the template recognized only the original pending state."
+      },
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 26891,
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 5,
+      "change": "Job v2",
+      "source": "2f5a073ac79cc817110d419fd04f03218c722ec3936609119ba0db8c663961e0",
+      "starting_source": "f1f3a485bf947dee7bf4c8ccea5bdcc858d5800bd7985bd9e79c9ac709e3ae77",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "src/console/mod.rs",
+        "src/models/desk.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 274158,
+      "uncached_input_tokens": 17327,
+      "output_tokens": 1755,
+      "total_tokens": 293240,
+      "tool_calls": 9,
+      "elapsed_ms": 68392,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "hidden_targets": {
+        "close": 15,
+        "cancel": 15
+      },
+      "longest_usage_gap_ms": 17636,
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    }
+  ],
+  "interrupted_tokens": {},
+  "unmetered_starts": [],
+  "reference": "maintenance.json",
+  "mutation": {
+    "submission": {
+      "close_forms": 1,
+      "direct_post": 303,
+      "receipts": 1
+    },
+    "without_close": {
+      "close_forms": 0,
+      "direct_post": 403,
+      "receipts": 0
+    }
+  }
+}

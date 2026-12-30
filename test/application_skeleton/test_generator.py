@@ -142,6 +142,9 @@ def generate(generator, base, env):
         sources = {entry["path"]: entry["content"] for entry in files}
         reference = sources["ACCOUNT.md"]
         assert len(reference.encode()) < 4200
+        assert "Framework_core.Workflow.Make" in reference and "64 actions" in reference
+        assert "64 actions" in sources["AGENTS.md"]
+        assert "framework-core" in sources["app/repositories/dune"]
         assert all(api in reference for api in ("access_owned", "run_owned", "compare_and_set", "Account_page.routes"))
         assert "ACCOUNT.md" in sources["AGENTS.md"]
         assert "Account_page" in sources["bootstrap/owner_notes_browser.ml"]
