@@ -1,5 +1,6 @@
 """Check the attributed source roots with a dirty and partially staged candidate."""
 import subprocess
+import unittest
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -29,6 +30,17 @@ def test_archives():
         git("add", library.name)
         git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "-qm", "candidate")
         candidate = git("rev-parse", "HEAD")
+        case = unittest.TestCase()
+        # Never silently compare the candidate with itself or substitute an
+        # available revision for a missing, unrelated or abbreviated pin.
+        unrelated = git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                        "commit-tree", "HEAD^{tree}", "-m", "unrelated")
+        for bad_pin in (candidate, "a" * 40, baseline[:7], unrelated):
+            with patch.object(gate, "ROOT", repo), patch.object(gate, "BASELINE", bad_pin), \
+                 patch.object(gate, "installed") as install, case.assertRaises(SystemExit):
+                gate.qualify_pair()
+            install.assert_not_called()
+        git("replace", baseline, candidate)
         library.write_text("let revision = 3\n")
         git("add", library.name)
         library.write_text("let revision = 4\n")

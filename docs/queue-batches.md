@@ -196,8 +196,10 @@ status. Manual terminal replay and external broker support remain open.
 Run `dune build @test/queue_routed_batch/runtest` through the pinned switch.
 For the installed upgrade check, run
 `python3 -B test/queue/check_routing_upgrade.py --profile release --routed-batch-only`
-from a checkout containing Git revision `52e46303`. The check builds the older
-routed-chain worker from that revision and verifies it can claim its original
+in a full public checkout. The [public baseline](continuous-integration.md#public-compatibility-checks)
+already includes batch routing. Add `--historical` to repeat the earlier
+comparison in a checkout containing revision `52e46303`. The check builds
+the routed-chain worker from the selected revision and verifies it can claim its original
 job after migration. It then verifies that the worker sees an empty queue when
 only a batch job with the same logical identity and destination is eligible.
 Both native and bytecode consumers use disposable PostgreSQL clusters.

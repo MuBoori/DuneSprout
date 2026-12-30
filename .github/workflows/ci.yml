@@ -137,7 +137,7 @@ jobs:
         env:
           EIO_BACKEND: posix
         run: opam exec -- python3 -B test/account_rate_limit/check_installed.py --profile release
-      - name: Installed view extension compatibility across framework source revisions
+      - name: Rebuild an unchanged view extension from the first public import
         env:
           EIO_BACKEND: posix
         run: |
@@ -172,8 +172,9 @@ jobs:
         run: |
           opam exec -- python3 test/notifications_install/check_installed.py --profile dev
           opam exec -- python3 test/notifications_install/check_installed.py --profile release
-      - name: Installed queue consumers and ordinary-code policy checks
+      - name: Installed queue consumers, policy and public baseline workers
         run: |
+          opam exec -- python3 -B test/queue/test_upgrade_provenance.py
           opam exec -- python3 test/queue/check_installed.py --profile dev
           opam exec -- python3 -B test/queue/check_routing_upgrade.py --profile release
       - name: Installed Kit HTTP, queue and event command checks in independent build directories

@@ -1,16 +1,18 @@
-"""Exercise installed queue upgrades with workers linked against each prior routing interface."""
+"""Run installed queue scenarios against separately built, pinned worker binaries."""
 import argparse
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[2]
-# Each probe uses the last public worker API before its destination cohort existed.
+sys.path.insert(0, str(ROOT / "test"))
+from compatibility_sources import PUBLIC_BASELINE, revision_pair, unpack_revision
+
+# Only --historical tests revisions preceding the respective routing features.
 UPGRADES = {
     "routes": ("789e0f31d6e964ad587b3800a83c9f23789eb4a0",
                "QUEUE_ROUTE_FROZEN_PROBE", "test/queue_routes/legacy_probe.ml"),
@@ -22,26 +24,16 @@ UPGRADES = {
 PACKAGES = ["framework-core", "framework-db", "framework-queue"]
 
 
-def frozen_worker(root, work, env, revision, probe):
-    work.mkdir()
-    baseline = work / "baseline"
-    stage = work / "stage"
-    app = work / "old-worker"
-    baseline.mkdir()
-    app.mkdir()
-    archive = work / "baseline.tar"
-    subprocess.run(["git", "archive", "--format=tar", "-o", archive, revision],
-                   cwd=root, env=dict(env, GIT_NO_LAZY_FETCH="1"), check=True, timeout=60)
-    with tarfile.open(archive) as source:
-        source.extractall(baseline, filter="data")
-    archive.unlink()
-
+def install_baseline(baseline, stage, env):
     options = ["--root", ".", "--profile", "release"]
     subprocess.run(["dune", "build", *options, "-j", "1", "--only-packages", ",".join(PACKAGES),
                     *[p + ".install" for p in PACKAGES]], cwd=baseline, env=env, check=True, timeout=300)
     subprocess.run(["dune", "install", *options, "--prefix", stage, *PACKAGES],
                    cwd=baseline, env=env, check=True, timeout=60)
-    installed = dict(env, OCAMLPATH=str(stage / "lib"))
+
+
+def frozen_worker(app, stage, installed, probe):
+    app.mkdir()
     for library in ("framework-core", "framework-db", "framework-queue.declaration",
                     "framework-queue.bootstrap", "framework-queue.worker"):
         resolved = subprocess.check_output(["ocamlfind", "query", library], cwd=app, env=installed,
@@ -49,14 +41,14 @@ def frozen_worker(root, work, env, revision, probe):
         if not Path(resolved).resolve().is_relative_to(stage / "lib"):
             raise RuntimeError(f"{library} resolved outside the pinned install")
 
-    shutil.copyfile(root / probe, app / "legacy_probe.ml")
+    shutil.copyfile(probe, app / "legacy_probe.ml")
     (app / "dune-project").write_text("(lang dune 3.20)\n(implicit_transitive_deps false)\n")
     (app / "dune").write_text("""(executable
  (name legacy_probe)
  (libraries framework-db framework-queue.declaration framework-queue.bootstrap framework-queue.worker
             caqti-eio eio_main digestif.ocaml))
 """)
-    subprocess.run(["dune", "build", *options, "-j", "1", "legacy_probe.exe"],
+    subprocess.run(["dune", "build", "--root", ".", "--profile", "release", "-j", "1", "legacy_probe.exe"],
                    cwd=app, env=installed, check=True, timeout=120)
     return app / "_build/default/legacy_probe.exe"
 
@@ -65,6 +57,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", choices=["dev", "release"], default="release",
                         help="profile for the new installation; the old worker always uses release")
+    parser.add_argument("--historical", action="store_true",
+                        help="require the three pre-import worker revisions in their original history")
     modes = parser.add_mutually_exclusive_group()
     for name in UPGRADES:
         modes.add_argument(f"--{name}-only", dest="scenario", action="store_const", const=name,
@@ -72,16 +66,36 @@ def main():
     args = parser.parse_args()
     env = os.environ.copy()
     env.pop("DUNE_BUILD_DIR", None)
+    env.pop("OCAMLPATH", None)
+    for _, variable, _ in UPGRADES.values():
+        env.pop(variable, None)
     with tempfile.TemporaryDirectory(prefix="fw-queue-upgrade-") as temp:
         work = Path(temp).resolve()
-        command = [sys.executable, "-B", ROOT / "test/queue/check_installed.py", "--profile", args.profile]
-        for name, (revision, variable, probe) in UPGRADES.items():
-            if args.scenario is None or args.scenario == name:
-                env[variable] = str(frozen_worker(ROOT, work / name, env, revision, probe))
-                print(f"Testing {name} against {revision}", flush=True)
+        candidate = work / "candidate"
+        head = None
+        for name, (old, variable, probe) in UPGRADES.items():
+            if args.scenario and args.scenario != name:
+                continue
+            pin, revision = revision_pair(ROOT, old if args.historical else PUBLIC_BASELINE)
+            if head is None:
+                head = revision
+                unpack_revision(ROOT, head, candidate)
+            elif head != revision:
+                raise SystemExit("Candidate changed during worker qualification")
+            baseline, stage = work / pin, work / ("stage-" + pin)
+            if not baseline.exists():
+                unpack_revision(ROOT, pin, baseline)
+                install_baseline(baseline, stage, env)
+            installed = dict(env, OCAMLPATH=str(stage / "lib"))
+            # The pre-import revisions predate their own probe sources.
+            source = (candidate if args.historical else baseline) / probe
+            env[variable] = str(frozen_worker(work / name, stage, installed, source))
+            print(f"Testing {name} against {pin}, candidate {head}", flush=True)
+        command = [sys.executable, "-B", candidate / "test/queue/check_installed.py",
+                   "--profile", args.profile]
         if args.scenario:
             command.append(f"--{args.scenario}-only")
-        subprocess.run(command, cwd=ROOT, check=True, env=env)
+        subprocess.run(command, cwd=candidate, check=True, env=env)
 
 
 if __name__ == "__main__":
