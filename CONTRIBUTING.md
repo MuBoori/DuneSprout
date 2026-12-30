@@ -33,6 +33,28 @@ that would help. Check the [feature inventory](docs/laravel-parity.md) first.
    Expect HTTP 200. Stop the demo with Ctrl-C. The health check needs
    no application database or credentials.
 
+## Keep your commit email private
+
+Use your own GitHub no-reply address for commits, merges and co-author
+credits. Copy it from [GitHub email settings](https://github.com/settings/emails).
+Enable **Keep my email addresses private** for web merges and **Block command
+line pushes that expose my email**. Each contributor keeps their own identity.
+
+In a full clone, replace the sample address with yours. Review the
+[hook code](scripts/ci/commit_email.py) before installing it.
+
+```sh
+git config --local user.email '12345+your-login@users.noreply.github.com'
+python3 scripts/ci/commit_email.py install
+python3 scripts/ci/commit_email.py check HEAD
+```
+
+The installer copies the checks into this clone's Git hooks directory. It
+refuses to overwrite different hooks. If you manage your own hooks, run
+the history check on each outgoing tip before pushing. Check first because
+a branch push makes commit metadata public before CI runs. Push your topic
+branch and wait for **GitHub no-reply emails** before merging into main.
+
 ## Make a change
 
 Start a topic branch from current main. For a first contribution, try a

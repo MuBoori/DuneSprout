@@ -2,6 +2,7 @@
 
 This is an OCaml 5/Eio framework under active development. Start with `README.md`, `docs/laravel-parity.md`, `docs/postgresql.md` and `config/trusted-modules.md`. APIs in `.mli` files and compiled manifests are the source of truth. Do not claim full Laravel parity or production readiness.
 
+- Before committing or merging, use your own GitHub no-reply address and follow the [commit privacy setup](CONTRIBUTING.md#keep-your-commit-email-private). Preserve other contributors' identities. Check the exact outgoing tip with `python3 scripts/ci/commit_email.py check HEAD` before publishing. Create merges locally if the GitHub account's email privacy setting is unverified.
 - Use the existing local switch: `opam exec --root .opam-root --switch . -- dune build @all`.
 - Verify behavior with `dune runtest --force`, `dune build --profile release @all`, and `dune runtest --profile release --force` through that switch. Tests require PostgreSQL server binaries and own their disposable clusters; never substitute a production/application URL.
 - Public application code uses typed facades and repository operations. Privileged bootstrap, repository, driver and migration modules are explicitly inventoried. Do not bypass policy checks with aliases, raw SQL, shell commands, unsafe primitives or unreviewed native bindings.
