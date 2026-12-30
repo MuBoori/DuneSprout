@@ -94,7 +94,8 @@ The P0 references preserve the original release checklist identifiers.
    closed. The [current listener](http-pq.md) admits only bounded, bodyless
    requests to ordinary public routes. Passing [loopback tests](verification/pq-http-preview.md)
    does not demonstrate an authenticated browser session.
-3. **Rehearse restoration and worker recovery.** Use a generated authenticated
+3. **Rehearse restoration and worker recovery.** Run the
+   [disposable restore drill](verification/restore-drill.md) on a generated authenticated
    starter, synthetic accounts, separate roles and a fresh database. Capture
    pre-failure and restored counts, the manifest checksum, job status and
    receipt uniqueness. Test [migration recovery](postgresql.md) without

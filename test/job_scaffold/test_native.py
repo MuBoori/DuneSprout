@@ -54,10 +54,8 @@ def database(app):
     assert 'done' in work() and 'empty' in work() and counts()=='2|2|2|2'
     print('Native dispatch, rollback veto, duplicate, receipt, worker and separate roles passed.')
 
-def check(app):
-    execute(app.parent,'dsprout',app.name,'--authenticated')
+def register(app, profile):
     cli=app/'_build/default/bootstrap/main.exe'
-    profile = os.environ.get('NATIVE_JOB_TEST_PROFILE','dev')
     def inspect():
         execute(app,'dune','build','--root','.','--profile',profile,'@all','@runtest')
         return json.loads(execute(app,cli,'inspect','--json'))['data']
@@ -87,6 +85,13 @@ let native = [ping;other]''')
     assert sorted(j['name'] for j in info['jobs'])==['other','ping']
     assert [c['effect'] for c in info['commands'] if c['name']=='queue:work']==['database_write']
     assert [m['name'] for m in info['migrations'][len(empty['migrations']):]]==['create_native_jobs']
+    return jobs, source
+
+def check(app):
+    execute(app.parent,'dsprout',app.name,'--authenticated')
+    cli=app/'_build/default/bootstrap/main.exe'
+    profile = os.environ.get('NATIVE_JOB_TEST_PROFILE','dev')
+    jobs, source = register(app, profile)
     subprocess.run([sys.executable,'-B',ROOT/'test/with_postgres.py','--owned-tree',sys.executable,'-B',__file__,app],check=True)
     jobs.write_text(source.replace('let native = [ping;other]', 'let native = [ping;ping]'))
     execute(app,'dune','build','--root','.','--profile',profile,'bootstrap/main.exe')

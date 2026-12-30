@@ -29,6 +29,9 @@ let () = Eio_main.run @@ fun env ->
     | "standalone" ->
         assert (match J.dispatch_now ~pool J.ping ~operation_id:(String.make 32 'a') with
           | Committed {receipt_present=false; _} -> true | _ -> false)
+    | "replay" ->
+        assert (match J.dispatch_now ~pool J.ping ~operation_id:(String.make 32 'a') with
+          | Committed {phase=Terminal Succeeded; receipt_present=true} -> true | _ -> false)
     | "status" ->
         let job_id = Int64.of_string Sys.argv.(2) in
         assert (receipt J.ping ~operation_id ~job_id = Ok true);
