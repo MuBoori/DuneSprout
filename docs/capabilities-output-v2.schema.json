@@ -1,0 +1,643 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compiled command capabilities v2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "capabilities"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {},
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_command_registry"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/data"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "command-name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]*([-:][a-z][a-z0-9_]*)*(?![\\s\\S])"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "application",
+        "grant",
+        "commands"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "application": {
+          "type": "object",
+          "required": [
+            "name",
+            "version"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/command-name"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9.+_-]+(?![\\s\\S])"
+            }
+          }
+        },
+        "grant": {
+          "type": "object",
+          "required": [
+            "format",
+            "algorithm",
+            "option",
+            "key_setting"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "const": "framework.grant.v1"
+            },
+            "algorithm": {
+              "const": "ml-dsa-65"
+            },
+            "option": {
+              "const": "--grant"
+            },
+            "key_setting": {
+              "const": "FRAMEWORK_OPERATOR_PUBLIC_KEY_FILE"
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/command"
+          }
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": [
+        "name",
+        "effect",
+        "development",
+        "test",
+        "production",
+        "variants"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/command-name"
+        },
+        "effect": {
+          "enum": [
+            "offline_read",
+            "workspace_write",
+            "database_read",
+            "database_write",
+            "database_write_local_mail",
+            "listener",
+            "external_effect"
+          ]
+        },
+        "development": {
+          "$ref": "#/$defs/none"
+        },
+        "test": {
+          "$ref": "#/$defs/none"
+        },
+        "production": {
+          "$ref": "#/$defs/admission"
+        },
+        "variants": {
+          "type": "array",
+          "maxItems": 1,
+          "items": {
+            "$ref": "#/$defs/variant"
+          }
+        },
+        "endpoints": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/endpoint"
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "effect": {
+              "enum": [
+                "offline_read",
+                "workspace_write"
+              ]
+            },
+            "production": {
+              "$ref": "#/$defs/none"
+            },
+            "variants": {
+              "maxItems": 0
+            }
+          },
+          "not": {
+            "required": [
+              "endpoints"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "effect": {
+              "enum": [
+                "listener",
+                "database_write_local_mail"
+              ]
+            },
+            "production": {
+              "$ref": "#/$defs/refused"
+            },
+            "variants": {
+              "maxItems": 0
+            }
+          },
+          "not": {
+            "required": [
+              "endpoints"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "effect": {
+              "const": "database_read"
+            },
+            "production": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/read"
+                },
+                {
+                  "$ref": "#/$defs/refused"
+                }
+              ]
+            },
+            "variants": {
+              "maxItems": 0
+            }
+          },
+          "not": {
+            "required": [
+              "endpoints"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "effect": {
+              "const": "database_write"
+            },
+            "production": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/write"
+                },
+                {
+                  "$ref": "#/$defs/migration"
+                },
+                {
+                  "$ref": "#/$defs/unattended"
+                },
+                {
+                  "$ref": "#/$defs/bootstrap"
+                },
+                {
+                  "$ref": "#/$defs/refused"
+                }
+              ]
+            }
+          },
+          "not": {
+            "required": [
+              "endpoints"
+            ]
+          }
+        },
+        {
+          "required": [
+            "endpoints"
+          ],
+          "properties": {
+            "effect": {
+              "const": "external_effect"
+            },
+            "production": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/external"
+                },
+                {
+                  "$ref": "#/$defs/refused"
+                }
+              ]
+            },
+            "variants": {
+              "maxItems": 0
+            }
+          }
+        }
+      ]
+    },
+    "variant": {
+      "type": "object",
+      "required": [
+        "flag",
+        "effect",
+        "development",
+        "test",
+        "production"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "flag": {
+          "const": "--pretend"
+        },
+        "effect": {
+          "const": "database_read"
+        },
+        "development": {
+          "$ref": "#/$defs/none"
+        },
+        "test": {
+          "$ref": "#/$defs/none"
+        },
+        "production": {
+          "$ref": "#/$defs/read"
+        }
+      }
+    },
+    "admission": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/none"
+        },
+        {
+          "$ref": "#/$defs/refused"
+        },
+        {
+          "$ref": "#/$defs/read"
+        },
+        {
+          "$ref": "#/$defs/write"
+        },
+        {
+          "$ref": "#/$defs/migration"
+        },
+        {
+          "$ref": "#/$defs/unattended"
+        },
+        {
+          "$ref": "#/$defs/bootstrap"
+        },
+        {
+          "$ref": "#/$defs/external"
+        }
+      ]
+    },
+    "none": {
+      "type": "object",
+      "required": [
+        "admission"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "none"
+        }
+      }
+    },
+    "refused": {
+      "type": "object",
+      "required": [
+        "admission"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "refused"
+        }
+      }
+    },
+    "read": {
+      "type": "object",
+      "required": [
+        "admission",
+        "class",
+        "force",
+        "audited",
+        "max_uses",
+        "max_lifetime_s",
+        "unattended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "grant"
+        },
+        "class": {
+          "const": "read"
+        },
+        "force": {
+          "const": false
+        },
+        "audited": {
+          "type": "boolean"
+        },
+        "max_uses": {
+          "const": 1024
+        },
+        "max_lifetime_s": {
+          "const": 86400
+        },
+        "unattended": {
+          "const": false
+        }
+      }
+    },
+    "write": {
+      "type": "object",
+      "required": [
+        "admission",
+        "class",
+        "force",
+        "audited",
+        "max_uses",
+        "max_lifetime_s",
+        "unattended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "grant"
+        },
+        "class": {
+          "const": "write"
+        },
+        "force": {
+          "const": true
+        },
+        "audited": {
+          "const": true
+        },
+        "max_uses": {
+          "const": 1
+        },
+        "max_lifetime_s": {
+          "const": 900
+        },
+        "unattended": {
+          "const": false
+        }
+      }
+    },
+    "migration": {
+      "type": "object",
+      "required": [
+        "admission",
+        "class",
+        "force",
+        "audited",
+        "max_uses",
+        "max_lifetime_s",
+        "unattended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "grant"
+        },
+        "class": {
+          "const": "migration"
+        },
+        "force": {
+          "const": true
+        },
+        "audited": {
+          "const": true
+        },
+        "max_uses": {
+          "const": 1
+        },
+        "max_lifetime_s": {
+          "const": 900
+        },
+        "unattended": {
+          "const": false
+        }
+      }
+    },
+    "unattended": {
+      "type": "object",
+      "required": [
+        "admission",
+        "class",
+        "force",
+        "audited",
+        "max_uses",
+        "max_lifetime_s",
+        "unattended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "grant"
+        },
+        "class": {
+          "const": "write"
+        },
+        "force": {
+          "const": true
+        },
+        "audited": {
+          "const": true
+        },
+        "max_uses": {
+          "const": 1440
+        },
+        "max_lifetime_s": {
+          "const": 86400
+        },
+        "unattended": {
+          "const": true
+        }
+      }
+    },
+    "bootstrap": {
+      "type": "object",
+      "required": [
+        "admission",
+        "class",
+        "force",
+        "audited",
+        "max_uses",
+        "max_lifetime_s",
+        "unattended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "bootstrap"
+        },
+        "class": {
+          "const": "migration"
+        },
+        "force": {
+          "const": true
+        },
+        "audited": {
+          "const": true
+        },
+        "max_uses": {
+          "const": 1
+        },
+        "max_lifetime_s": {
+          "const": 900
+        },
+        "unattended": {
+          "const": false
+        }
+      }
+    },
+    "external": {
+      "type": "object",
+      "required": [
+        "admission",
+        "class",
+        "force",
+        "audited",
+        "max_uses",
+        "max_lifetime_s",
+        "unattended"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "admission": {
+          "const": "grant"
+        },
+        "class": {
+          "const": "external"
+        },
+        "force": {
+          "const": true
+        },
+        "audited": {
+          "const": true
+        },
+        "max_uses": {
+          "const": 1
+        },
+        "max_lifetime_s": {
+          "const": 900
+        },
+        "unattended": {
+          "const": false
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "required": [
+        "name",
+        "class"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[a-z](?:[a-z0-9-]*[a-z0-9])?(?![\\s\\S])"
+        },
+        "class": {
+          "enum": [
+            "external",
+            "internal"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+(copy_files ../scaffold_io/workspace_file.ml)
+
+(library
+ (name framework_migrate)
+ (public_name framework-migrate)
+ (private_modules workspace_file)
+ (libraries framework_db digestif caqti caqti-eio eio unix))

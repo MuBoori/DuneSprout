@@ -1,0 +1,5 @@
+(library
+ (name framework_grant)
+ (public_name framework-audit.grant)
+ (modules framework_grant)
+ (libraries framework_audit framework_crypto base64 digestif))

@@ -1,0 +1,37 @@
+(rule (target framework_http_bootstrap.ml)
+ (action (with-stdout-to %{target}
+  (cat %{dep:transport_prefix.inc} %{dep:../../lib/http/framework_http_bootstrap.ml}))))
+(copy_files ../../lib/http/framework_http_bootstrap.mli)
+
+(executable
+ (name server)
+ (modules server handlers experiment framework_http_bootstrap)
+ (libraries framework_core framework_view framework_http framework_http_internal
+  eio eio.unix eio_main mtime cstruct digestif))
+
+(rule (alias runtest)
+ (action (run python3 -B %{dep:check.py} %{exe:server.exe})))
+
+(rule (alias runtest)
+ (action (run python3 -B %{dep:check_shutdown.py} %{dep:check.py})))
+
+(library
+ (name frozen_parser)
+ (wrapped false)
+ (modules parser_baseline)
+ (libraries cohttp))
+
+(executable
+ (name parser_bench)
+ (modules parser_bench)
+ (libraries framework_http_internal frozen_parser cohttp))
+
+(test
+ (name parser_check)
+ (modules parser_check)
+ (libraries framework_http_internal frozen_parser cohttp))
+
+(rule (alias provenance)
+ (deps measure.py)
+ (action (run python3 -B %{dep:check_provenance.py})))
+(alias (name runtest) (deps (alias provenance)))

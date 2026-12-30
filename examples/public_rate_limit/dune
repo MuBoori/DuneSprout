@@ -1,0 +1,5 @@
+(executable
+ (name main)
+ (modules main)
+ (libraries demo_cli cmdliner framework-core framework-migrate framework-rate-limit
+            framework-http framework-http.bootstrap framework-events.plan framework-events.bootstrap framework-queue.bootstrap caqti-eio eio eio_main))

@@ -1,0 +1,1050 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Optional scheduler operator output v4",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "enum": [
+        "inspect",
+        "migrate",
+        "queue:work-once",
+        "schedule:list",
+        "schedule:run",
+        "schedule:status",
+        "schema"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {},
+    "error": {}
+  },
+  "$defs": {
+    "checksum": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "minute": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "pattern": "^(0|[1-9][0-9]{0,9})(?![\\s\\S])"
+    },
+    "job-id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 19,
+      "pattern": "^[1-9][0-9]{0,18}(?![\\s\\S])"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_]*(?![\\s\\S])"
+    },
+    "contract": {
+      "enum": [
+        "audit-output-v2",
+        "audit-output-v3",
+        "audit-output-v4",
+        "capabilities-output-v1",
+        "schedule-operator-output-v1",
+        "schedule-operator-output-v2",
+        "schedule-operator-output-v3",
+        "schedule-operator-output-v4"
+      ]
+    },
+    "schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "slot",
+        "timezone",
+        "every_minutes",
+        "window",
+        "checksum",
+        "missed_ticks",
+        "receipt_limit",
+        "job"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "slot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "timezone": {
+          "const": "UTC"
+        },
+        "every_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "window": {
+          "oneOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "start_minute",
+                "stop_minute"
+              ],
+              "properties": {
+                "start_minute": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1439
+                },
+                "stop_minute": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1440
+                }
+              }
+            }
+          ]
+        },
+        "checksum": {
+          "$ref": "#/$defs/checksum"
+        },
+        "missed_ticks": {
+          "const": "skip"
+        },
+        "receipt_limit": {
+          "const": 32
+        },
+        "job": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
+        }
+      }
+    },
+    "schedule-list": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/schedule"
+      },
+      "maxItems": 64
+    },
+    "inspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest_version",
+        "application",
+        "commands",
+        "migrations",
+        "schedules"
+      ],
+      "properties": {
+        "manifest_version": {
+          "const": 2
+        },
+        "application": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version"
+          ],
+          "properties": {
+            "name": {
+              "const": "framework-scheduler"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          }
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "audit:install"
+                  },
+                  "effect": {
+                    "const": "database_write"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "audit:key-init"
+                  },
+                  "effect": {
+                    "const": "workspace_write"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "audit:upgrade"
+                  },
+                  "effect": {
+                    "const": "database_write"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "audit:verify"
+                  },
+                  "effect": {
+                    "const": "database_read"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "capabilities"
+                  },
+                  "effect": {
+                    "const": "offline_read"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "inspect"
+                  },
+                  "effect": {
+                    "const": "offline_read"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "migrate"
+                  },
+                  "effect": {
+                    "const": "database_write"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": [
+                      {
+                        "flag": "--pretend",
+                        "effect": "database_read"
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "queue:work-once"
+                  },
+                  "effect": {
+                    "const": "database_write"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "schedule:list"
+                  },
+                  "effect": {
+                    "const": "offline_read"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "schedule:run"
+                  },
+                  "effect": {
+                    "const": "database_write"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "schedule:status"
+                  },
+                  "effect": {
+                    "const": "database_read"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "effect",
+                  "json_output",
+                  "variants"
+                ],
+                "properties": {
+                  "name": {
+                    "const": "schema"
+                  },
+                  "effect": {
+                    "const": "offline_read"
+                  },
+                  "json_output": {
+                    "const": true
+                  },
+                  "variants": {
+                    "const": []
+                  }
+                }
+              }
+            ]
+          },
+          "minItems": 12,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "migrations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "version",
+              "name",
+              "checksum"
+            ],
+            "properties": {
+              "version": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 14,
+                "pattern": "^[0-9]{14}(?![\\s\\S])"
+              },
+              "name": {
+                "$ref": "#/$defs/name"
+              },
+              "checksum": {
+                "$ref": "#/$defs/checksum"
+              }
+            }
+          },
+          "maxItems": 1024
+        },
+        "schedules": {
+          "$ref": "#/$defs/schedule-list"
+        }
+      }
+    },
+    "migrate": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "name",
+          "checksum",
+          "sql"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 14,
+            "pattern": "^[0-9]{14}(?![\\s\\S])"
+          },
+          "name": {
+            "$ref": "#/$defs/name"
+          },
+          "checksum": {
+            "$ref": "#/$defs/checksum"
+          },
+          "sql": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1048576
+            },
+            "maxItems": 128
+          }
+        }
+      },
+      "maxItems": 1024
+    },
+    "queue-work": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "selected",
+        "succeeded",
+        "unknown",
+        "errors"
+      ],
+      "properties": {
+        "selected": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "succeeded": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unknown": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "schedule-run": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "installation",
+            "state"
+          ],
+          "properties": {
+            "installation": {
+              "$ref": "#/$defs/installation"
+            },
+            "state": {
+              "enum": [
+                "disabled",
+                "maintenance",
+                "not_due",
+                "window_elapsed"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "installation",
+            "state",
+            "minute",
+            "job_id"
+          ],
+          "properties": {
+            "installation": {
+              "$ref": "#/$defs/installation"
+            },
+            "state": {
+              "enum": [
+                "dispatched",
+                "already_dispatched"
+              ]
+            },
+            "minute": {
+              "$ref": "#/$defs/minute"
+            },
+            "job_id": {
+              "$ref": "#/$defs/job-id"
+            }
+          }
+        }
+      ]
+    },
+    "schedule-status": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "installation",
+            "state"
+          ],
+          "properties": {
+            "installation": {
+              "$ref": "#/$defs/installation"
+            },
+            "state": {
+              "enum": [
+                "not_observed",
+                "evidence_expired"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "installation",
+            "state",
+            "minute",
+            "job_id"
+          ],
+          "properties": {
+            "installation": {
+              "$ref": "#/$defs/installation"
+            },
+            "state": {
+              "const": "recorded"
+            },
+            "minute": {
+              "$ref": "#/$defs/minute"
+            },
+            "job_id": {
+              "$ref": "#/$defs/job-id"
+            }
+          }
+        }
+      ]
+    },
+    "schema": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contracts"
+          ],
+          "properties": {
+            "contracts": {
+              "const": [
+                "audit-output-v2",
+                "audit-output-v3",
+                "audit-output-v4",
+                "capabilities-output-v1",
+                "schedule-operator-output-v1",
+                "schedule-operator-output-v2",
+                "schedule-operator-output-v3",
+                "schedule-operator-output-v4"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "contract",
+            "document"
+          ],
+          "properties": {
+            "contract": {
+              "$ref": "#/$defs/contract"
+            },
+            "document": {
+              "type": "object"
+            }
+          }
+        }
+      ]
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "apply_target_changed",
+            "audit_unavailable",
+            "closed_database_scope",
+            "commit_unknown",
+            "concurrent_database_use",
+            "database_busy",
+            "database_conflict",
+            "database_error",
+            "database_timeout",
+            "grant_exhausted",
+            "grant_expired",
+            "grant_invalid",
+            "grant_mismatch",
+            "grant_required",
+            "grant_unavailable",
+            "invalid_configuration",
+            "invalid_database_value",
+            "invalid_environment",
+            "invalid_schedule_installation",
+            "invalid_schedule_minute",
+            "invalid_steps",
+            "irreversible_migration",
+            "migration_drift",
+            "migration_history_order",
+            "missing_configuration",
+            "nested_transaction",
+            "not_found",
+            "operation_failed",
+            "production_guard",
+            "rollback_only",
+            "rollback_target_changed",
+            "schedule_checksum_mismatch",
+            "schedule_installation_changed",
+            "snapshot_mismatch",
+            "snapshot_target_not_empty",
+            "unknown_contract",
+            "unknown_migration",
+            "unknown_schedule",
+            "unsafe_database_role",
+            "unsafe_migration_ledger",
+            "unsupported_database_version"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    },
+    "unknown-commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message",
+        "recovery"
+      ],
+      "properties": {
+        "code": {
+          "const": "commit_unknown"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "installation",
+            "schedule",
+            "checksum",
+            "minute"
+          ],
+          "properties": {
+            "installation": {
+              "$ref": "#/$defs/installation"
+            },
+            "schedule": {
+              "$ref": "#/$defs/name"
+            },
+            "checksum": {
+              "$ref": "#/$defs/checksum"
+            },
+            "minute": {
+              "$ref": "#/$defs/minute"
+            }
+          }
+        }
+      }
+    },
+    "installation": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\\s\\S])"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "operation": {
+          "const": "inspect"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/inspect"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "migrate"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/migrate"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "queue:work-once"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/queue-work"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "schedule:list"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/schedule-list"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "schedule:run"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/schedule-run"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "schedule:status"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/schedule-status"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "schema"
+        },
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/schema"
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "enum": [
+            "inspect",
+            "migrate",
+            "queue:work-once",
+            "schedule:list",
+            "schedule:run",
+            "schedule:status",
+            "schema"
+          ]
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/$defs/failure"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "operation": {
+          "const": "schedule:run"
+        },
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "$ref": "#/$defs/unknown-commit"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    }
+  ]
+}

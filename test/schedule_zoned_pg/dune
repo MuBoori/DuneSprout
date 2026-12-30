@@ -1,0 +1,18 @@
+(copy_files ../../examples/queue/work_item_repository.ml)
+
+(executable
+ (name fixture)
+ (modules fixture work_item_repository)
+ (libraries framework-schedule framework-schedule.postgres framework-db framework-migrate
+   framework-queue.producer framework-kit.demo_data demo_work_registry demo_work_submission demo_work_tables
+   caqti-eio eio_main yojson))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+  %{dep:test_zoned_postgres.py} %{exe:fixture.exe} %{exe:../schedule/test_zones.exe}
+  %{exe:../../examples/demo/main.exe} %{dep:../../config/postgresql/queue-grants.sql}
+  %{dep:../../docs/schedule/schedule-catalog-v2.schema.json}
+  %{dep:../../docs/schedule/schedule-catalog-v3.schema.json}
+  %{dep:../../docs/schedule/schedule-catalog-v4.schema.json})))

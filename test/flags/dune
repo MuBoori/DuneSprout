@@ -1,0 +1,26 @@
+(test
+ (name test_memory)
+ (modules test_memory)
+ (libraries feature_page framework-flags framework-flags.bootstrap framework-flags.memory))
+
+(executable
+ (name pg_fixture) (modules pg_fixture)
+ (libraries feature_page framework-flags framework-flags.bootstrap framework-flags.postgres
+            framework-db framework-migrate eio_main caqti-eio))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree
+              python3 -B %{dep:test_postgres.py} %{exe:pg_fixture.exe}
+              %{dep:../../lib/flags/postgres/grants.sql})))
+
+(executable (name discovery_fixture) (modules discovery_catalog discovery_fixture)
+ (libraries framework-flags.bootstrap framework-flags.discovery yojson))
+
+(rule (alias discovery)
+ (deps ../discovery_schema.py)
+ (action (run python3 -B %{dep:test_discovery.py} %{exe:discovery_fixture.exe}
+   %{dep:../../docs/inspect-output-v26.schema.json} %{dep:../../docs/inspect-output-v25.schema.json})))
+
+(alias (name runtest) (deps (alias discovery)))

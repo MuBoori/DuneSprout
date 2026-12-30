@@ -1,0 +1,34 @@
+(rule
+ (alias event_evidence_policy)
+ (deps (glob_files ../../examples/event_listeners/.demo_report_effects.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:policy.py} %{exe:../../bin/policy_main.exe}
+   %{dep:../../examples/events_storage/.demo_event_tables.objs/byte/demo_event_tables.cmi}
+   %{dep:../../examples/events_storage/.demo_event_evidence.objs/byte/demo_event_evidence.cmi}
+   %{dep:../../examples/event_listeners/.demo_report_effects.objs/byte/demo_report_effects.cmi}
+   %{lib:framework-queue.worker:queue_worker.cmi} %{lib:framework-queue.bootstrap:queue_bootstrap.cmi}
+   %{lib:framework-queue.maintenance:queue_maintenance.cmi}
+   %{lib:framework-db:framework_db.cmi})))
+
+(alias (name runtest) (deps (alias event_evidence_policy)))
+
+(executable
+ (name listener_fixture)
+ (modules listener_fixture)
+ (libraries demo_report_plan demo_report_effects framework-db framework-queue.declaration
+  framework-queue.bootstrap framework-queue.worker framework-queue.maintenance framework-queue.dispatch
+  framework-http framework-http.internal framework-core mtime caqti-eio eio eio_main uri))
+
+(executable
+ (name observer_fixture)
+ (modules observer_fixture)
+ (libraries demo_event_tables demo_event_evidence framework-db framework-queue.storage
+  caqti-eio eio_main uri))
+
+(rule
+ (alias listener_pg)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_listeners.py}
+   %{exe:listener_fixture.exe} %{exe:observer_fixture.exe} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} %{dep:../../config/postgresql/event-grants.sql})))
+
+(alias (name runtest) (deps (alias listener_pg)))

@@ -1,0 +1,13 @@
+; Restricted, for tests only (policy root Framework_process_fake): the real run
+; engine on a guard that is played in this process. It needs neither the native
+; guard nor the startup library.
+(library
+ (name framework_process_fake)
+ (public_name framework-process.fake)
+ (private_modules played_system)
+ (libraries framework-core framework-core.scripted framework-process.internal eio eio.unix unix))
+
+; What the guard could prove on the system that this build is for.
+(rule
+ (with-stdout-to played_system.ml
+  (progn (echo "let name = \"") (echo %{system}) (echo "\"\n"))))

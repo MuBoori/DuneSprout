@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Framework repository scaffolding output v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["make:repository", "make:repository:preview"]},
+    "ok": {"type": "boolean"},
+    "data": {
+      "type": "object",
+      "required": ["name", "table", "text_column", "path", "next_actions"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}(?![\\s\\S])"},
+        "table": {"$ref": "#/$defs/identifier"},
+        "text_column": {"$ref": "#/$defs/identifier", "not": {"const": "id"}},
+        "path": {"type": "string", "pattern": "^app/repositories/[a-z][a-z0-9_]{0,47}_repository\\.ml(?![\\s\\S])"},
+        "source": {"type": "string", "minLength": 1, "maxLength": 8192},
+        "next_actions": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "string"}}
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["invalid_repository_declaration", "operation_failed"]},
+        "message": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "operation": {"const": "make:repository:preview"}, "ok": {"const": true},
+        "data": {"required": ["source"]}
+      },
+      "required": ["data"], "not": {"required": ["error"]}
+    },
+    {
+      "properties": {
+        "operation": {"const": "make:repository"}, "ok": {"const": true},
+        "data": {"not": {"required": ["source"]}}
+      },
+      "required": ["data"], "not": {"required": ["error"]}
+    },
+    {"properties": {"ok": {"const": false}}, "required": ["error"], "not": {"required": ["data"]}}
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "identifier": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}(?![\\s\\S])"}
+  }
+}

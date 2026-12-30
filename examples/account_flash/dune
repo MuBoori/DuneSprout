@@ -1,0 +1,8 @@
+(executable
+ (name main)
+ (modules main m20261205030000_create_session_flash)
+ (libraries framework-kit.demo_data demo_cli cmdliner framework-auth.bootstrap framework-auth.browser
+   framework-events.plan framework-events.bootstrap framework-queue.bootstrap
+   framework-migrate framework-db framework-http framework-http.bootstrap caqti-eio eio eio_main))
+
+(copy_files ../../database/migrations/m20261205030000_create_session_flash.ml)

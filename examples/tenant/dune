@@ -1,0 +1,16 @@
+(library
+ (name tenant_notes)
+ (public_name framework-kit.tenant_notes)
+ (modules tenant_notes)
+ (libraries framework-db))
+
+(install
+ (section share)
+ (package framework-kit)
+ (files (read_after_write.ml as examples/tenant/read_after_write.ml)))
+
+(library
+ (name shared_tenant_notes)
+ (public_name framework-kit.shared_tenant_notes)
+ (modules shared_tenant_notes)
+ (libraries framework-db framework-core framework-http framework-http.internal framework-auth.service))

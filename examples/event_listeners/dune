@@ -1,0 +1,8 @@
+(library
+ (name demo_report_effects)
+ (modules demo_report_effects delivery_evidence)
+ (private_modules delivery_evidence)
+ (libraries demo_report_plan demo_event_tables demo_event_evidence
+  framework-events.bootstrap framework-queue.declaration
+  framework-queue.bootstrap framework-queue.worker framework-queue.maintenance
+  framework-queue.lifecycle framework-db))

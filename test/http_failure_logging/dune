@@ -1,0 +1,8 @@
+(executable
+ (name consumer)
+ (modules consumer)
+ (libraries framework-core framework-http framework_http_internal framework-http.bootstrap eio eio_main))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_wire.py} %{exe:consumer.exe})))

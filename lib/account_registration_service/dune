@@ -1,0 +1,4 @@
+(library
+ (name account_registration_service)
+ (public_name framework-account-registration)
+ (libraries framework-auth.registration framework-auth.model framework-db framework-crypto framework-mail))

@@ -1,0 +1,7 @@
+(library
+ (name queue_worker)
+ (public_name framework-queue.worker)
+ (modules queue_worker worker_repository execution_mutex_repository worker_budget)
+ (private_modules worker_repository execution_mutex_repository worker_budget)
+ (libraries framework-core framework-db framework-queue.bootstrap framework-queue.declaration
+  framework-queue.lifecycle framework-queue.storage digestif eio yojson))

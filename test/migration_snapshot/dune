@@ -1,0 +1,18 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-kit.demo_data framework-migrate framework-db caqti-eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../snapshot_catalog.py ../account_commit_gate.py ../test_account_catalog.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_bootstrap.py}
+              %{exe:../../examples/demo/main.exe} %{exe:fixture.exe})))
+
+(rule
+ (alias runtest)
+ (deps (glob_files ../../lib/db/.framework_db.objs/byte/*.cmi)
+       (glob_files ../../lib/migrate/.framework_migrate.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:test_types.py}
+   %{dep:../../lib/db/.framework_db.objs/byte/framework_db.cmi}
+   %{dep:../../lib/migrate/.framework_migrate.objs/byte/framework_migrate.cmi})))

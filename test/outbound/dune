@@ -1,0 +1,250 @@
+(rule
+ (target cert_policy_alpn.exe)
+ (deps (universe) build_c.py cert_policy_alpn.c ../../lib/db_pq/native/cert_policy.h)
+ (action
+  (run python3 -B %{dep:build_c.py} --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --include ../../lib/db_pq/native --source cert_policy_alpn.c --output %{target} -- %{cc})))
+
+(rule
+ (alias runtest)
+ (deps (universe) build_c.py ../pq_postgres/pki_fixture.py ../../lib/db_pq/native/profile.c ../../lib/db_pq/native/mutual.c
+       ../../lib/db_pq_server/server_guard.c ../pq_postgres/server_guard.c ../../lib/db_pq/native/cert_policy.h)
+ (action
+  (setenv PG_BINDIR %{env:PG_BINDIR=}
+   (run python3 -B %{dep:test_cert_policy_alpn.py} %{dep:cert_policy_alpn.exe}
+    "%{env:FRAMEWORK_OPENSSL_PREFIX=}" -- %{cc}))))
+
+(test
+ (name test_endpoint)
+ (modules test_endpoint)
+ (libraries framework-outbound.internal yojson alcotest))
+
+(rule
+ (alias authority)
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-outbound:framework_outbound.cmi}
+   %{lib:eio:eio.cmi} %{lib:unix:unix.cmi}
+   %{lib:framework-outbound.internal:framework_outbound_internal.cmi}
+   %{lib:framework-outbound.startup:framework_outbound_startup.cmi}
+   %{lib:framework-outbound.bootstrap:framework_outbound_bootstrap.cmi}
+   %{lib:framework-outbound.testing:framework_outbound_testing.cmi}
+   %{lib:framework-outbound.fake:framework_outbound_fake.cmi}
+   %{lib:framework-outbound.grant:framework_outbound_grant.cmi})))
+(alias (name runtest) (deps (alias authority)))
+
+(test
+ (name test_address)
+ (modules test_address)
+ (deps address_text_vectors.txt)
+ (libraries framework-outbound.internal alcotest))
+
+(test
+ (name test_resolver)
+ (modules test_resolver)
+ (libraries framework-outbound.internal eio eio_main alcotest))
+
+(test
+ (name test_request)
+ (modules test_request)
+ (libraries framework-outbound.internal alcotest))
+
+(test
+ (name test_response_parser)
+ (modules test_response_parser)
+ (libraries framework-outbound.internal alcotest))
+
+(test
+ (name test_status_record)
+ (modules test_status_record)
+ (libraries framework-outbound.internal alcotest))
+
+; outbound-01 Task 5: the test-only loopback PQ TLS fixture (never installed)
+; and the native helper's mode, material and core-refusal tests.
+(rule
+ (target pq_fixture_server.exe)
+ (deps (universe) build_c.py pq_fixture_server.c)
+ (action
+  (run python3 -B %{dep:build_c.py} --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --source pq_fixture_server.c --output %{target} -- %{cc})))
+
+(rule
+ (target pending_connect.exe)
+ (deps (universe) build_c.py pending_connect.c ../../lib/outbound_pq/native/client.c
+       ../../lib/db_pq/native/cert_policy.h)
+ (action
+  (run python3 -B %{dep:build_c.py} --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --include ../../lib/db_pq/native --source pending_connect.c --output %{target} -- %{cc})))
+
+(rule
+ (alias runtest)
+ (deps pending_connect.exe build_c.py fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:test_helper.py} %{dep:../../lib/outbound_pq/framework-pq-outbound-helper}
+   %{dep:pq_fixture_server.exe} "%{env:FRAMEWORK_OPENSSL_PREFIX=}" %{dep:no_mlkem_helper.exe}
+   %{dep:address_text_vectors.txt})))
+
+; outbound-01 E8 (Task 6 review m1): the C library calls of cert_policy.h
+; resolve, in the built helper, only to the system C library (nm), and no
+; project C source holds an asm label or a renaming pragma.
+(rule
+ (alias runtest)
+ (deps (universe))
+ (action
+  (run python3 -B %{dep:test_link_symbols.py} %{dep:../../lib/outbound_pq/framework-pq-outbound-helper}
+   -- %{cc})))
+
+; The same helper source built with ML-KEM-768 hidden from its algorithm check
+; (FRAMEWORK_OUTBOUND_TEST_PROVIDER_WITHOUT_MLKEM): the self-check must fail
+; closed. Test-only; no digest or provenance is written.
+(rule
+ (target no_mlkem_helper.exe)
+ (deps (universe) ../../lib/outbound_pq/native/build_helper.py ../../lib/outbound_pq/native/client.c
+       ../../lib/db_pq/native/cert_policy.h)
+ (action
+  (run python3 -B %{dep:../../lib/outbound_pq/native/build_helper.py}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --source ../../lib/outbound_pq/native/client.c
+   --cert-policy ../../lib/db_pq/native/cert_policy.h
+   --test-variant %{target} -- %{cc})))
+
+; outbound-01 E6 (Task 5 review M-5): the shipped helper source under a hostile
+; OPENSSL_CONF. Test-only; never installed.
+(rule
+ (target config_hardening.exe)
+ (deps (universe) build_c.py config_hardening.c ../../lib/outbound_pq/native/client.c
+       ../../lib/db_pq/native/cert_policy.h)
+ (action
+  (run python3 -B %{dep:build_c.py} --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --include ../../lib/outbound_pq/native --include ../../lib/db_pq/native
+   --source config_hardening.c --output %{target} -- %{cc})))
+
+(rule
+ (alias runtest)
+ (deps build_c.py fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:test_config_hardening.py} %{dep:config_hardening.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))
+
+; outbound-01 Task 6: restricted startup (helper snapshot and digest,
+; fail-closed self-check, trust manifest, root and CRL validation). The test
+; build without ML-KEM-768 (no_mlkem_helper.exe, above) is the self-check
+; failure.
+(executable
+ (name startup_probe)
+ (modules startup_probe)
+ (libraries framework-outbound.internal framework-outbound.startup framework-outbound.testing digestif
+  digestif.ocaml yojson eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps build_c.py fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:test_startup.py} %{exe:startup_probe.exe}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} %{dep:no_mlkem_helper.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))
+
+(test
+ (name test_startup_settings)
+ (modules test_startup_settings)
+ (libraries framework-outbound.internal framework-outbound.startup alcotest))
+
+; A peer that never gets ready must not hold a test for ever.
+(rule
+ (alias runtest)
+ (deps fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action (run python3 -B %{dep:test_fixture.py})))
+
+; outbound-01 Task 7: the call engine end to end (spawn, phases, timeouts,
+; cancellation and caps) against the owned loopback PQ TLS fixture.
+(executable
+ (name call_probe)
+ (modules call_probe)
+ (libraries framework-outbound.internal framework-outbound.startup framework-outbound.bootstrap
+  framework-outbound.testing framework-core framework-testing.log yojson eio eio_main mtime unix))
+
+(rule
+ (alias runtest)
+ (deps pending_connect.exe build_c.py fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:test_client.py} %{exe:call_probe.exe}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} %{dep:pq_fixture_server.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))
+
+; outbound-01 Task 10: the TLS negative matrix (the owned fixture, real
+; s_server peers and crafted ServerHello peers), the address, HTTP, trust and
+; proxy cases, and the redaction sentinel over every error code.
+(rule
+ (alias runtest)
+ (deps build_c.py fixture.py ../child_output.py crafted_peer.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:test_tls_matrix.py} %{exe:call_probe.exe}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} %{dep:pq_fixture_server.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))
+
+(rule
+ (alias runtest)
+ (deps build_c.py fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:test_integration.py} %{exe:call_probe.exe}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} %{dep:pq_fixture_server.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))
+
+(rule
+ (alias runtest)
+ (deps build_c.py fixture.py ../child_output.py crafted_peer.py ../pq_postgres/pki_fixture.py ../../lib/outbound/internal/error.ml
+       ../../lib/outbound/internal/address.ml ../../lib/outbound/internal/status_record.ml)
+ (action
+  (run python3 -B %{dep:test_redaction.py} %{exe:call_probe.exe}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} %{dep:pq_fixture_server.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}" %{exe:../../examples/demo/main.exe})))
+
+(test
+ (name test_scope)
+ (modules test_scope)
+ (libraries framework-core framework-outbound.internal alcotest))
+
+; outbound-01 Task 9: the restricted scope constructors of reviewed registries.
+(test
+ (name test_grant_scope)
+ (modules test_grant_scope)
+ (libraries framework-core framework-crypto framework-audit framework-audit.grant framework-outbound
+  framework-outbound.internal framework-outbound.grant alcotest))
+
+; outbound-01 Task 8: the pure redirect and retry decisions.
+(test
+ (name test_policy_engine)
+ (modules test_policy_engine)
+ (libraries framework-outbound.internal mtime alcotest))
+
+; outbound-01 E9: calls that outlive the client's switch. E10: helpers that
+; cannot be spawned.
+(test
+ (name test_client_lifetime)
+ (modules test_client_lifetime)
+ (libraries framework-core framework-outbound.internal eio eio_main unix alcotest))
+
+; outbound-03 Task 1: what a call uses from outside the engine, with a stand-in helper.
+(test
+ (name test_world)
+ (modules test_world)
+ (deps ../../lib/outbound/internal/client.mli ../../lib/outbound/framework_outbound.ml ../../lib/outbound/framework_outbound.mli
+       ../../lib/outbound_pq/framework_outbound_bootstrap.ml ../../lib/outbound_pq/framework_outbound_bootstrap.mli)
+ (libraries framework-core framework-outbound.internal eio eio.unix eio_main mtime unix alcotest))
+
+; outbound-01 Task 11: loopback measurements, run only by hand through the
+; measure alias (the command is in measure.py) and never in runtest.
+; (universe) keeps an earlier result from being replayed. The profile reaches
+; measure.py as FW_OUTBOUND_PROFILE, because the stage binder
+; (test/pq_containers/stage_manifest.py) refuses a profile variable in a rule.
+(env
+ (dev (env-vars (FW_OUTBOUND_PROFILE dev)))
+ (release (env-vars (FW_OUTBOUND_PROFILE release)))
+ (_ (env-vars (FW_OUTBOUND_PROFILE other))))
+
+(rule
+ (alias measure)
+ (deps (universe) build_c.py fixture.py ../child_output.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:measure.py} %{exe:call_probe.exe}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} %{dep:pq_fixture_server.exe}
+   "%{env:FRAMEWORK_OPENSSL_PREFIX=}" --calls 200 --concurrency 1,8,max)))

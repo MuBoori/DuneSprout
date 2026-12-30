@@ -1,0 +1,26 @@
+(library
+ (name fixture_session)
+ (wrapped false)
+ (modules fixture_session)
+ (libraries framework-db caqti-eio eio_main))
+
+(executable
+ (name legacy_release)
+ (modules legacy_release)
+ (libraries fixture_session framework-db))
+
+(executable
+ (name current_release)
+ (modules current_release)
+ (libraries fixture_session framework-db))
+
+(executable
+ (name migrate_fixture)
+ (modules migrate_fixture)
+ (libraries framework-db framework-migrate caqti-eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_overlap.py}
+  %{exe:legacy_release.exe} %{exe:current_release.exe} %{exe:migrate_fixture.exe})))

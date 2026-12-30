@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Framework reviewed migration bootstrap result v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok",
+    "data"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "migrate:bootstrap"
+    },
+    "ok": {
+      "const": true
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "snapshot",
+        "checksum",
+        "through",
+        "migrations",
+        "actions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "snapshot": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z_][a-z0-9_]*(?![\\s\\S])"
+        },
+        "checksum": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+        },
+        "through": {
+          "type": "string",
+          "minLength": 14,
+          "maxLength": 14,
+          "pattern": "^[0-9]{14}(?![\\s\\S])"
+        },
+        "migrations": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "actions": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
+        },
+        "sql": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1024,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+(library
+ (name portable_keyset)
+ (public_name framework-kit.portable_keyset)
+ (libraries framework-db framework-core framework-crypto framework-auth.service base64 digestif eio))

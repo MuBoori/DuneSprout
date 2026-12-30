@@ -1,0 +1,16 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Signed, chained operator audit with a privileged PostgreSQL store and command composition"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.23.1"}
+  "framework-core" {= version} "framework-crypto" {= version} "framework-db" {= version}
+  "framework-migrate" {= version} "framework-console-eio" {= version}
+  "base64" {= "3.5.2"} "digestif" {= "1.4.2"} "cstruct" {= "6.3.0"} "yojson" {= "3.0.0"}
+  "caqti-eio" {= "3.1.0"} "eio" {= "1.6"} "eio_main" {= "1.6"}
+]

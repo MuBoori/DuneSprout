@@ -1,0 +1,74 @@
+(rule
+ (target demo-boundary.checked)
+ (deps
+  (:layout ../demo-boundary.json)
+  (:project ../../dune-project)
+  (:authored (source_tree ../../examples/demo))
+  ../../examples/demo/dune ../../examples/demo/controllers/dune
+  ../../lib/auth/model/dune ../../lib/auth/credentials/dune ../../lib/auth/quota/dune ../../lib/auth/service/dune
+  ../../lib/auth/browser/dune ../../lib/auth/bootstrap/dune
+  (:wrapper ../../examples/demo/controllers/demo_controllers.ml-gen)
+  ../../examples/demo/controllers/demo_controllers.cma
+  ../../examples/demo/controllers/demo_controllers.cmxa
+  ../../examples/demo/controllers/demo_controllers.a
+  (glob_files ../../examples/demo/controllers/.demo_controllers.objs/byte/*.cmo)
+  (glob_files ../../examples/demo/controllers/.demo_controllers.objs/native/*.cmx)
+  (glob_files ../../examples/demo/controllers/.demo_controllers.objs/native/*.o)
+  (:ml (glob_files ../../examples/demo/controllers/*.ml))
+  (:mli (glob_files ../../examples/demo/controllers/*.mli))
+  (:root_ml (glob_files ../../examples/demo/*.ml))
+  (:cmts (glob_files ../../examples/demo/controllers/.demo_controllers.objs/byte/*.cmt))
+  (:cmtis (glob_files ../../examples/demo/controllers/.demo_controllers.objs/byte/*.cmti))
+  (glob_files ../../*.cmi)
+  (glob_files ../../database/migrations/*.ml)
+  (glob_files ../../examples/demo/controllers/.demo_controllers.objs/byte/*.cmi)
+  (glob_files ../../lib/core/.framework_core.objs/byte/*.cmi)
+  (glob_files ../../lib/http/.framework_http.objs/byte/*.cmi)
+  (glob_files ../../lib/http/.framework_http_internal.objs/byte/*.cmi)
+  (glob_files ../../lib/view/.framework_view.objs/byte/*.cmi))
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:../../bin/demo_boundary_check.exe}
+    --compiler %{ocamlc} --build-root ../.. --layout %{layout} --verify-link
+
+    --core-cmis %{lib:framework-core:framework_core.cmi}
+      %{lib:framework-core:framework_core__Collection.cmi}
+      %{lib:framework-core:framework_core__Configuration.cmi}
+      %{lib:framework-core:framework_core__Cursor_token.cmi}
+      %{lib:framework-core:framework_core__Domain_validation.cmi}
+      %{lib:framework-core:framework_core__Json_api.cmi}
+      %{lib:framework-core:framework_core__Language_preferences.cmi}
+      %{lib:framework-core:framework_core__Multipart.cmi}
+      %{lib:framework-core:framework_core__Provider_plan.cmi}
+      %{lib:framework-core:framework_core__Recipient_form.cmi}
+      %{lib:framework-core:framework_core__Safe_url.cmi}
+      %{lib:framework-core:framework_core__Validation.cmi}
+      %{lib:framework-core:framework_core__Validation_messages.cmi}
+      %{lib:framework-core:framework_core__Translation.cmi}
+      %{lib:framework-core:framework_core__Trace_id.cmi}
+      %{lib:framework-core:framework_core__Scoped_log.cmi}
+      %{lib:framework-core:framework_core__Structured_json.cmi}
+
+    --http-cmis %{lib:framework-http:framework_http.cmi}
+      %{lib:framework-http:framework_http__Http.cmi}
+
+    --view-cmis %{lib:framework-view:framework_view.cmi}
+      %{lib:framework-view:framework_view__Asset_manifest.cmi}
+      %{lib:framework-view:framework_view__View.cmi}
+
+    --owner-cmis %{lib:framework-http.internal:framework_http_internal.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Contract.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Declaration.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Dispatch.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Http_error.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Ingress.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Output.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Reply.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Request_head.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Scope.cmi}
+    --demo ../../examples/demo --project %{project} --wrapper %{wrapper}
+    --authored %{authored} --ordinary-ml %{ml} --ordinary-mli %{mli}
+    --root-ml %{root_ml} --ordinary-cmt %{cmts} --ordinary-cmti %{cmtis}))))
+
+(alias (name all) (deps demo-boundary.checked))
+(alias (name runtest) (deps demo-boundary.checked))

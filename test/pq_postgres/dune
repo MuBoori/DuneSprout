@@ -1,0 +1,54 @@
+(executable
+ (name driver_probe)
+ (modules driver_probe driver_transport router_probe router_checks)
+ (libraries framework_db eio eio_main eio.unix caqti-eio uri cstruct mtime unix))
+
+(executable
+ (name generation_probe)
+ (modules generation_probe)
+ (libraries framework-db-pq.operator framework-db eio eio_main eio.unix mtime unix))
+
+(executable
+ (name wal_policy_probe)
+ (modules wal_policy_probe)
+ (libraries framework-db-pq.operator unix))
+
+(install
+ (package framework-db-pq-wal)
+ (section share)
+ (files (wal_receiver_observer.sql as observer/standby-identity.sql)
+        (wal_rotation_observer.sql as observer/rotation-identity.sql)
+        (wal_seed_observer.sql as observer/seed-readiness.sql)))
+
+(rule
+ (alias runtest)
+ (deps ../discovery_schema.py)
+ (action (run python3 -B %{dep:test_config_check.py} %{exe:../../bin/pq_deployment_probe/main.exe}
+              %{dep:../../docs/pq-postgres-config-check-v1.schema.json})))
+
+(rule
+ (alias runtest)
+ (deps ../discovery_schema.py)
+ (action (run python3 -B %{dep:test_pair_check.py} %{exe:../../bin/pq_deployment_probe/main.exe}
+              %{dep:../../docs/pq-postgres-private-pair-check-v1.schema.json}
+              %{dep:../../docs/pq-postgres-private-pair-input-v1.schema.json})))
+
+(test
+ (name private_pair_probe)
+ (modules private_pair_probe)
+ (libraries framework-db-pq.operator))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_observer_identifier.py}
+       %{dep:wal_receiver_observer.sql})))
+
+(rule
+ (alias standby_deploy_offline)
+ (deps ../discovery_schema.py)
+ (action (run python3 -B %{dep:test_private_standby_probe.py} %{exe:../../bin/pq_deployment_probe/main.exe}
+              %{dep:../../docs/pq-postgres-private-standby-input-v1.schema.json}
+              %{dep:../../docs/pq-postgres-private-standby-output-v1.schema.json})))
+
+(alias (name runtest) (deps (alias standby_deploy_offline)))

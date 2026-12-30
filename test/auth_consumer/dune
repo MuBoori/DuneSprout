@@ -1,0 +1,7 @@
+(env (_ (flags (:standard -w +8+74 -warn-error +8+74))))
+
+(executable
+ (name main)
+ (modes exe byte byte_complete)
+ (libraries framework-auth.bootstrap framework-auth.browser framework-auth.service framework-core framework-db
+            framework-http framework-http.bootstrap framework-http.internal caqti-eio eio eio_main))

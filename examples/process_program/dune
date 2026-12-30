@@ -1,0 +1,10 @@
+; The program that the demo's process:check starts (outbound-02 Task 6). It is
+; installed beside the demo, not in bin: an operator names it in the program
+; file, with its SHA-256.
+(executable
+ (name framework_demo_program))
+
+(install
+ (package framework-kit)
+ (section libexec)
+ (files (framework_demo_program.exe as framework-demo-program)))

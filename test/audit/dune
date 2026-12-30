@@ -1,0 +1,62 @@
+(copy_files ../../database/migrations/m20261207010000_create_operator_audit.ml)
+(copy_files ../../database/migrations/m20261207111020_add_audit_key_pin.ml)
+(copy_files ../../database/migrations/m20261208120000_add_operator_grants.ml)
+(copy_files ../../database/migrations/m20261207020001_provision_operator_audit.ml)
+
+(executable
+ (name test_audit)
+ (modules test_audit)
+ (libraries framework-audit framework-core framework-crypto framework-crypto.bootstrap base64 digestif
+  eio eio_main))
+
+(rule
+ (alias audit)
+ (deps audit_v1_vector.txt audit_v2_vector.txt)
+ (action (run %{exe:test_audit.exe})))
+
+(executable
+ (name audit_fixture)
+ (modules audit_fixture m20261207010000_create_operator_audit m20261207010001_provision_fixture_audit
+  m20261207111020_add_audit_key_pin m20261208120000_add_operator_grants m20261207020001_provision_operator_audit)
+ (libraries framework-audit framework-audit.postgres framework-audit.grant framework-grant.issuer framework-core
+  framework-crypto framework-crypto.bootstrap framework-db framework-migrate framework-kit.demo_data caqti-eio
+  base64 digestif eio eio_main unix))
+
+(rule
+ (alias audit)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../signed_url_once/statements.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B
+  %{dep:test_store.py} %{exe:audit_fixture.exe} %{dep:../../config/postgresql/audit-grants.sql})))
+
+(rule
+ (alias audit)
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-audit:framework_audit.cmi}
+   %{lib:framework-audit.postgres:framework_audit_postgres.cmi}
+   %{lib:framework-audit.command:framework_audit_command.cmi}
+   %{cmi:../../examples/demo/cli_command}
+   %{cmi:../../examples/schedule_operator/cli_command}
+   %{lib:cmdliner:cmdliner.cmi})))
+
+(alias (name runtest) (deps (alias audit)))
+
+(executable
+ (name cli_fixture)
+ (modules cli_fixture)
+ (libraries demo_cli framework-audit.command framework-console-eio cmdliner eio eio_main))
+
+(rule
+ (alias audit_cli)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_cli.py}
+   %{exe:../../examples/demo/main.exe} %{exe:cli_fixture.exe}
+   %{dep:../../config/postgresql/audit-grants.sql} %{dep:../../docs/audit-output-v4.schema.json}
+   %{dep:../../docs/notes-output-v1.schema.json} %{dep:../../docs/notes-output-v2.schema.json}
+   %{dep:../../docs/notes-output-v3.schema.json} %{exe:../../bin/framework_grant.exe})))
+
+(alias (name runtest) (deps (alias audit_cli)))
+
+(test
+ (name test_record_outcome)
+ (modules test_record_outcome)
+ (libraries demo_cli framework-audit eio))

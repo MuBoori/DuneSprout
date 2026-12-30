@@ -1,0 +1,38 @@
+(rule
+ (target lang.ml)
+ (deps (:en ../resources/lang/en/messages.json)
+       (:ar ../resources/lang/ar-EG/messages.json))
+ (action
+  (with-stdout-to %{target}
+   (run framework-lang-compile en %{en} ar-EG %{ar}))))
+
+(library
+ (name app_routes)
+ (wrapped false)
+ (modules web_routes lang)
+ (libraries app_views framework-core framework-view framework-http))
+(rule
+ (target policy.checked)
+ (deps
+  app_routes.cma app_routes.cmxa app_routes.a
+  (glob_files *.ml) (glob_files *.mli)
+  (glob_files .app_routes.objs/byte/*.cmi)
+  (glob_files .app_routes.objs/byte/*.cmo)
+  (glob_files .app_routes.objs/byte/*.cmt)
+  (glob_files .app_routes.objs/byte/*.cmti)
+  (glob_files .app_routes.objs/native/*.cmx)
+  (glob_files .app_routes.objs/native/*.o)
+  (:inputs ../policy-inputs.b2) ../dune ../dune-project dune
+  (glob_files_rec ../dune) (glob_files_rec ../dune-file) (glob_files_rec ../dune-project)
+  (glob_files_rec ../tools/*)
+  (glob_files ../*.opam) (glob_files ../*.opam.locked)
+  (glob_files ../[Dd][Uu][Nn][Ee]-[Ww][Oo][Rr][Kk][Ss][Pp][Aa][Cc][Ee])
+  (env_var OCAMLPARAM) (env_var DUNE_WORKSPACE)
+  ../resources/views/policy.checked
+  (:view-cmis (glob_files ../resources/views/.app_views.objs/byte/*.cmi))
+  (:view-cmxs (glob_files ../resources/views/.app_views.objs/native/*.cmx)))
+ (action
+  (with-stdout-to %{target}
+   (run framework-policy --library app_routes --build-root .. --inputs %{inputs} --compiler %{ocamlc} %{lib:framework-core:framework_core.cmi} %{lib:framework-view:framework_view.cmi}
+     %{lib:framework-http:framework_http.cmi} %{view-cmis} %{view-cmxs}))))
+(alias (name runtest) (deps policy.checked))

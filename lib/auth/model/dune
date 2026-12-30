@@ -1,0 +1,6 @@
+(library
+ (name account_model)
+ (public_name framework-auth.model)
+ (wrapped true)
+ (modules account_model)
+ (libraries framework-db))

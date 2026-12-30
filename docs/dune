@@ -1,0 +1,9 @@
+(install
+ (section share)
+ (package framework-queue)
+ (files queue-uniqueness.md queue-chains.md queue-batches.md queue-lease-budgets.md queue-named-routing.md))
+
+(install
+ (section share)
+ (package framework-flags)
+ (files feature-flags.md inspect-output-v26.schema.json))

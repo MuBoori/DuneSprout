@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live PostgreSQL index presence v2",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "db:has-index"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "present"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "present": {
+          "type": "boolean"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": false,
+      "properties": {"code": {"type": "string"}, "message": {"type": "string"}},
+      "oneOf": [
+        {"properties": {"code": {"const": "database_conflict"}, "message": {"const": "Database constraint conflict"}}},
+        {"properties": {"code": {"const": "database_error"}, "message": {"const": "Database operation failed"}}},
+        {"properties": {"code": {"const": "database_timeout"}, "message": {"const": "Database operation timed out"}}},
+        {"properties": {"code": {"const": "invalid_configuration"}, "message": {"enum": ["Invalid runtime database configuration", "Invalid database configuration", "Invalid configuration setting FRAMEWORK_DATABASE_URL.", "Invalid configuration setting FRAMEWORK_OWNER_NOTES_DATABASE_URL."]}}},
+        {"properties": {"code": {"const": "invalid_database_value"}, "message": {"const": "Database value does not match its declared type or bound"}}},
+        {"properties": {"code": {"const": "invalid_environment"}, "message": {"enum": ["FRAMEWORK_ENV must be development, test, or production", "Invalid configuration setting FRAMEWORK_ENV."]}}},
+        {"properties": {"code": {"const": "invalid_index"}, "message": {"enum": ["Use a single lowercase index identifier", "Use a single lowercase index identifier."]}}},
+        {"properties": {"code": {"const": "invalid_table"}, "message": {"enum": ["Use a single lowercase table identifier", "Use a single lowercase table identifier."]}}},
+        {"properties": {"code": {"const": "missing_configuration"}, "message": {"enum": ["FRAMEWORK_DATABASE_URL is required", "Missing configuration setting FRAMEWORK_DATABASE_URL.", "Missing configuration setting FRAMEWORK_OWNER_NOTES_DATABASE_URL."]}}},
+        {"properties": {"code": {"const": "operation_failed"}, "message": {"enum": ["Operation failed; no confidential diagnostics are emitted", "Local operation failed."]}}},
+        {"properties": {"code": {"const": "unsafe_database_role"}, "message": {"const": "Database role has excessive privileges"}}},
+        {"properties": {"code": {"const": "unsupported_database_version"}, "message": {"const": "PostgreSQL version does not meet the framework security baseline"}}}
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    }
+  ]
+}

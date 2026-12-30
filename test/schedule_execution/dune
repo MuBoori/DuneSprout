@@ -1,0 +1,16 @@
+(copy_files ../../examples/queue/{demo_work_tables,work_item_repository}.ml)
+(copy_files ../../examples/queue_worker/demo_work_effect.ml)
+
+(executable
+ (name fixture)
+ (modules fixture demo_work_tables work_item_repository demo_work_effect)
+ (libraries framework-schedule framework-schedule.postgres framework-db framework-migrate
+  framework-queue.worker framework-queue.dispatch framework-queue.bootstrap framework-queue.declaration
+  framework-queue.producer framework-queue.storage framework-kit.demo_data caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree
+  python3 -B %{dep:test_mutex.py} %{exe:fixture.exe}
+  %{dep:../../config/postgresql/queue-grants.sql})))

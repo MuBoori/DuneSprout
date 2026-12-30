@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live PostgreSQL table inspection v4",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "catalog_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "db:table"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "object",
+      "required": [
+        "schema",
+        "table",
+        "columns"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "public"
+        },
+        "table": {
+          "type": "string",
+          "maxLength": 63,
+          "pattern": "^[a-z_][a-z0-9_]*(?![\\s\\S])"
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "type_schema",
+              "type",
+              "column_not_null"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/catalog_name"
+              },
+              "type_schema": {
+                "$ref": "#/$defs/catalog_name"
+              },
+              "type": {
+                "$ref": "#/$defs/catalog_name"
+              },
+              "column_not_null": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "code": {
+              "const": "audit_unavailable"
+            },
+            "message": {
+              "const": "Operator audit unavailable; the command was not run"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "database_conflict"
+            },
+            "message": {
+              "const": "Database constraint conflict"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "database_error"
+            },
+            "message": {
+              "const": "Database operation failed"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "database_timeout"
+            },
+            "message": {
+              "const": "Database operation timed out"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "grant_unavailable"
+            },
+            "message": {
+              "const": "Operator grants unavailable; the command was not run"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "invalid_configuration"
+            },
+            "message": {
+              "enum": [
+                "Invalid runtime database configuration",
+                "Invalid database configuration",
+                "Invalid configuration setting FRAMEWORK_DATABASE_URL.",
+                "Invalid configuration setting FRAMEWORK_OWNER_NOTES_DATABASE_URL."
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "invalid_database_value"
+            },
+            "message": {
+              "const": "Database value does not match its declared type or bound"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "invalid_environment"
+            },
+            "message": {
+              "enum": [
+                "FRAMEWORK_ENV must be development, test, or production",
+                "Invalid configuration setting FRAMEWORK_ENV.",
+                "Invalid framework environment"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "invalid_table"
+            },
+            "message": {
+              "enum": [
+                "Use a single lowercase table identifier",
+                "Use a single lowercase table identifier."
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "missing_configuration"
+            },
+            "message": {
+              "enum": [
+                "FRAMEWORK_DATABASE_URL is required",
+                "Missing configuration setting FRAMEWORK_DATABASE_URL.",
+                "Missing configuration setting FRAMEWORK_OWNER_NOTES_DATABASE_URL."
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "not_found"
+            },
+            "message": {
+              "const": "Database row not found"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "operation_failed"
+            },
+            "message": {
+              "enum": [
+                "Operation failed; no confidential diagnostics are emitted",
+                "Local operation failed."
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "unsafe_database_role"
+            },
+            "message": {
+              "const": "Database role has excessive privileges"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "unsupported_database_version"
+            },
+            "message": {
+              "const": "PostgreSQL version does not meet the framework security baseline"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "grant_required"
+            },
+            "message": {
+              "const": "This production command requires an operator grant"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "grant_invalid"
+            },
+            "message": {
+              "enum": [
+                "The grant is not a valid operator grant",
+                "Grants apply only in production"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "grant_mismatch"
+            },
+            "message": {
+              "const": "The grant does not match this invocation"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "grant_expired"
+            },
+            "message": {
+              "const": "The grant is outside its validity window"
+            }
+          }
+        },
+        {
+          "properties": {
+            "code": {
+              "const": "grant_exhausted"
+            },
+            "message": {
+              "const": "The grant has no remaining use"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    }
+  ]
+}

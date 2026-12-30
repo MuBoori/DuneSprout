@@ -1,0 +1,1 @@
+(library (name flag_bootstrap) (public_name framework-flags.bootstrap) (libraries framework-flags framework-flags.internal))

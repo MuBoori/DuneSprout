@@ -1,0 +1,14 @@
+(executable
+ (name api_checks)
+ (modules api_checks)
+ (libraries framework_migrate framework_db caqti-eio eio_main unix))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (setenv FRAMEWORK_FIXTURE_DATABASE_URL ambient-fixture-control
+   (setenv FRAMEWORK_FIXTURE_MIGRATION_DATABASE_URL ambient-migration-control
+    (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_fixture.py}
+          %{exe:../../examples/fixture_seeds/main.exe} %{dep:../../examples/fixture_seeds/grants.sql} %{exe:api_checks.exe}
+          %{exe:../../examples/demo/main.exe})))))

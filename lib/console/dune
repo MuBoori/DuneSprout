@@ -1,0 +1,4 @@
+(library
+ (name framework_console)
+ (public_name framework-console)
+ (libraries cmdliner yojson))

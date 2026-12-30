@@ -1,0 +1,16 @@
+(executable
+ (name batch_fixture)
+ (modules batch_fixture)
+ (libraries demo_work_submission framework-queue.bootstrap framework-queue.declaration
+            framework-queue.producer framework-queue.worker framework-queue.maintenance
+            framework-db eio eio_main caqti-eio))
+
+(rule
+ (alias queue_batch)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_batch.py}
+   %{exe:../../examples/demo/main.exe} %{exe:batch_fixture.exe}
+   %{dep:../../config/postgresql/queue-grants.sql})))
+
+(alias (name runtest) (deps (alias queue_batch)))

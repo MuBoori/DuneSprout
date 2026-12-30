@@ -1,0 +1,5 @@
+(library
+ (name account_recovery)
+ (public_name framework-auth.recovery)
+ (modules account_recovery)
+ (libraries framework-auth.model framework-db framework-crypto framework-crypto.persistence framework-crypto.bootstrap base64))

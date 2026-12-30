@@ -1,0 +1,197 @@
+module H = Framework_http.Http
+module Pq = Framework_http_pq_bootstrap
+module O = Pq.Operator
+
+let required = function Ok value -> value | Error _ -> failwith "invalid operator fixture"
+
+let label = function
+  | Ok () -> "OK"
+  | Error O.Invalid_generation -> "INVALID_GENERATION"
+  | Error O.Invalid_roster -> "INVALID_ROSTER"
+  | Error O.Missing_floor -> "MISSING_FLOOR"
+  | Error O.Superseded -> "SUPERSEDED"
+  | Error O.Unknown_generation -> "UNKNOWN_GENERATION"
+  | Error O.No_active_generation -> "NO_ACTIVE_GENERATION"
+  | Error O.Busy -> "BUSY"
+  | Error O.Closed -> "CLOSED"
+  | Error O.Enrollment_mismatch -> "ENROLLMENT_MISMATCH"
+  | Error (O.Transport Pq.Cleanup_failed) -> "CLEANUP_FAILED"
+  | Error (O.Transport Pq.Credentials_refused) -> "CREDENTIALS_REFUSED"
+  | Error (O.Transport Pq.Production_disabled) -> "PRODUCTION_REFUSED"
+  | Error (O.Transport _) -> "TRANSPORT_REFUSED"
+
+let routes operator =
+  let endpoint name = required (H.public_get ~name:("operator." ^ name)
+      ~path:(required (Framework_core.Safe_url.of_string ("/" ^ name))) ~reason:"owned PQ fixture") in
+  let health = H.route (endpoint "health") (fun () () -> H.text "enrolled") in
+  let hold = H.route (endpoint "hold") (fun () () ->
+    Printf.printf "ENTER\n%!";
+    Fun.protect Eio.Fiber.await_cancel ~finally:(fun () -> Printf.printf "LEFT\n%!")) in
+  let self_revoke = H.route (endpoint "self-revoke") (fun () () ->
+    H.text (label (O.revoke operator ~through:1L))) in
+  required (Pq.public_routes (required (H.create [health; hold; self_revoke])))
+
+(* One-shot barriers exist only in the probe. The delegated process manager
+   still starts the installed executable with its original environment/fds. *)
+type barrier = {
+  entered : unit Eio.Promise.t;
+  passed : unit Eio.Promise.t;
+  wait : unit -> unit;
+  release : unit -> unit;
+}
+
+let barrier () =
+  let entered, enter = Eio.Promise.create () and released, release = Eio.Promise.create () in
+  let passed, pass = Eio.Promise.create () in
+  let wait () =
+    Eio.Promise.resolve enter ();
+    Eio.Promise.await released;
+    Eio.Promise.resolve pass () in
+  {entered; passed; wait;
+   release = (fun () -> ignore (Eio.Promise.try_resolve release ()))}
+
+type barriers = {mutable warmup : barrier option; mutable peer_release : barrier option}
+
+exception Cancel_operation
+
+let cancellable ~sw f =
+  let context, started = Eio.Promise.create () in
+  let result = Eio.Fiber.fork_promise ~sw (fun () ->
+    Eio.Cancel.sub (fun ctx -> Eio.Promise.resolve started ctx; f ctx)) in
+  let cancel () = Eio.Cancel.cancel (Eio.Promise.await context) Cancel_operation in
+  result, cancel
+
+let expect_cancelled result =
+  match Eio.Promise.await result with
+  | Error (Eio.Cancel.Cancelled Cancel_operation) -> ()
+  | Error exn -> raise exn
+  | Ok _ -> failwith "expected caller cancellation"
+
+let warmup_race operator barriers ~cancel_candidate =
+  Eio.Switch.run @@ fun sw ->
+  let gate = barrier () in
+  barriers.warmup <- Some gate;
+  let result, cancel = cancellable ~sw (fun _ -> O.activate operator ~sequence:2L) in
+  Fun.protect ~finally:gate.release (fun () ->
+    Eio.Promise.await gate.entered;
+    assert (O.activate operator ~sequence:3L = Error O.Busy);
+    if cancel_candidate then (
+      cancel ();
+      expect_cancelled result)
+    else (
+      required (O.revoke operator ~through:2L);
+      gate.release ();
+      assert (Eio.Promise.await_exn result = Error O.Superseded)))
+
+let cancel_during_drain operator gate =
+  Eio.Switch.run @@ fun sw ->
+  let result, cancel = cancellable ~sw (fun ctx ->
+    Fun.protect ~finally:(fun () -> assert (Eio.Promise.is_resolved gate.passed)) (fun () ->
+      required (O.activate operator ~sequence:2L);
+      (* The caller may observe cancellation at its next check after the
+         published activation finishes its protected drain. *)
+      Eio.Cancel.check ctx)) in
+  Fun.protect ~finally:gate.release (fun () ->
+    Eio.Promise.await gate.entered;
+    cancel ();
+    Eio.Fiber.yield ();
+    assert (not (Eio.Promise.is_resolved result));
+    assert (O.activate operator ~sequence:3L = Error O.Busy);
+    gate.release ();
+    expect_cancelled result)
+
+let commands env operator request_stop barriers =
+  let drain_gate = ref None in
+  let input = Eio.Buf_read.of_flow ~max_size:64 (Eio.Stdenv.stdin env) in
+  let report operation outcome = Printf.printf "%s %s\n%!" operation (label outcome) in
+  let rec read () =
+    match Eio.Buf_read.line input with
+    | "STOP" | exception End_of_file -> Eio.Promise.resolve request_stop (); `Stop_daemon
+    | command ->
+        (match String.split_on_char ' ' command with
+         | ["ACTIVATE"; value] -> report "ACTIVATE" (O.activate operator ~sequence:(Int64.of_string value))
+         | ["REVOKE"; value] -> report "REVOKE" (O.revoke operator ~through:(Int64.of_string value))
+         | ["RACE_FLOOR"] | ["CANCEL_WARMUP"] ->
+             warmup_race operator barriers ~cancel_candidate:(command = "CANCEL_WARMUP");
+             report command (Ok ())
+         | ["ARM_DRAIN"] ->
+             let gate = barrier () in
+             barriers.peer_release <- Some gate;
+             drain_gate := Some gate;
+             report command (Ok ())
+         | ["CANCEL_DRAIN"] ->
+             cancel_during_drain operator (Option.get !drain_gate);
+             drain_gate := None;
+             report command (Ok ())
+         | _ -> failwith "invalid operator command");
+        read () in
+  read ()
+
+let rec approvals = function
+  | [] -> []
+  | sequence :: credential_directory :: certificate_sha256 :: client_key_sha256 :: tail ->
+      required (O.generation ~sequence:(Int64.of_string sequence) ~credential_directory
+        ~certificate_sha256 ~client_key_sha256) :: approvals tail
+  | _ -> invalid_arg "incomplete fixture roster"
+
+let with_fixture_process_manager env barriers ~release_fault =
+  let injected = ref false in
+  let module Manager = Eio_unix.Process.Make_mgr (struct
+    type t = Eio_unix.Process.mgr_ty Eio.Resource.t
+    let spawn_unix mgr ~sw ?cwd ?pgid ?uid ?gid ?login_tty ~env ~fds ~executable args =
+      let child = Eio_unix.Process.spawn_unix ~sw mgr ?cwd ?pgid ?uid ?gid ?login_tty
+          ~env ~fds ~executable args in
+      if List.mem "--check-enrollment" args then
+        Option.iter (fun gate ->
+          barriers.warmup <- None;
+          Eio.Process.await_exn child;
+          gate.wait ()) barriers.warmup;
+      let peer = List.exists (fun (index, _, _) -> index = 3) fds in
+      if peer then
+        Option.iter (fun gate ->
+          barriers.peer_release <- None;
+          Eio.Switch.on_release sw gate.wait) barriers.peer_release;
+      if release_fault && not !injected && peer then (
+        injected := true;
+        Eio.Switch.on_release sw (fun () -> failwith "owned peer release fault"));
+      child
+  end) in
+  let process_mgr = Eio.Resource.T (Eio.Stdenv.process_mgr env,
+      Eio_unix.Process.Pi.mgr_unix (module Manager)) in
+  Eio_unix.Stdenv.override env ~process_mgr
+
+let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial generations =
+  let barriers = {warmup=None; peer_release=None} in
+  let release_fault = Sys.getenv_opt "FRAMEWORK_TEST_PQ_RELEASE_FAULT" = Some "1" in
+  let env = with_fixture_process_manager env barriers ~release_fault in
+  let revoked_through = if floor = "missing" then None else Some (Int64.of_string floor) in
+  let approved = approvals generations in
+  let escaped = ref None in
+  let result = O.with_operator env ~helper ~work_directory ~dns_name:"http.fixture.test" ~port:0
+      ~revoked_through ~approved (fun operator ->
+        escaped := Some operator;
+        let foreign = Domain.spawn (fun () -> O.revoke operator ~through:100L) in
+        assert (Domain.join foreign = Error O.Closed);
+        let offload = Eio_unix.run_in_systhread (fun () -> O.revoke operator ~through:100L) in
+        assert (offload = Error O.Closed);
+        match O.activate operator ~sequence:(Int64.of_string initial) with
+        | Error _ as refused -> refused
+        | Ok () ->
+            Eio.Switch.run @@ fun sw ->
+            let stop, request_stop = Eio.Promise.create () in
+            let ready port =
+              Printf.printf "READY %d\n%!" port;
+              Eio.Fiber.fork_daemon ~sw (fun () -> commands env operator request_stop barriers) in
+            O.serve operator (routes operator) ~max_connections:2 ~stop ~on_listening:ready) in
+  let outcome = match result with Ok result -> result | Error _ as error -> error in
+  (match !escaped with
+   | None -> ()
+   | Some operator -> assert (O.revoke operator ~through:100L = Error O.Closed));
+  Printf.printf "RESULT %s\n%!" (label outcome);
+  if outcome = Ok () then 0 else 1
+
+let () =
+  match Array.to_list Sys.argv with
+  | _ :: helper :: work_directory :: floor :: initial :: generations ->
+      exit (Eio_main.run (fun env -> main env helper work_directory floor initial generations))
+  | _ -> invalid_arg "fixture arguments"

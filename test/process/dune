@@ -1,0 +1,180 @@
+; outbound-02 Task 2: declarations, typed arguments, registry and errors.
+(tests
+ (names test_args test_program)
+ (modules test_args test_program)
+ (libraries framework-process.internal alcotest))
+
+; outbound-02 Task 7: when a listing of the working directory counts as empty.
+(test
+ (name test_installation)
+ (modules test_installation)
+ (libraries framework-process.internal alcotest unix))
+
+; outbound-02 Task 6: what discovery prints of a program.
+(test
+ (name test_manifest)
+ (modules test_manifest)
+ (libraries framework-process yojson alcotest))
+
+; outbound-02 Task 6: the restricted scope constructors.
+(test
+ (name test_grant_scope)
+ (modules test_grant_scope)
+ (libraries framework-audit framework-audit.grant framework-core framework-crypto framework-process
+  framework-process.internal framework-process.grant alcotest))
+
+(rule
+ (alias authority)
+ (deps (glob_files ../../lib/process/.framework_process.objs/byte/*.cmi)
+       (glob_files ../../lib/process/internal/.framework_process_internal.objs/byte/*.cmi)
+       (glob_files ../../lib/process/testing/.framework_process_testing.objs/byte/*.cmi)
+       (glob_files ../../lib/process/fake/.framework_process_fake.objs/byte/*.cmi)
+       (glob_files ../../lib/process/grant/.framework_process_grant.objs/byte/*.cmi)
+       (glob_files ../../lib/process_guard/.framework_process_startup.objs/byte/*.cmi)
+       (glob_files ../../lib/process_guard/.framework_process_bootstrap.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-process:framework_process.cmi}
+   %{lib:framework-process.internal:framework_process_internal.cmi}
+   %{lib:framework-process.startup:framework_process_startup.cmi}
+   %{lib:framework-process.bootstrap:framework_process_bootstrap.cmi}
+   %{lib:framework-process.testing:framework_process_testing.cmi}
+   %{lib:framework-process.fake:framework_process_fake.cmi}
+   %{lib:framework-process.grant:framework_process_grant.cmi}
+   %{lib:eio:eio.cmi} %{lib:eio.unix:eio_unix.cmi}
+   %{lib:eio_posix:eio_posix.cmi} %{lib:eio_main:eio_main.cmi} %{lib:unix:unix.cmi})))
+(alias (name runtest) (deps (alias authority)))
+
+; outbound-02 Task 4: startup. test_startup.py starts startup_probe.exe with the
+; built guard and with stand-ins that give a chosen answer to --probe.
+(test
+ (name test_startup_settings)
+ (modules test_startup_settings)
+ (action (run %{exe:test_startup_settings.exe} --system %{system}))
+ (libraries framework-core framework-process.internal framework-process.startup yojson alcotest unix))
+
+(executable
+ (name bootstrap_probe)
+ (modules bootstrap_probe)
+ (libraries framework-process.internal framework-process.startup framework-process.bootstrap yojson eio_main))
+
+(executable
+ (name startup_probe)
+ (modules startup_probe)
+ (libraries framework-core framework-core.custody framework-process.internal framework-process.startup
+  framework-process.testing yojson eio eio.unix eio_main unix))
+
+; outbound-02 Task 5: the run engine. test_run.py drives run_probe.exe with the
+; built guard, a slow variant of it and stand-ins that break its protocol.
+(executable
+ (name run_probe)
+ (modules run_probe)
+ (libraries framework-core framework-core.custody framework-process.internal framework-process.startup
+  framework-process.testing yojson eio eio.unix eio_main mtime unix))
+
+; The same with a copy of the engine whose cancelled waits end late.
+(rule
+ (with-stdout-to lazy_probe.ml
+  (progn
+   (cat lazy_waits.ml)
+   (echo "module Lazy_runner = struct open Framework_process_internal\n")
+   (cat ../../lib/process/internal/runner.ml)
+   (echo "end\nmodule Framework_process_internal = struct\n")
+   (echo "include Framework_process_internal module Runner = Lazy_runner end\n")
+   (echo "module Framework_process_testing = struct\n")
+   (cat ../../lib/process/testing/framework_process_testing.ml)
+   (echo "end\n")
+   (cat run_probe.ml))))
+
+(executable
+ (name lazy_probe)
+ (modules lazy_probe)
+ (flags (:standard -w -32)) ; what the interfaces export and the probe does not use
+ (libraries framework-core framework-core.custody framework-process.internal framework-process.startup
+  yojson cstruct eio eio.unix eio_main mtime unix))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -B %{dep:test_run.py} %{exe:run_probe.exe} %{exe:lazy_probe.exe} %{dep:../../lib/process_guard/framework-process-guard}
+   %{dep:guard_fixture.exe} %{dep:guard_resting.exe})))
+
+(rule
+ (alias runtest)
+ (deps ../child_output.py)
+ (action
+  (run python3 -B %{dep:test_startup.py} %{exe:startup_probe.exe} %{exe:bootstrap_probe.exe}
+   %{dep:../../lib/process_guard/framework-process-guard} %{dep:guard_fixture.exe})))
+
+; outbound-03 Task 1: what a run uses from outside the engine, with a stand-in guard.
+(test
+ (name test_world)
+ (modules test_world)
+ (deps ../../lib/process/internal/runner.mli ../../lib/process/framework_process.ml ../../lib/process/framework_process.mli
+       ../../lib/process_guard/framework_process_bootstrap.ml ../../lib/process_guard/framework_process_bootstrap.mli)
+ (libraries framework-core framework-process.internal eio eio.unix eio_main mtime unix alcotest))
+
+; outbound-02 Task 3: the native guard. test_guard.py speaks its protocol
+; directly; the fixture and the variants are test-only and never installed.
+(rule
+ (targets guard_fixture.exe guard_unkillable.exe guard_late.exe guard_unwatched.exe guard_drowsy.exe guard_sleepy.exe guard_halting.exe guard_resting.exe
+  guard_unadopted.exe guard_unlisted.exe guard_few.exe)
+ (deps (universe) guard_variants.h)
+ (action
+  (progn
+   (run python3 -B %{dep:guard_build.py} fixture %{dep:guard_fixture.c} guard_fixture.exe -- %{cc})
+   (run python3 -B guard_build.py unkillable %{dep:../../lib/process_guard/native/guard.c} guard_unkillable.exe -- %{cc})
+   (run python3 -B guard_build.py late ../../lib/process_guard/native/guard.c guard_late.exe -- %{cc})
+   (run python3 -B guard_build.py unwatched ../../lib/process_guard/native/guard.c guard_unwatched.exe -- %{cc})
+   (run python3 -B guard_build.py drowsy ../../lib/process_guard/native/guard.c guard_drowsy.exe -- %{cc})
+   (run python3 -B guard_build.py sleepy ../../lib/process_guard/native/guard.c guard_sleepy.exe -- %{cc})
+   (run python3 -B guard_build.py halting ../../lib/process_guard/native/guard.c guard_halting.exe -- %{cc})
+   (run python3 -B guard_build.py resting ../../lib/process_guard/native/guard.c guard_resting.exe -- %{cc})
+   (run python3 -B guard_build.py unadopted ../../lib/process_guard/native/guard.c guard_unadopted.exe -- %{cc})
+   (run python3 -B guard_build.py unlisted ../../lib/process_guard/native/guard.c guard_unlisted.exe -- %{cc})
+   (run python3 -B guard_build.py few ../../lib/process_guard/native/guard.c guard_few.exe -- %{cc}))))
+
+(rule
+ (alias runtest)
+ (deps ../../lib/process_guard/native/guard.c)
+ (action
+  (run python3 -B %{dep:test_guard.py} %{dep:../../lib/process_guard/framework-process-guard}
+   %{dep:guard_fixture.exe} %{dep:guard_unkillable.exe} %{dep:guard_late.exe}
+   %{dep:guard_unwatched.exe} %{dep:guard_drowsy.exe} %{dep:guard_sleepy.exe}
+   %{dep:guard_halting.exe} %{dep:guard_unadopted.exe} %{dep:guard_unlisted.exe} %{dep:guard_few.exe})))
+
+(rule
+ (alias runtest)
+ (deps (universe))
+ (action
+  (run python3 -B %{dep:test_guard_symbols.py} %{dep:../../lib/process_guard/framework-process-guard}
+   %{dep:../../lib/process_guard/native/guard.c} -- %{cc})))
+
+; The mutants are run by hand, and on Linux by linux_guard_cases.sh. Here only
+; that each still applies to the source.
+(rule
+ (alias runtest)
+ (deps guard_build.py linux_guard_cases.sh)
+ (action
+  (run python3 -B %{dep:guard_mutants.py} %{dep:../../lib/process_guard/native/guard.c} --check)))
+
+; outbound-02 Task 8: measurements, run only by hand through the measure alias
+; (the command is in measure.py) and never in runtest. (universe) keeps an
+; earlier result from being replayed. The profile reaches measure.py as
+; FW_PROCESS_PROFILE, because the stage binder (test/pq_containers/stage_manifest.py)
+; refuses a profile variable in a rule.
+(env
+ (dev (env-vars (FW_PROCESS_PROFILE dev)))
+ (release (env-vars (FW_PROCESS_PROFILE release)))
+ (_ (env-vars (FW_PROCESS_PROFILE other))))
+
+(executable
+ (name measure_probe)
+ (modules measure_probe)
+ (libraries framework-process framework-process.startup framework-process.bootstrap yojson eio eio.unix eio_main mtime unix))
+
+(rule
+ (alias measure)
+ (deps (universe))
+ (action
+  (run python3 -B %{dep:measure.py} %{exe:measure_probe.exe} %{dep:../../lib/process_guard/framework-process-guard}
+   %{dep:guard_fixture.exe})))

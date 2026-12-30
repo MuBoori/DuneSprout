@@ -1,0 +1,4 @@
+(library
+ (name framework_cache_scoped)
+ (public_name framework-cache.scoped)
+ (libraries framework-cache))

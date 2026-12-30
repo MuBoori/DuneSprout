@@ -1,0 +1,53 @@
+(executable
+ (name benchmark_collection)
+ (modules benchmark_collection)
+ (libraries framework-core mtime.clock.os))
+
+(test
+ (name test_render)
+ (modules test_render)
+ (libraries framework-core))
+
+(test
+ (name test_codec)
+ (modules test_codec)
+ (libraries framework-core))
+
+(executable
+ (name benchmark_matrix)
+ (modules benchmark_matrix)
+ (libraries framework-core mtime.clock.os))
+
+(executable
+ (name test_size_hint)
+ (modules test_size_hint)
+ (modes byte exe)
+ (libraries framework-core))
+
+(rule
+ (alias size_hint_corpus)
+ (deps check_size_hint.py)
+ (action (run python3 -B %{dep:check_size_hint.py} %{exe:test_codec.exe})))
+
+(rule
+ (alias runtest)
+ (deps ../../lib/core/dllframework_core_stubs.so)
+ (action (progn
+  (run %{exe:test_size_hint.exe})
+  (setenv CAML_LD_LIBRARY_PATH ../../lib/core (run %{exe:test_size_hint.bc})))))
+
+(alias
+ (name runtest)
+ (deps (alias size_hint_corpus)))
+
+(executable
+ (name test_allocation)
+ (modules test_allocation)
+ (modes byte exe)
+ (libraries framework-core))
+(rule
+ (alias runtest)
+ (deps ../../lib/core/dllframework_core_stubs.so)
+ (action (progn
+  (run %{exe:test_allocation.exe})
+  (setenv CAML_LD_LIBRARY_PATH ../../lib/core (run %{exe:test_allocation.bc})))))

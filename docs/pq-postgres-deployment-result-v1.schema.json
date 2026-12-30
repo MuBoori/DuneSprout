@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PostgreSQL read-only deployment probe result v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": [
+        "ok",
+        "phase"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "phase": {
+          "enum": [
+            "paused",
+            "caught_up"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": [
+        "ok",
+        "stage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "stage": {
+          "enum": [
+            "authorization",
+            "configuration",
+            "primary_operator",
+            "standby_operator",
+            "router",
+            "primary_activation",
+            "standby_activation",
+            "primary_observation",
+            "standby_observation",
+            "cleanup",
+            "unavailable"
+          ]
+        }
+      }
+    }
+  ]
+}

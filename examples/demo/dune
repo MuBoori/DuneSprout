@@ -1,0 +1,40 @@
+(executable
+ (name main)
+ (modules main)
+ (link_deps ../../config/http-boundary/demo-boundary.checked)
+ (public_name framework-demo)
+ (package framework-kit)
+ (libraries demo_cli demo_data notice_browser demo_application_jobs demo_report_plan notice_plan framework-events.plan framework-events.bootstrap framework_http_bootstrap account_bootstrap framework_db caqti-eio cmdliner eio eio_main unix))
+
+(library
+ (name demo_cli)
+ (modules migration_status snapshot_report catalog_report online_index_commands migration_cli queue_cli event_cli cli_command route_report schema_selection cli_output demo_routes discovery
+          developer_cli audit_runtime audit_cli ops_cli outbound_cli process_cli)
+ (libraries developer_examples notice_browser framework-events.discovery framework-events.plan demo_application_jobs demo_report_plan demo_report_service framework-queue.dispatch demo_work_submission demo_work_retry framework-queue.maintenance framework-queue.scaffold framework-queue.discovery framework-queue.declaration framework-queue.lifecycle framework-queue.bootstrap framework_http framework_http_internal framework_core account_browser demo_controllers framework_db framework-db.scaffold framework-policy.scaffold framework-policy.package-scaffold framework-http.scaffold framework_migrate demo_data framework-audit framework-audit.postgres framework-audit.command framework-audit.grant framework-outbound framework-outbound.startup framework-outbound.bootstrap framework-outbound.grant framework-process framework-process.startup framework-process.bootstrap framework-process.grant framework-crypto framework-crypto.bootstrap framework-console-eio base64 cstruct cmdliner yojson eio eio_main caqti-eio unix))
+
+(library
+ (name demo_data)
+ (public_name framework-kit.demo_data)
+ (modules notes_repository app_migrations m20261203000001_create_notes m20261204020000_create_queue_storage m20261204020001_create_work_items m20261204010000_create_account_login m20261204030000_create_event_delivery m20261204035959_add_recipient_session_lock m20261204040000_create_notification_inbox m20261204050000_create_tenant_storage m20261204060000_create_work_retries
+          m20261207010000_create_operator_audit m20261207020000_provision_demo_audit
+          m20261207111020_add_audit_key_pin m20261208120000_add_operator_grants)
+ (libraries framework_core framework_db framework_migrate framework-audit.postgres))
+
+(copy_files ../../database/migrations/m20261204010000_create_account_login.ml)
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+
+(copy_files ../../database/migrations/m20261204030000_create_event_delivery.ml)
+
+(copy_files ../../database/migrations/m20261204035959_add_recipient_session_lock.ml)
+
+(copy_files ../../database/migrations/m20261204040000_create_notification_inbox.ml)
+
+(copy_files ../../database/migrations/m20261204050000_create_tenant_storage.ml)
+
+(copy_files ../../database/migrations/m20261204060000_create_work_retries.ml)
+
+(copy_files ../../database/migrations/m20261207010000_create_operator_audit.ml)
+
+(copy_files ../../database/migrations/m20261207111020_add_audit_key_pin.ml)
+(copy_files ../../database/migrations/m20261208120000_add_operator_grants.ml)

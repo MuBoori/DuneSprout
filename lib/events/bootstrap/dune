@@ -1,0 +1,4 @@
+(library
+ (name event_bootstrap)
+ (public_name framework-events.bootstrap)
+ (libraries framework-core.request-context framework-events framework-events.internal framework-queue.declaration eio))

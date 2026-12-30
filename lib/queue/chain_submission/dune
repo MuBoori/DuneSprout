@@ -1,0 +1,4 @@
+(library
+ (name queue_chain_submission)
+ (public_name framework-queue.chain_submission)
+ (libraries framework-core framework-queue.declaration framework-queue.submission_internal))

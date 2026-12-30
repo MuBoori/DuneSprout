@@ -1,0 +1,7 @@
+; Restricted, test-only seam for outbound-01 (policy root
+; Framework_outbound_testing): an explicit helper digest and a static
+; resolver. Never used by the production bootstrap.
+(library
+ (name framework_outbound_testing)
+ (public_name framework-outbound.testing)
+ (libraries framework-core framework-outbound.internal framework-outbound.startup eio eio.unix))

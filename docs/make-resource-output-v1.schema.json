@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typed JSON:API resource source preview and creation v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["make:resource", "make:resource:preview"]},
+    "ok": {"type": "boolean"},
+    "data": {
+      "type": "object", "required": ["name", "type", "path", "fields", "next_actions"], "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}(?![\\s\\S])"},
+        "type": {"type": "string", "pattern": "^[a-z](?:[a-z0-9_-]{0,62}[a-z0-9])?(?![\\s\\S])"},
+        "fields": {"type": "array", "maxItems": 32, "uniqueItems": true,
+                   "items": {"type": "string", "pattern": "^(?!(?:id|type)(?![\\s\\S]))[a-z](?:[a-z0-9_]{0,62}[a-z0-9])?(?![\\s\\S])"}},
+        "path": {"type": "string", "pattern": "^app/resources/[a-z][a-z0-9_]{0,47}_resource\\.ml(?![\\s\\S])"},
+        "next_actions": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string", "minLength": 1}},
+        "source": {"type": "string", "minLength": 1}
+      }
+    },
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": ["invalid_resource_declaration", "operation_failed"]},
+        "message": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "oneOf": [
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:resource:preview"}, "ok": {"const": true},
+                    "data": {"required": ["source"]}}},
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:resource"}, "ok": {"const": true},
+                    "data": {"not": {"required": ["source"]}}}},
+    {"required": ["error"], "not": {"required": ["data"]},
+     "properties": {"ok": {"const": false}}}
+  ]
+}

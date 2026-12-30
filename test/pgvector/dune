@@ -1,0 +1,22 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-db framework-db-vector caqti caqti-eio eio_main))
+
+(rule
+ (alias qualify)
+ (deps ../test_account_catalog.py)
+ (action (setenv PG_BINDIR %{env:PG_BINDIR=}
+   (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_vector.py} %{exe:fixture.exe}))))
+
+(executable
+ (name rollback_fixture)
+ (modules rollback_fixture)
+ (libraries framework-db framework-db-vector framework-migrate caqti-eio eio_main))
+
+(rule
+ (alias qualify)
+ (deps ../test_account_catalog.py)
+ (action (setenv PG_BINDIR %{env:PG_BINDIR=}
+   (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_rollback.py}
+    %{exe:fixture.exe} %{exe:rollback_fixture.exe}))))

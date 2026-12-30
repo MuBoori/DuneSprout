@@ -1,0 +1,8 @@
+(executable
+ (name crypto_example)
+ (modules crypto_example)
+ (libraries framework_crypto framework_crypto_bootstrap eio eio_main))
+
+(rule
+ (alias runtest)
+ (action (run %{exe:crypto_example.exe})))

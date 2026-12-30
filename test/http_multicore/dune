@@ -1,0 +1,49 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-http framework-http.bootstrap framework-core eio eio.unix eio_main unix))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:check.py} %{exe:fixture.exe})))
+(rule (target observed_transport.ml)
+ (action (with-stdout-to %{target}
+  (cat %{dep:prefix.inc} %{dep:../../lib/http/framework_http_bootstrap.ml}))))
+
+(executable
+ (name workers)
+ (modules workers observed_transport probe)
+ (libraries http_worker_turns framework-http.bootstrap framework_http_internal framework_core framework_view framework_http
+  eio eio_main mtime cstruct digestif unix))
+
+(rule (alias factories) (deps static/probe.css) (action (run %{exe:workers.exe})))
+(alias (name runtest) (deps (alias factories)))
+
+(library
+ (name http_worker_turns)
+ (modules http_worker_turns)
+ (libraries eio))
+
+(rule
+ (alias runtest)
+ (action
+  (progn
+   (setenv FRAMEWORK_TEST_HTTP_DOMAINS 1
+    (run python3 -B %{dep:../http_keep_alive/test_wire.py} %{exe:../http_keep_alive/consumer.exe} %{exe:../../examples/demo/main.exe}))
+   (setenv FRAMEWORK_TEST_HTTP_DOMAINS 2
+    (run python3 -B %{dep:../http_keep_alive/test_wire.py} %{exe:../http_keep_alive/consumer.exe} %{exe:../../examples/demo/main.exe}))
+   (setenv FRAMEWORK_TEST_HTTP_DOMAINS 3
+    (run python3 -B %{dep:../http_keep_alive/test_wire.py} %{exe:../http_keep_alive/consumer.exe} %{exe:../../examples/demo/main.exe}))
+   (setenv FRAMEWORK_TEST_HTTP_DOMAINS 4
+    (run python3 -B %{dep:../http_keep_alive/test_wire.py} %{exe:../http_keep_alive/consumer.exe} %{exe:../../examples/demo/main.exe})))))
+
+(executable
+ (name callbacks)
+ (modules callbacks)
+ (libraries framework-http.bootstrap framework-http framework-core eio eio_main unix))
+
+(rule (alias factories) (action (run %{exe:callbacks.exe} core)))
+(rule (alias factories) (action (run %{exe:callbacks.exe} release)))
+(rule (alias factories) (action (run %{exe:callbacks.exe} sink)))
+(rule (alias factories) (action (run %{exe:callbacks.exe} lifecycle)))
+(rule (alias factories) (action (run %{exe:callbacks.exe} provider)))

@@ -1,0 +1,58 @@
+(executable
+ (name service_fixture)
+ (modules service_fixture alternate_service report_repository)
+ (libraries demo_report_service demo_report_plan demo_event_store demo_event_tables demo_event_evidence framework-db
+  framework-queue.storage framework-queue.declaration framework-queue.lifecycle framework-queue.producer
+  framework-events.bootstrap framework-events.plan framework-queue.bootstrap framework-core cstruct caqti-eio eio eio_main))
+
+(rule
+ (alias service_pg)
+ (deps ../account_commit_gate.py ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_service.py}
+  %{exe:../../examples/demo/main.exe} %{exe:service_fixture.exe}
+  %{dep:../../config/postgresql/queue-grants.sql} %{dep:../../config/postgresql/event-grants.sql})))
+(alias (name runtest) (deps (alias service_pg)))
+
+(rule
+ (alias publication_policy)
+ (deps (glob_files ../../examples/events_service/.demo_report_service.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+  %{dep:../../examples/events_service/.demo_report_service.objs/byte/demo_report_service.cmi}
+  %{dep:../../examples/events_bootstrap/.demo_application_jobs.objs/byte/demo_application_jobs.cmi})))
+(alias (name runtest) (deps (alias publication_policy)))
+
+(rule
+ (alias event_workflow)
+ (deps ../discovery_schema.py ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_publication.py}
+  %{exe:../../examples/demo/main.exe} %{exe:../event_listeners/listener_fixture.exe} %{dep:../../config/postgresql/queue-grants.sql}
+  %{dep:../../config/postgresql/event-grants.sql})))
+(alias (name runtest) (deps (alias event_workflow)))
+
+(copy_files ../../examples/events_service/report_repository.ml)
+(rule
+ (target alternate_service.ml)
+ (action (with-stdout-to %{target}
+  (progn (cat %{dep:alternate_plan.inc}) (cat %{dep:../../examples/events_service/demo_report_service.ml})))))
+
+(executable
+ (name benchmark_status)
+ (modules benchmark_status)
+ (libraries demo_report_service demo_report_plan demo_application_jobs framework-db framework-queue.lifecycle
+  eio eio_main caqti-eio mtime))
+(rule
+ (alias benchmark_status)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B %{dep:benchmark_status.py}
+  %{exe:../../examples/demo/main.exe} %{exe:benchmark_status.exe}
+  %{dep:../../config/postgresql/queue-grants.sql} %{dep:../../config/postgresql/event-grants.sql})))
+
+(rule
+ (alias trace_pg)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_event_trace.py}
+   %{exe:../../examples/demo/main.exe} %{exe:service_fixture.exe}
+   %{exe:../event_listeners/listener_fixture.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} %{dep:../../config/postgresql/event-grants.sql}
+   %{dep:../../config/postgresql/queue-trace-grants.sql})))
+(alias (name runtest) (deps (alias trace_pg)))

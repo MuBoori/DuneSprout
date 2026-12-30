@@ -1,0 +1,11 @@
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py ../discovery_schema.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:check.py}
+   %{exe:../../examples/public_rate_limit/main.exe} %{dep:../../config/postgresql/public-rate-limit-grants.sql}
+   %{dep:../../docs/routes-output-v13.schema.json} %{dep:../../docs/inspect-output-v22.schema.json})))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:check_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-rate-limit:framework_rate_limit.cmi})))

@@ -1,0 +1,16 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Bounded crypto runtime with ML-KEM-768, ML-DSA-65, envelopes, passwords and tokens"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.23.1"}
+  "dune-configurator" "digestif" {= "1.4.2"}
+  "eio" {= "1.6"} "base64" {= "3.5.2"}
+  "eio_main" {with-test & = "1.6"} "alcotest" {with-test} "yojson" {with-test} "hex" {with-test}
+  "cstruct" {with-test & = "6.3.0"} "mtime" {with-test & = "2.2.0"}
+]

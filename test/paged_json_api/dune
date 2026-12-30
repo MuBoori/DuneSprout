@@ -1,0 +1,3 @@
+(test
+ (name parser)
+ (libraries framework-core))

@@ -1,0 +1,7 @@
+(library
+ (name demo_report_service)
+ (modules demo_report_service report_repository)
+ (private_modules report_repository)
+ (libraries framework-core framework-db framework-queue.bootstrap framework-queue.declaration framework-queue.lifecycle
+  framework-queue.producer framework-queue.storage framework-events.bootstrap framework-events.plan
+  demo_event_store demo_event_tables demo_event_evidence demo_report_plan))

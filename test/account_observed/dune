@@ -1,0 +1,36 @@
+(copy_files ../../lib/auth/service/account_service.mli)
+(copy_files ../../lib/auth/service/account_input.ml)
+(copy_files ../../lib/auth/service/session_repository.ml)
+
+(rule
+ (target account_service.ml)
+ (action (with-stdout-to %{target}
+          (cat %{dep:service_prefix.inc} %{dep:../../lib/auth/service/account_service.ml}))))
+
+(library
+ (name account_observed)
+ (modules account_service account_input session_repository account_commit_observation account_expiry_control)
+ (private_modules account_input session_repository)
+ (libraries framework-auth.model framework-auth.credentials framework-auth.admission framework-crypto framework-db framework-core
+            framework-http.internal framework-crypto.internal eio))
+
+(rule
+ (target account_service_fixture.ml)
+ (action (with-stdout-to %{target}
+          (progn (echo "open Account_observed\n") (cat %{dep:../account_service_fixture.ml})))))
+(rule
+ (target test_account_transactions.ml)
+ (action (with-stdout-to %{target}
+          (progn (echo "open Account_observed\n") (cat %{dep:../test_account_transactions.ml})))))
+(rule
+ (target test_account_sessions.ml)
+ (action (with-stdout-to %{target}
+          (progn (echo "open Account_observed\n") (cat %{dep:../test_account_sessions.ml})))))
+(rule
+ (target account_unknown_count.ml)
+ (action (with-stdout-to %{target} (echo "let read () = string_of_int !(Account_observed.Account_commit_observation.count)\nlet deadlines () = Account_observed.Account_expiry_control.check (); \"CHECKED\""))))
+(executable
+ (name test_account_sessions)
+ (modules test_account_sessions test_account_transactions account_service_fixture account_unknown_count)
+ (libraries account_observed account_model admission framework_core framework_db framework_crypto
+            framework_crypto_bootstrap framework_http_internal caqti-eio eio eio_main mtime uri))

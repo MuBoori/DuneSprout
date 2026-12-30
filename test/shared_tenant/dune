@@ -1,0 +1,35 @@
+(test
+ (name test_contract)
+ (modules test_contract)
+ (libraries framework-db framework-auth.service))
+
+(library
+ (name shared_table)
+ (wrapped false)
+ (modules shared_table related_tables)
+ (libraries framework-db framework-migrate))
+(executable
+ (name schema_fixture)
+ (modes byte exe)
+ (modules schema_fixture)
+ (libraries shared_table framework-db framework-migrate framework-kit.demo_data framework-crypto framework-crypto.bootstrap framework-crypto.persistence caqti-eio eio eio_main))
+(copy_files ../account_service_fixture.ml)
+(executable
+ (name member_fixture)
+ (modes byte exe)
+ (modules member_fixture account_service_fixture)
+ (libraries shared_table framework-auth.service framework-auth.admission framework-core framework-http.internal framework-db framework-db-vector framework-kit.portable_keyset
+   framework-crypto framework-crypto.bootstrap framework-crypto.persistence caqti-eio eio eio_main mtime))
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --suite-timeout 360 --owned-tree python3 -B %{dep:test_shared.py}
+          %{exe:schema_fixture.exe} %{exe:member_fixture.exe})))
+
+(rule
+ (alias pgvector)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (setenv FRAMEWORK_VECTOR_QUALIFY 1
+  (setenv PG_BINDIR %{env:PG_BINDIR=}
+   (run python3 -B %{dep:../with_postgres.py} --suite-timeout 360 --owned-tree python3 -B %{dep:test_shared.py}
+    %{exe:schema_fixture.exe} %{exe:member_fixture.exe})))))

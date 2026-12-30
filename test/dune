@@ -1,0 +1,804 @@
+(data_only_dirs auth_consumer http_consumer)
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_opam_audit_export.py} %{dep:../scripts/opam_audit_upstream_export.py})))
+
+; Evidence paths resolve against DUNE_SOURCEROOT because the build tree omits
+; hidden directories such as .github; the source tree dependency reruns the
+; check when any referenced file changes.
+(rule
+ (alias acceptance_consistency)
+ (deps (source_tree ..))
+ (action (run python3 -B %{dep:test_acceptance_consistency.py})))
+
+(alias
+ (name runtest)
+ (deps (alias acceptance_consistency)))
+
+(alias (name runtest) (deps (alias ci_smoke)))
+
+(test
+ (name test_core)
+ (modules test_core)
+ (libraries framework_core alcotest))
+
+(test
+ (name test_query)
+ (modules test_query)
+ (libraries framework_db alcotest))
+
+(executable
+ (name test_postgres)
+ (modules test_postgres storage_lock_fixture)
+ (libraries eio caqti-eio unix uri framework_db alcotest eio_main))
+
+(executable
+ (name test_native_endpoint)
+ (modes byte exe)
+ (modules test_native_endpoint)
+ (libraries eio caqti caqti-eio caqti-eio.unix unix uri framework_db alcotest eio_main))
+
+(rule
+ (alias runtest)
+ (deps with_postgres.py)
+ (action (setenv FRAMEWORK_DATABASE_URL sentinel-runtime
+   (setenv FRAMEWORK_MIGRATION_DATABASE_URL sentinel-migration
+    (setenv FRAMEWORK_ENV production
+     (run python3 %{dep:with_postgres.py} %{exe:test_native_endpoint.exe}))))))
+
+(executable
+ (name test_legacy_scalars)
+ (modules test_legacy_scalars)
+ (libraries framework_db alcotest unix))
+
+(rule
+ (alias runtest)
+ (deps with_postgres.py)
+ (action (run python3 %{dep:with_postgres.py} %{exe:test_legacy_scalars.exe})))
+
+(rule
+ (alias runtest)
+ (deps with_postgres.py)
+ (action (run python3 %{dep:with_postgres.py} %{exe:test_postgres.exe})))
+
+(rule
+ (alias runtest)
+ (deps test_db_compile_fail.py (glob_files ../lib/db/.framework_db.objs/byte/*.cmi))
+ (action (run python3 %{dep:test_db_compile_fail.py}
+   %{dep:../lib/db/.framework_db.objs/byte/framework_db.cmi})))
+
+; The TCP-boundary source guard in test_policy.py reads lib/ through
+; DUNE_SOURCEROOT; the source tree dependency reruns it when lib/ changes.
+(rule
+ (alias ci_smoke)
+ (deps test_policy.py (source_tree ../lib)
+       (glob_files ../lib/http/.framework_http.objs/byte/*.cmi)
+       (glob_files ../lib/http/.framework_http_internal.objs/byte/*.cmi)
+       (glob_files ../lib/http/.framework_http_bootstrap.objs/byte/*.cmi)
+       (glob_files ../lib/core/.framework_core.objs/byte/*.cmi)
+       (glob_files ../lib/view/.framework_view.objs/byte/*.cmi)
+       (glob_files ../lib/db/.framework_db.objs/byte/*.cmi)
+       (glob_files ../lib/migrate/.framework_migrate.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto_bootstrap.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto_persistence.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto_internal.objs/byte/*.cmi)
+       (glob_files ../lib/signed_url/internal/.framework_signed_url_internal.objs/byte/*.cmi)
+       (glob_files ../lib/signed_url/.framework_signed_url.objs/byte/*.cmi)
+       (glob_files ../lib/signed_url_once/.framework_signed_url_once.objs/byte/*.cmi)
+       (glob_files ../lib/signed_url_once/internal/.framework_signed_url_once_internal.objs/byte/*.cmi)
+       (glob_files ../lib/auth/model/.account_model.objs/byte/*.cmi)
+       (glob_files ../lib/auth/credentials/.account_credentials.objs/byte/*.cmi)
+       (glob_files ../lib/auth/quota/.admission.objs/byte/*.cmi)
+       (glob_files ../lib/auth/service/.account_service.objs/byte/*.cmi)
+       (glob_files ../lib/auth/browser/.account_browser.objs/byte/*.cmi)
+       (glob_files ../lib/auth/bootstrap/.account_bootstrap.objs/byte/*.cmi))
+ (action (run python3 %{dep:test_policy.py} %{exe:../bin/policy_main.exe}
+   %{dep:../lib/http/.framework_http.objs/byte/framework_http.cmi}
+   %{dep:../lib/http/.framework_http_internal.objs/byte/framework_http_internal.cmi}
+   %{dep:../lib/http/.framework_http_bootstrap.objs/byte/framework_http_bootstrap.cmi}
+   %{dep:../lib/core/.framework_core.objs/byte/framework_core.cmi}
+   %{dep:../lib/view/.framework_view.objs/byte/framework_view.cmi}
+   %{dep:../lib/db/.framework_db.objs/byte/framework_db.cmi}
+   %{dep:../lib/migrate/.framework_migrate.objs/byte/framework_migrate.cmi}
+   %{dep:../lib/crypto/.framework_crypto.objs/byte/framework_crypto.cmi}
+   %{dep:../lib/crypto/.framework_crypto_bootstrap.objs/byte/framework_crypto_bootstrap.cmi}
+   %{dep:../lib/crypto/.framework_crypto_persistence.objs/byte/framework_crypto_persistence.cmi}
+   %{dep:../lib/crypto/.framework_crypto_internal.objs/byte/framework_crypto_internal.cmi}
+   %{dep:../lib/signed_url/internal/.framework_signed_url_internal.objs/byte/framework_signed_url_internal.cmi}
+   %{dep:../lib/signed_url/.framework_signed_url.objs/byte/framework_signed_url.cmi}
+   %{dep:../lib/signed_url_once/.framework_signed_url_once.objs/byte/framework_signed_url_once.cmi}
+   %{dep:../lib/signed_url_once/internal/.framework_signed_url_once_internal.objs/byte/framework_signed_url_once_internal.cmi}
+   %{dep:../lib/auth/model/.account_model.objs/byte/account_model.cmi}
+   %{dep:../lib/auth/credentials/.account_credentials.objs/byte/account_credentials.cmi}
+   %{dep:../lib/auth/quota/.admission.objs/byte/admission.cmi}
+   %{dep:../lib/auth/service/.account_service.objs/byte/account_service.cmi}
+   %{dep:../lib/auth/browser/.account_browser.objs/byte/account_browser.cmi}
+   %{dep:../lib/auth/bootstrap/.account_bootstrap.objs/byte/account_bootstrap.cmi})))
+
+(rule
+ (alias ci_smoke)
+ (deps test_policy_matrix.py
+       (glob_files ../lib/http/.framework_http.objs/byte/*.cmi)
+       (glob_files ../lib/core/.framework_core.objs/byte/*.cmi)
+       (glob_files ../lib/view/.framework_view.objs/byte/*.cmi)
+       (glob_files ../lib/db/.framework_db.objs/byte/*.cmi)
+       (glob_files ../lib/policy/.framework_policy.objs/byte/*.cmi))
+ (action (run python3 %{dep:test_policy_matrix.py} %{exe:../bin/policy_main.exe}
+   %{dep:../lib/http/.framework_http.objs/byte/framework_http.cmi}
+   %{dep:../lib/core/.framework_core.objs/byte/framework_core.cmi}
+   %{dep:../lib/view/.framework_view.objs/byte/framework_view.cmi}
+   %{dep:../lib/db/.framework_db.objs/byte/framework_db.cmi}
+   %{dep:../lib/policy/.framework_policy.objs/byte/framework_policy.cmi})))
+
+(executable
+ (name policy_surface)
+ (modules policy_surface)
+ (libraries framework_policy compiler-libs.common))
+
+(rule
+ (alias ci_smoke)
+ (deps test_policy_surface.py
+       (glob_files ../lib/core/.framework_core.objs/byte/*.{cmi,cmt,cmti})
+       (glob_files ../lib/core/request_context/.framework_request_context.objs/byte/*.{cmi,cmt,cmti})
+       (glob_files ../lib/view/.framework_view.objs/byte/*.{cmi,cmt,cmti})
+       (glob_files ../lib/http/.framework_http.objs/byte/*.{cmi,cmt,cmti})
+       (glob_files ../lib/http/.framework_http_internal.objs/byte/*.{cmi,cmt,cmti}))
+ (action (run python3 %{dep:test_policy_surface.py} %{exe:policy_surface.exe}
+   %{dep:../lib/core/.framework_core.objs/byte/framework_core.cmi}
+   %{dep:../lib/view/.framework_view.objs/byte/framework_view.cmi}
+   %{dep:../lib/http/.framework_http.objs/byte/framework_http.cmi})))
+
+(test
+ (name test_view)
+ (modules test_view)
+ (libraries framework_core framework_view alcotest))
+
+(rule
+ (alias runtest)
+ (deps test_compile_fail.py
+       ../lib/core/.framework_core.objs/byte/framework_core__Domain_validation.cmi
+       ../lib/core/.framework_core.objs/byte/framework_core__Json_api.cmi
+       ../lib/core/.framework_core.objs/byte/framework_core__Safe_url.cmi
+       ../lib/view/.framework_view.objs/byte/framework_view__View.cmi
+       (glob_files ../lib/http/.framework_http_internal.objs/byte/*.cmi)
+       ../lib/http/.framework_http.objs/byte/framework_http__Http.cmi)
+ (action (run python3 %{dep:test_compile_fail.py}
+   --role-cmi %{dep:.browser_fixture_controller.objs/byte/browser_fixture_controller.cmi}
+   --role-cmi %{dep:.browser_fixture_contract.objs/byte/browser_fixture_contract.cmi}
+   --role-cmi %{dep:.browser_fixture_bridge.objs/byte/browser_fixture_bridge.cmi}
+   --role-cmi %{dep:../lib/crypto/.framework_crypto.objs/byte/framework_crypto.cmi}
+   --role-cmi %{dep:../lib/crypto/.framework_crypto_internal.objs/byte/framework_crypto_internal.cmi}
+   --writer-fixture %{dep:.browser_writer_fixture.objs/byte/browser_writer_fixture.cmi}
+   %{dep:../lib/core/.framework_core.objs/byte/framework_core.cmi}
+   %{dep:../lib/view/.framework_view.objs/byte/framework_view.cmi}
+   %{dep:../lib/http/.framework_http.objs/byte/framework_http.cmi}
+   %{dep:../lib/http/.framework_http_internal.objs/byte/framework_http_internal.cmi})))
+
+(test
+ (name test_http)
+ (modules test_http)
+ (libraries framework_core framework_http framework_http_internal alcotest eio eio_main mtime))
+
+(test
+ (name test_request_head)
+ (modules test_request_head)
+ (libraries framework_http_internal cohttp alcotest))
+
+(rule
+ (alias runtest)
+ (deps test_server.py)
+ (action (run python3 %{dep:test_server.py} %{exe:../examples/demo/main.exe} %{exe:wire_server.exe})))
+
+(library
+ (name browser_writer_fixture)
+ (modules browser_writer_fixture)
+ (libraries framework_http_internal framework_core eio))
+
+(library
+ (name route_group_fixture)
+ (modules route_group_fixture)
+ (libraries framework_core framework_http framework_http_internal))
+
+(executable
+ (name wire_server)
+ (modules wire_server)
+ (libraries browser_writer_fixture route_group_fixture eio eio_main framework_core framework_view framework_http framework_http_internal framework_http_bootstrap))
+
+(executable
+ (name test_migrations)
+ (modules test_migrations storage_ddl_fixture)
+ (libraries eio caqti caqti-eio framework_db framework_migrate alcotest eio_main mtime))
+
+(rule
+ (alias ci_smoke)
+ (deps with_postgres.py)
+ (action (run python3 %{dep:with_postgres.py} %{exe:test_migrations.exe})))
+
+(executable
+ (name test_repository)
+ (modules test_repository)
+ (libraries caqti-eio demo_data framework_db framework_migrate alcotest eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps with_postgres.py)
+ (action (run python3 %{dep:with_postgres.py} %{exe:test_repository.exe})))
+
+(rule
+ (alias database_cli)
+ (deps with_postgres.py test_database_cli.py discovery_schema.py catalog_output_checks.py ../docs/notes-output-v2.schema.json ../docs/db-table-v1.schema.json ../docs/db-show-v1.schema.json ../docs/make-migration-output-v1.schema.json ../docs/migrate-output-v1.schema.json)
+ (action (run python3 %{dep:with_postgres.py} python3 %{dep:test_database_cli.py} %{exe:../examples/demo/main.exe})))
+
+(alias (name runtest) (deps (alias database_cli)))
+
+(test
+ (name test_crypto_runtime)
+ (modules test_crypto_runtime test_crypto_fault_worker test_crypto_fault_scheduler test_crypto_fault_token)
+ (libraries eio base64 framework_crypto framework_crypto_bootstrap framework_crypto_internal alcotest eio_main eio.unix cstruct)
+ (foreign_stubs
+  (language c)
+  (names test_crypto_native_gate)
+  (include_dirs ../lib/crypto)
+  (flags (:standard (:include ../lib/crypto/crypto_c_flags.sexp)))))
+
+(rule
+ (target test_crypto_fault_worker.ml)
+ (action
+  (with-stdout-to %{target}
+   (progn
+    (echo "module Error = Framework_crypto.Error\nmodule Eio = Test_crypto_fault_scheduler\n")
+    (cat %{dep:../lib/crypto/worker.ml})
+    (cat %{dep:test_crypto_fault_worker.inc})))))
+
+(test
+ (name test_crypto_domain_exit)
+ (modules test_crypto_domain_exit)
+ (libraries eio framework_crypto framework_crypto_internal alcotest eio_main)
+ (foreign_stubs
+  (language c)
+  (names test_crypto_domain_exit_probe)
+  (flags (:standard -Wall -Wextra -Werror (:include ../lib/crypto/crypto_c_flags.sexp)))))
+
+(rule
+ (target test_crypto_fault_token.ml)
+ (action
+  (with-stdout-to %{target}
+   (progn
+    (echo "open Framework_crypto_internal\n")
+    (cat %{dep:../lib/crypto/token.ml})))))
+
+(executable
+ (name test_crypto_token)
+ (modules test_crypto_token)
+ (modes exe byte)
+ (libraries eio framework_crypto framework_crypto_bootstrap alcotest eio_main base64))
+
+(rule
+ (alias runtest)
+ (action (run %{exe:test_crypto_token.exe})))
+
+(rule
+ (alias runtest)
+ (deps test_crypto_compile_fail.py
+       (glob_files ../lib/crypto/.framework_crypto.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto_bootstrap.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto_persistence.objs/byte/*.cmi)
+       (glob_files ../lib/crypto/.framework_crypto_internal.objs/byte/*.cmi))
+ (action (run python3 %{dep:test_crypto_compile_fail.py}
+   %{dep:../lib/crypto/.framework_crypto.objs/byte/framework_crypto.cmi}
+   %{dep:../lib/crypto/.framework_crypto_bootstrap.objs/byte/framework_crypto_bootstrap.cmi}
+   %{dep:../lib/crypto/.framework_crypto_persistence.objs/byte/framework_crypto_persistence.cmi}
+   %{dep:../lib/crypto/.framework_crypto_internal.objs/byte/framework_crypto_internal.cmi})))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 %{dep:test_crypto_artifact.py} %{exe:test_crypto_token.exe}
+   %{dep:../lib/crypto/crypto_artifact.path} %{dep:../lib/crypto/argon2_artifact.path})))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 %{dep:test_provision_native.py} %{dep:../scripts/provision_native.py}
+   %{dep:../config/native-dependencies.json})))
+
+(test
+ (name test_crypto_pq)
+ (modules test_crypto_pq)
+ (deps (glob_files fixtures/crypto/*.json) test_crypto_pq_cli.py test_crypto_pq_cli_loader.py ../lib/crypto/crypto_artifact.path)
+ (libraries eio framework_crypto framework_crypto_bootstrap framework_crypto_internal alcotest eio_main hex yojson unix)
+ (foreign_stubs
+  (language c)
+  (names test_crypto_pq_secret)
+  (include_dirs ../lib/crypto)
+  (flags (:standard (:include ../lib/crypto/crypto_c_flags.sexp)))))
+
+(rule
+ (alias runtest)
+ (deps (glob_files fixtures/crypto/*.json) test_crypto_pq_handles.c
+       test_crypto_password_native.c ../lib/crypto/password_stubs.c
+       test_crypto_encryption_native.c ../lib/crypto/encryption_stubs.c
+       ../lib/crypto/argon2_artifact.path
+       ../lib/crypto/pq_stubs.c ../lib/crypto/native_support.c ../lib/crypto/native_support.h)
+ (action (run python3 %{dep:test_crypto_pq_vectors.py} %{dep:test_crypto_pq_vectors.c}
+   %{dep:../lib/crypto/crypto_artifact.path})))
+
+(test
+ (name test_crypto_password)
+ (modules test_crypto_password)
+ (libraries eio framework_crypto framework_crypto_bootstrap framework_crypto_internal framework_crypto_persistence
+            alcotest eio_main eio.unix cstruct mtime)
+ (foreign_stubs
+  (language c)
+  (names test_crypto_password_native)
+  (include_dirs ../lib/crypto)
+  (extra_deps ../lib/crypto/password_stubs.c)
+  (flags (:standard (:include ../lib/crypto/crypto_c_flags.sexp)))))
+
+(test
+ (name test_crypto_password_repository)
+ (modules test_crypto_password_repository)
+ (libraries framework_crypto framework_crypto_persistence))
+
+(test
+ (name test_crypto_encryption)
+ (modules test_crypto_encryption)
+ (deps fixtures/crypto/envelope-v1.json)
+ (libraries eio framework_crypto framework_crypto_bootstrap framework_crypto_internal alcotest eio_main hex yojson mtime))
+
+(foreign_library
+ (archive_name crypto_fault_objects)
+ (language c)
+ (names test_crypto_fault_native)
+ (include_dirs ../lib/crypto)
+ (extra_deps ../lib/crypto/native_support.c ../lib/crypto/native_stubs.c)
+ (flags (:standard -Wall -Wextra -Werror (:include ../lib/crypto/crypto_c_flags.sexp))))
+
+(executable
+ (name test_crypto_faults)
+ (modules test_crypto_faults)
+ (modes native)
+ (libraries eio framework_crypto framework_crypto_bootstrap framework_crypto_internal eio_main)
+ ; Pass the object in the C driver's options, before the library archives.
+ ; This supplies the instrumented support/stub definitions before archive
+ ; extraction, leaving only the other crypto members to be linked.
+ (link_flags (:standard -ccopt test/%{dep:test_crypto_fault_native.o})))
+
+(rule
+ (alias runtest)
+ (action (run python3 %{dep:test_crypto_faults.py} %{exe:test_crypto_faults.exe})))
+
+(executable
+ (name bench_crypto)
+ (modules bench_crypto)
+ (modes native)
+ (libraries eio mtime framework_crypto framework_crypto_bootstrap framework_crypto_internal
+  framework_crypto_persistence eio_main mtime.clock)
+ (foreign_stubs
+  (language c)
+  (names bench_crypto_cleanup)
+  (include_dirs ../lib/crypto)
+  (flags (:standard -Wall -Wextra -Werror (:include ../lib/crypto/crypto_c_flags.sexp)))))
+
+(rule
+ (alias runtest)
+ (deps test_demo_boundary.py ../dune-project ../config/demo-boundary.json
+  ../lib/auth/model/dune ../lib/auth/credentials/dune ../lib/auth/quota/dune ../lib/auth/service/dune
+  (source_tree ../examples/demo)
+  ../config/http-boundary/demo-boundary.checked
+  (glob_files ../lib/core/.framework_core.objs/byte/*.cmi)
+  (glob_files ../lib/view/.framework_view.objs/byte/*.cmi)
+  (glob_files ../lib/http/.framework_http.objs/byte/*.cmi)
+  (glob_files ../lib/http/.framework_http_internal.objs/byte/*.cmi))
+ (action (run python3 %{dep:test_demo_boundary.py} %{exe:../bin/demo_boundary_check.exe} ..)))
+
+(test
+ (name test_http_declaration)
+ (modules test_http_declaration)
+ (libraries framework_core framework_http framework_http_internal alcotest))
+
+(test
+ (name test_http_scope)
+ (modules test_http_scope)
+ (libraries browser_writer_fixture framework_core framework_http_internal eio eio.mock eio_main mtime alcotest))
+
+(test
+ (name test_http_output)
+ (modules test_http_output)
+ (libraries browser_writer_fixture framework_core framework_http_internal framework_view eio eio.mock eio_main mtime alcotest))
+
+(rule
+ (alias runtest)
+ (action (run python3 %{dep:test_routes_cli.py} %{exe:../examples/demo/main.exe} %{exe:route_cli_fixture.exe})))
+
+(executable
+ (name route_cli_fixture)
+ (modules route_cli_fixture)
+ (libraries demo_cli route_group_fixture framework_core framework_http))
+
+(executable
+ (name test_cli_command)
+ (modules test_cli_command)
+ (libraries demo_cli framework-audit framework-audit.grant framework-crypto framework-outbound framework-outbound.startup framework-process framework-process.startup eio cmdliner yojson alcotest unix))
+
+(executable
+ (name discovery_cli_fixture)
+ (modules discovery_cli_fixture)
+ (libraries framework-events.plan framework-events.bootstrap framework-queue.declaration framework-queue.bootstrap framework-queue.producer demo_cli framework_core framework_http framework_http_internal framework_db
+            framework_migrate framework-http.bootstrap eio eio_main cmdliner))
+
+(rule
+ (alias discovery)
+ (action (run %{exe:test_cli_command.exe})))
+
+(rule
+ (alias discovery)
+ (deps discovery_schema.py test_assets_wire.py)
+ (action (run python3 -B %{dep:test_discovery.py} %{exe:../examples/demo/main.exe}
+   %{exe:discovery_cli_fixture.exe} %{dep:../docs/inspect-output-v1.schema.json}
+   %{dep:../docs/inspect-output-v2.schema.json} %{dep:../docs/inspect-output-v3.schema.json} %{dep:../docs/inspect-output-v4.schema.json}
+   %{dep:../docs/inspect-output-v5.schema.json} %{dep:../docs/migrate-snapshots-v1.schema.json}
+   %{dep:../docs/inspect-output-v6.schema.json} %{dep:../docs/inspect-output-v7.schema.json}
+   %{dep:../docs/routes-output-v5.schema.json} %{dep:../docs/inspect-output-v8.schema.json}
+   %{dep:../docs/routes-output-v6.schema.json} %{dep:../docs/inspect-output-v9.schema.json}
+   %{dep:../docs/inspect-output-v10.schema.json} %{dep:../docs/routes-output-v7.schema.json}
+   %{dep:../docs/inspect-output-v13.schema.json} %{dep:../docs/routes-output-v8.schema.json}
+   %{dep:../docs/inspect-output-v14.schema.json} %{dep:../docs/routes-output-v9.schema.json}
+   %{dep:../docs/inspect-output-v15.schema.json} %{dep:../docs/routes-output-v10.schema.json}
+   %{dep:../docs/inspect-output-v16.schema.json} %{dep:../docs/inspect-output-v17.schema.json} %{dep:../docs/inspect-output-v18.schema.json}
+   %{dep:../docs/inspect-output-v19.schema.json} %{dep:../docs/inspect-output-v20.schema.json}
+   %{dep:../docs/routes-output-v11.schema.json}
+   %{dep:../docs/inspect-output-v21.schema.json} %{dep:../docs/routes-output-v12.schema.json}
+   %{dep:../docs/inspect-output-v23.schema.json} %{dep:../docs/inspect-output-v24.schema.json} %{dep:../docs/inspect-output-v25.schema.json}
+   %{dep:../docs/capabilities-output-v3.schema.json} %{dep:../docs/inspect-output-v29.schema.json}
+   %{dep:../docs/outbound-status-output-v1.schema.json} %{dep:../docs/process-status-output-v1.schema.json}
+   %{dep:../docs/inspect-output-v30.schema.json})))
+
+(alias
+ (name runtest)
+ (deps (alias discovery)))
+
+(rule
+ (target fixture_coordinator.ml)
+ (action (copy %{dep:../lib/auth/quota/admission.ml} %{target})))
+
+(executable
+ (name test_storage_admission)
+ (modules test_storage_admission storage_quota_model storage_quota_fixture fixture_coordinator)
+ (libraries eio caqti-eio unix uri framework_db framework_migrate account_model eio_main))
+
+(rule
+ (alias storage_admission)
+ (deps with_postgres.py test_storage_processes.py)
+ (action (run python3 %{dep:with_postgres.py} python3 %{dep:test_storage_processes.py}
+              %{exe:test_storage_admission.exe})))
+
+(alias (name runtest) (deps (alias storage_admission)))
+
+(rule
+ (target test_browser_reply.ml)
+ (action
+  (with-stdout-to %{target}
+   (progn
+    (echo "open Framework_http_internal\n")
+    (cat %{dep:../lib/http/reply.ml})))))
+
+(test
+ (name test_browser_output)
+ (modules test_browser_output test_browser_reply)
+ (libraries eio framework_core framework_view framework_http_internal cohttp alcotest))
+
+(test
+ (name test_browser_delivery)
+ (modules test_browser_delivery)
+ (libraries browser_fixture_root browser_fixture_bridge browser_fixture_contract browser_fixture_controller
+            framework_http_internal framework_crypto eio eio_main eio.mock mtime))
+
+(library
+ (name browser_fixture_controller)
+ (modules browser_fixture_controller)
+ (libraries framework_core framework_view framework_http))
+
+(library
+ (name browser_fixture_contract)
+ (modules browser_fixture_contract)
+ (libraries framework_crypto framework_http_internal eio))
+
+(library
+ (name browser_fixture_adapter)
+ (modules browser_fixture_adapter)
+ (libraries browser_fixture_contract framework_http_internal))
+
+(library
+ (name browser_fixture_bridge)
+ (modules browser_fixture_bridge)
+ (libraries browser_fixture_contract browser_fixture_adapter framework_http_internal))
+
+(library
+ (name browser_fixture_root)
+ (modules browser_fixture_root)
+ (libraries browser_fixture_contract browser_fixture_adapter browser_fixture_bridge browser_fixture_controller
+            framework_core framework_http framework_http_internal framework_crypto framework_crypto_bootstrap eio))
+
+(executable
+ (name browser_fixture_server)
+ (modules browser_fixture_server)
+ (libraries browser_fixture_root framework_http_bootstrap eio eio_main))
+
+(rule
+ (alias runtest)
+ (action (run python3 %{dep:test_browser_wire.py} %{exe:browser_fixture_server.exe}
+   %{exe:../examples/demo/main.exe})))
+
+(executable
+ (name test_auth_transport)
+ (modules test_auth_transport)
+ (libraries framework_core framework_http_internal framework_http_bootstrap alcotest eio eio_main mtime))
+
+(rule
+ (alias auth_transport)
+ (action (setenv FRAMEWORK_ENV test (run %{exe:test_auth_transport.exe}))))
+
+(alias (name runtest) (deps (alias auth_transport)))
+
+(rule
+ (alias account_schema)
+ (action
+  (progn
+   (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_catalog.py}
+    %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe} %{exe:test_account_schema.exe}
+    %{exe:historical_account_migrations.exe} AccountCatalog)
+   (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_catalog.py}
+    %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe} %{exe:test_account_schema.exe}
+    %{exe:historical_account_migrations.exe} HistoricalAccountMigration))))
+
+(alias (name runtest) (deps (alias account_schema)))
+
+(executable
+ (name historical_account_migrations)
+ (modules historical_account_migrations)
+ (libraries demo_data framework_db framework_migrate caqti-eio eio eio_main yojson))
+
+(executable
+ (name test_account_schema)
+ (modules test_account_schema)
+ (libraries account_model account_credentials framework_db framework_crypto
+            framework_crypto_bootstrap alcotest eio eio_main caqti-eio))
+
+(copy_files ../examples/owner_notes/account_setup_operator.ml)
+(executable
+ (name account_login_setup)
+ (modules account_login_setup account_setup_operator)
+ (libraries account_model account_credentials framework_db framework_crypto framework_crypto_bootstrap
+            caqti-eio eio eio_main unix))
+
+(executable
+ (name test_account_admission)
+ (modules test_account_admission)
+ (libraries admission account_model framework_db caqti-eio eio eio_main uri))
+
+(rule
+ (alias account_admission)
+ (deps test_account_catalog.py test_storage_processes.py)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_admission.py}
+              %{exe:test_account_admission.exe} %{exe:../examples/demo/main.exe})))
+
+(alias (name runtest) (deps (alias account_admission)))
+
+(executable
+ (name test_account_sessions)
+ (modules test_account_sessions account_service_fixture test_account_transactions account_unknown_count)
+ (libraries account_service account_model admission framework_core framework_db framework_crypto
+            framework_crypto_bootstrap framework_http_internal caqti-eio eio eio_main mtime uri))
+
+(rule
+ (alias account_sessions)
+ (deps test_account_catalog.py test_storage_processes.py)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_processes.py}
+              %{exe:test_account_sessions.exe} %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe})))
+
+(alias (name runtest) (deps (alias account_sessions)))
+
+(rule
+ (alias account_transactions)
+ (deps test_account_catalog.py test_storage_processes.py account_commit_gate.py test_account_wire.py test_browser_wire.py
+       account_observed/account_service.ml account_observed/account_service.mli account_observed/service_prefix.inc
+       account_observed/account_input.ml account_observed/session_repository.ml
+       ../lib/auth/service/account_service.ml ../lib/auth/service/account_service.mli
+       ../lib/auth/service/account_input.ml ../lib/auth/service/session_repository.ml)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_processes.py}
+              %{exe:test_account_sessions.exe} %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe}
+              transactions %{exe:account_observed/test_account_sessions.exe})))
+
+(alias (name runtest) (deps (alias account_transactions)))
+
+(rule
+ (alias account_rehash)
+ (deps test_account_rehash.py test_account_catalog.py test_account_wire.py test_browser_wire.py
+       account_commit_gate.py test_storage_processes.py)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_rehash.py}
+   %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe}
+   %{dep:../config/postgresql/account-rehash-grants.sql})))
+
+(alias (name runtest) (deps (alias account_rehash)))
+
+(rule
+ (alias account_recent)
+ (deps test_account_recent.py test_account_catalog.py test_account_wire.py test_browser_wire.py
+       account_commit_gate.py test_storage_processes.py)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_recent.py}
+   %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe}
+   %{dep:../config/postgresql/account-recent-grants.sql})))
+
+(alias (name runtest) (deps (alias account_recent)))
+
+(rule
+ (alias account_wire)
+ (deps test_account_catalog.py test_browser_wire.py)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_wire.py}
+   %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe})))
+
+(alias (name runtest) (deps (alias account_wire)))
+
+(rule
+ (alias runtest)
+ (deps test_account_browser.py test_account_catalog.py test_account_wire.py test_browser_wire.py test_account_startup.py)
+ (action (run python3 -B %{dep:test_account_browser_selection.py})))
+
+(rule
+ (alias account_browser)
+ (deps with_postgres.py test_account_browser.py test_account_wire.py test_account_startup.py
+       test_account_catalog.py test_browser_wire.py)
+ (action (run python3 -B %{dep:test_account_fixture_cleanup.py}
+   %{exe:../examples/demo/main.exe} "%{env:FRAMEWORK_TEST_CHROME=}")))
+
+(rule
+ (alias account_browser)
+ (deps test_account_catalog.py test_account_wire.py test_browser_wire.py test_account_startup.py
+       startup_observed/main_prefix.inc startup_observed/bootstrap_prefix.inc startup_observed/http_prefix.inc
+       startup_observed/observed_main.ml startup_observed/account_bootstrap.ml startup_observed/account_bootstrap.mli
+       startup_observed/framework_http_bootstrap.ml startup_observed/framework_http_bootstrap.mli
+       ../examples/demo/main.ml ../lib/auth/bootstrap/account_bootstrap.ml ../lib/auth/bootstrap/account_bootstrap.mli
+       ../lib/http/framework_http_bootstrap.ml ../lib/http/framework_http_bootstrap.mli)
+ (action (run python3 -B %{dep:with_postgres.py} --owned-tree python3 -B %{dep:test_account_browser.py}
+   %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe} %{exe:startup_observed/observed_main.exe}
+   "--chrome=%{env:FRAMEWORK_TEST_CHROME=}")))
+
+(rule
+ (alias runtest)
+ (deps test_account_catalog.py test_account_wire.py test_browser_wire.py test_account_startup.py
+       startup_observed/main_prefix.inc startup_observed/bootstrap_prefix.inc startup_observed/http_prefix.inc
+       startup_observed/observed_main.ml startup_observed/account_bootstrap.ml startup_observed/account_bootstrap.mli
+       startup_observed/framework_http_bootstrap.ml startup_observed/framework_http_bootstrap.mli
+       ../examples/demo/main.ml ../lib/auth/bootstrap/account_bootstrap.ml ../lib/auth/bootstrap/account_bootstrap.mli
+       ../lib/http/framework_http_bootstrap.ml ../lib/http/framework_http_bootstrap.mli)
+ (action (run python3 -B %{dep:with_postgres.py} --owned-tree python3 -B %{dep:test_account_browser.py}
+   %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe} %{exe:startup_observed/observed_main.exe}
+   "--chrome=%{env:FRAMEWORK_TEST_CHROME=}" --if-installed)))
+
+(executable
+ (name test_listener_limits)
+ (modules test_listener_limits)
+ (libraries framework_http framework_http_bootstrap eio eio_main unix))
+
+(rule (alias account_wire) (action (run %{exe:test_listener_limits.exe})))
+
+(rule
+ (alias account_wire)
+ (deps test_account_catalog.py test_account_wire.py test_browser_wire.py
+       startup_observed/main_prefix.inc startup_observed/bootstrap_prefix.inc startup_observed/http_prefix.inc
+       startup_observed/observed_main.ml startup_observed/account_bootstrap.ml startup_observed/account_bootstrap.mli
+       startup_observed/framework_http_bootstrap.ml startup_observed/framework_http_bootstrap.mli
+       ../examples/demo/main.ml ../lib/auth/bootstrap/account_bootstrap.ml ../lib/auth/bootstrap/account_bootstrap.mli
+       ../lib/http/framework_http_bootstrap.ml ../lib/http/framework_http_bootstrap.mli)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_startup.py}
+   %{exe:../examples/demo/main.exe} %{exe:account_login_setup.exe}
+   %{exe:startup_observed/observed_main.exe})))
+
+(alias (name account_browser)
+ (deps (alias notifications/browser) (alias recovery/browser) (alias registration/browser)
+       (alias multipart_upload/browser)))
+
+(test
+ (name test_jsonb)
+ (modules test_jsonb)
+ (libraries framework_db))
+
+(test
+ (name test_assets)
+ (modules test_assets)
+ (libraries framework-core framework-view alcotest))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_assets_wire.py} %{exe:../examples/assets_starter/main.exe}
+   --directory-swap %{exe:test_asset_directory_swap.exe})))
+
+(executable
+ (name test_asset_directory_swap)
+ (modules test_asset_directory_swap)
+ (libraries framework-view framework-http.bootstrap eio eio_main))
+
+(test
+ (name test_read_union)
+ (modules test_read_union)
+ (libraries framework_db))
+
+(executable
+ (name rich_text_fixture)
+ (modules rich_text_fixture)
+ (libraries framework-core framework-view framework-http framework-http.bootstrap eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps test_assets_wire.py)
+ (action (run python3 -B %{dep:test_rich_text_wire.py} %{exe:rich_text_fixture.exe})))
+
+(rule
+ (alias rich_text_browser)
+ (deps test_assets_wire.py)
+ (action (run python3 -B %{dep:test_rich_text_wire.py} %{exe:rich_text_fixture.exe}
+   --browser "%{env:FRAMEWORK_TEST_CHROME=}")))
+
+(test
+ (name test_vector)
+ (modules test_vector)
+ (libraries framework_db))
+
+(test
+ (name test_domain_validation)
+ (modules test_domain_validation)
+ (libraries framework-core framework-view yojson eio eio_main))
+
+(executable
+ (name json_api_server)
+ (modules json_api_server)
+ (libraries jsonm framework-core framework-http framework_http_bootstrap eio eio_main))
+
+(rule
+ (alias json_api)
+ (action (run python3 -B %{dep:test_json_api_wire.py} %{exe:json_api_server.exe})))
+(alias (name runtest) (deps (alias json_api)))
+
+(rule
+ (alias discovery)
+ (deps discovery_schema.py)
+ (action (run python3 -B %{dep:test_agent_docs.py} %{exe:../examples/demo/main.exe}
+  %{dep:../docs/docs-output-v1.schema.json} %{dep:../docs/verify-output-v1.schema.json}
+  %{dep:../examples/developer_examples/public_route.ml} %{dep:../examples/developer_examples/typed_migration.ml})))
+
+
+(rule
+ (alias discovery)
+ (action (run python3 -B %{dep:test_package_inventory.py} %{exe:../examples/demo/main.exe}
+  %{exe:../bin/policy_main.exe} %{dep:../framework-kit.opam})))
+
+(rule
+ (alias discovery)
+ (deps discovery_schema.py (:documents (glob_files ../docs/*.schema.json)))
+ (action (run python3 -B %{dep:test_schema_catalog.py} %{exe:../examples/demo/main.exe} %{documents})))
+
+(rule
+ (alias account_setup_recovery)
+ (deps test_account_catalog.py account_commit_gate.py)
+ (action (run python3 -B %{dep:with_postgres.py} python3 -B %{dep:test_account_setup_recovery.py}
+  fixture %{exe:account_login_setup.exe} %{exe:../examples/demo/main.exe})))
+(alias (name runtest) (deps (alias account_setup_recovery)))
+
+(rule
+ (alias native_sbom)
+ (deps ../scripts/provision_native.py ../config/native-dependencies.json)
+ (action (run python3 -B %{dep:test_native_sbom.py} %{dep:../scripts/native_sbom.py})))
+(alias (name runtest) (deps (alias native_sbom)))
+
+(alias
+ (name runtest)
+ (deps (alias native_advisories)))
+
+(rule
+ (alias native_advisories)
+ (deps ../scripts/advisory_source.py ../scripts/openssl_advisories.py ../scripts/postgresql_advisories.py)
+ (action (progn (run python3 -B %{dep:test_openssl_advisories.py})
+                (run python3 -B %{dep:test_postgresql_advisories.py}))))

@@ -1,0 +1,19 @@
+(rule
+ (target lang.ml)
+ (deps en.json ar.json)
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:../../lang/lang_compile.exe} en en.json ar-EG ar.json))))
+
+(test
+ (name test_lang)
+ (modules test_lang lang)
+ (libraries framework-core))
+
+(rule
+ (alias runtest)
+ (deps check.py .test_lang.eobjs/byte/dune__exe__Lang.cmi)
+ (action
+  (run python3 %{dep:check.py} %{exe:../../lang/lang_compile.exe} %{ocamlc}
+   %{dep:../../lib/core/.framework_core.objs/byte/framework_core.cmi}
+   %{dep:.test_lang.eobjs/byte/dune__exe__Lang.cmi})))

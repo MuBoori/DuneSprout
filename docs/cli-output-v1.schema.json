@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Framework CLI output envelope v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"type": "string"},
+    "ok": {"type": "boolean"},
+    "data": {},
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {"code": {"type": "string", "pattern": "^[a-z_]+$"}, "message": {"type": "string"}},
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {"properties": {"ok": {"const": true}}, "required": ["data"], "not": {"required": ["error"]}},
+    {"properties": {"ok": {"const": false}}, "required": ["error"], "not": {"required": ["data"]}}
+  ],
+  "additionalProperties": false
+}

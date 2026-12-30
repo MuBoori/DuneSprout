@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Standalone queue submission and observation v3",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "enum": [
+        "queue:submit",
+        "queue:status"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {},
+    "error": {}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "status",
+            "phase",
+            "receipt_present"
+          ],
+          "properties": {
+            "status": {
+              "const": "committed"
+            },
+            "phase": {
+              "enum": [
+                "waiting",
+                "leased",
+                "succeeded",
+                "rejected",
+                "exhausted",
+                "quarantined_invalid_payload",
+                "quarantined_invalid_record"
+              ]
+            },
+            "receipt_present": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "type": "object",
+          "required": [
+            "status",
+            "receipt_present"
+          ],
+          "properties": {
+            "status": {
+              "const": "committed_pruned"
+            },
+            "receipt_present": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "operation": {
+          "const": "queue:status"
+        },
+        "data": {
+          "const": {
+            "status": "not_observed"
+          }
+        }
+      }
+    },
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "enum": [
+            {
+              "code": "production_guard",
+              "message": "Queue operations require development or test"
+            },
+            {
+              "code": "invalid_environment",
+              "message": "Invalid framework environment"
+            },
+            {
+              "code": "audit_unavailable",
+              "message": "Operator audit unavailable; the command was not run"
+            },
+            {
+              "code": "missing_configuration",
+              "message": "Dedicated queue database configuration is required"
+            },
+            {
+              "code": "invalid_configuration",
+              "message": "Invalid local queue database configuration"
+            },
+            {
+              "code": "invalid_job_registry",
+              "message": "Invalid job registry"
+            },
+            {
+              "code": "invalid_input",
+              "message": "Invalid queue request"
+            },
+            {
+              "code": "conflict",
+              "message": "Operation identifier belongs to a different intent"
+            },
+            {
+              "code": "indeterminate",
+              "message": "Queue evidence is indeterminate"
+            },
+            {
+              "code": "grant_invalid",
+              "message": "Grants apply only in production"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "operation": {
+          "const": "queue:submit"
+        },
+        "error": {
+          "enum": [
+            {
+              "code": "full",
+              "message": "Queue capacity reached"
+            },
+            {
+              "code": "commit_unknown",
+              "message": "Commit outcome unknown. Inspect status before further action."
+            },
+            {
+              "code": "unavailable",
+              "message": "Queue service unavailable"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

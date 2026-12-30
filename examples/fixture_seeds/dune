@@ -1,0 +1,21 @@
+(copy_files database/migrations/m20261204060000_create_library_fixture.ml)
+
+(executable
+ (name main)
+ (public_name framework-fixture)
+ (package framework-fixture-example)
+ (modules main library_seed m20261204060000_create_library_fixture)
+ (libraries framework_db framework_migrate caqti-eio cmdliner eio eio_main yojson unix))
+
+(install
+ (package framework-fixture-example)
+ (section share)
+ (files grants.sql))
+
+(install
+ (package framework-fixture-example)
+ (section doc)
+ (files (../../docs/fixture-seeds.md as docs/fixture-seeds.md)
+        (library_seed.ml as examples/fixture_seeds/library_seed.ml)
+        (../../lib/migrate/factory.mli as lib/migrate/factory.mli)
+        (../../lib/migrate/seed.mli as lib/migrate/seed.mli)))

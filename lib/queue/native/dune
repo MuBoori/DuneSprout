@@ -1,0 +1,6 @@
+(library
+ (name queue_native)
+ (public_name framework-queue.native)
+ (private_modules native_schema native_store)
+ (libraries framework-db framework-queue.bootstrap framework-queue.declaration
+  framework-queue.producer framework-queue.worker framework-queue.storage))

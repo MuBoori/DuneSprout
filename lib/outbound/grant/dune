@@ -1,0 +1,6 @@
+; The restricted run scope constructors of outbound-01 (policy root
+; Framework_outbound_grant), used by reviewed command registries only.
+(library
+ (name framework_outbound_grant)
+ (public_name framework-outbound.grant)
+ (libraries framework-outbound framework-outbound.internal framework-audit.grant))

@@ -1,0 +1,10 @@
+(executable
+ (name retry_fixture)
+ (modules retry_fixture)
+ (libraries framework_db caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../account_commit_gate.py ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_retry.py}
+          %{exe:retry_fixture.exe})))

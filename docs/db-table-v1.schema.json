@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live PostgreSQL table inspection v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok", "data"],
+  "additionalProperties": false,
+  "$defs": {
+    "catalog_name": {"type": "string", "minLength": 1, "maxLength": 63}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "db:table"},
+    "ok": {"const": true},
+    "data": {
+      "type": "object",
+      "required": ["schema", "table", "columns"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "public"},
+        "table": {"type": "string", "maxLength": 63, "pattern": "^[a-z_][a-z0-9_]*(?![\\s\\S])"},
+        "columns": {
+          "type": "array", "minItems": 1, "maxItems": 256,
+          "items": {
+            "type": "object",
+            "required": ["name", "type_schema", "type", "column_not_null"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/catalog_name"},
+              "type_schema": {"$ref": "#/$defs/catalog_name"},
+              "type": {"$ref": "#/$defs/catalog_name"},
+              "column_not_null": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

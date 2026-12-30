@@ -1,0 +1,48 @@
+; outbound-03 Task 5: the contract suite. The same description of each case runs on
+; the double and on the real engine, in separate processes, and the Python test
+; compares what they print. The real side needs the native helper and guard, the TLS
+; fixture server and guard_fixture.exe, so without them the build of this alias fails.
+(executables
+ (names calls runs)
+ (modules calls runs common)
+ (libraries doubles_bound framework-core framework-core.custody framework-outbound.internal framework-outbound.fake framework-outbound.startup
+  framework-outbound.testing framework-process.internal framework-process.fake framework-process.startup
+  framework-process.testing yojson eio eio.unix eio_main unix))
+
+(rule
+ (alias runtest)
+ (deps contract.py ../../outbound/pending_connect.exe ../../outbound/build_c.py ../../outbound/fixture.py
+       ../../outbound/crafted_peer.py ../../child_output.py
+       ../../pq_postgres/pki_fixture.py ../../../lib/outbound/fake/framework_outbound_fake.mli
+       ../../../lib/outbound/internal/status_record.mli)
+ (action
+  (run python3 -B %{dep:test_calls.py} %{exe:calls.exe} %{dep:../../../lib/outbound_pq/framework-pq-outbound-helper}
+   %{dep:../../outbound/pq_fixture_server.exe} "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))
+
+(rule
+ (alias runtest)
+ (deps contract.py)
+ (action
+  (run python3 -B %{dep:test_stop.py})))
+
+(rule
+ (alias runtest)
+ (deps contract.py test_calls.py test_runs.py test_stop.py ../../outbound/build_c.py ../../outbound/fixture.py ../../outbound/crafted_peer.py
+       ../../child_output.py ../../pq_postgres/pki_fixture.py ../../../lib/outbound/fake/framework_outbound_fake.mli
+       ../../../lib/outbound/internal/status_record.mli ../../../lib/process/fake/framework_process_fake.mli)
+ (action
+  (run python3 -B %{dep:test_ends.py} %{exe:calls.exe} %{dep:../../../lib/outbound_pq/framework-pq-outbound-helper}
+   %{dep:../../outbound/pq_fixture_server.exe} "%{env:FRAMEWORK_OPENSSL_PREFIX=}" %{exe:runs.exe}
+   %{dep:../../../lib/process_guard/framework-process-guard} %{dep:../../process/guard_fixture.exe})))
+
+(rule
+ (alias runtest)
+ (deps contract.py ../../../lib/process/fake/framework_process_fake.mli)
+ (action
+  (run python3 -B %{dep:test_runs.py} %{exe:runs.exe} %{dep:../../../lib/process_guard/framework-process-guard}
+   %{dep:../../process/guard_fixture.exe})))
+
+(rule
+ (alias runtest)
+ (deps contract.py)
+ (action (run python3 -B %{dep:test_orphan.py})))

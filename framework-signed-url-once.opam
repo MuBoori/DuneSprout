@@ -1,0 +1,15 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Durable at-most-once admission for single-use signed local links"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.23.1"}
+  "framework-signed-url" {= version} "framework-db" {= version} "framework-migrate" {= version}
+  "framework-http" {= version}
+  "eio" {with-test & = "1.6"} "eio_main" {with-test & = "1.6"}
+]

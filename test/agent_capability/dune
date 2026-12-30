@@ -1,0 +1,40 @@
+;; agent-dev-03 Task 8: untrusted content in the database, tool output and
+;; standard input stays data (spec Decision 15). The generated
+;; application's doc page is checked by
+;; test/application_skeleton/test_generator.py with corpus.py. Every
+;; registered command runs with closed and fed standard input (and each gated
+;; command with a grant in its environment), so the suite has a 420 s
+;; timeout. The gate-path sources (the gate and grant codec, the configuration
+;; modules that map setting names, the demo's main and every demo_cli module,
+;; the scheduler, the starter entry points and the outbound startup and
+;; bootstrap) are read by the static
+;; environment-read check, which compares the demo_cli module list with
+;; examples/demo/dune.
+(rule
+ (alias agent_capability)
+ (deps corpus.py ../test_account_catalog.py ../discovery_schema.py ../fake_redaction/test_sweep.py
+  ../../examples/demo/dune)
+ (action (run python3 -B %{dep:../with_postgres.py} --suite-timeout 420 --owned-tree python3 -B %{dep:test_untrusted_content.py}
+   %{exe:../../examples/demo/main.exe} %{exe:../../bin/framework_grant.exe}
+   %{dep:../../config/postgresql/monitor-grants.sql} %{dep:../../config/postgresql/queue-grants.sql}
+   %{dep:../../lib/audit/command/framework_audit_command.ml} %{dep:../../lib/audit/grant/framework_grant.ml}
+   %{dep:../../lib/audit/postgres/framework_audit_postgres.ml} %{dep:../../lib/db/connection_binding.ml}
+   %{dep:../../lib/core/configuration.ml} %{dep:../../examples/demo/main.ml}
+   %{dep:../../examples/demo/cli_command.ml} %{dep:../../examples/demo/audit_cli.ml}
+   %{dep:../../examples/demo/migration_cli.ml} %{dep:../../examples/demo/ops_cli.ml}
+   %{dep:../../examples/schedule_operator/main.ml} %{dep:../../bin/app_entry_template.ml}
+   %{dep:../../bin/app_auth_template.ml}
+   %{dep:../../examples/demo/migration_status.ml} %{dep:../../examples/demo/snapshot_report.ml}
+   %{dep:../../examples/demo/catalog_report.ml} %{dep:../../examples/demo/online_index_commands.ml}
+   %{dep:../../examples/demo/queue_cli.ml} %{dep:../../examples/demo/event_cli.ml}
+   %{dep:../../examples/demo/route_report.ml} %{dep:../../examples/demo/schema_selection.ml}
+   %{dep:../../examples/demo/cli_output.ml} %{dep:../../examples/demo/demo_routes.ml}
+   %{dep:../../examples/demo/discovery.ml} %{dep:../../examples/demo/developer_cli.ml}
+   %{dep:../../examples/demo/audit_runtime.ml} %{dep:../../examples/demo/outbound_cli.ml}
+   %{dep:../../examples/demo/process_cli.ml}
+   %{dep:../../lib/outbound_pq/framework_outbound_startup.ml}
+   %{dep:../../lib/outbound_pq/framework_outbound_bootstrap.ml}
+   %{dep:../../lib/process_guard/framework_process_startup.ml}
+   %{dep:../../lib/process_guard/framework_process_bootstrap.ml})))
+
+(alias (name runtest) (deps (alias agent_capability)))

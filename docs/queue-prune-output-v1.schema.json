@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Queue retention result v1",
+  "type": "object",
+  "required": ["schema_version","operation","ok"],
+  "properties": {
+    "schema_version": {"const":1},
+    "operation": {"const":"queue:prune"},
+    "ok": {"type":"boolean"},
+    "data": {},
+    "error": {}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": ["data"],
+      "not": {"required":["error"]},
+      "properties": {
+        "ok": {"const":true},
+        "data": {
+          "type": "object",
+          "required": ["pruned","stop"],
+          "properties": {
+            "pruned": {"type":"integer","minimum":0,"maximum":32},
+            "stop": {"enum":["empty","limit","retention_blocked","repair_required","indeterminate","unavailable"]}
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "required": ["error"],
+      "not": {"required":["data"]},
+      "properties": {
+        "ok": {"const":false},
+        "error": {
+          "enum": [
+            {"code":"production_guard","message":"Queue operations require development or test"},
+            {"code":"invalid_environment","message":"Invalid framework environment"},
+            {"code":"missing_configuration","message":"Dedicated queue database configuration is required"},
+            {"code":"invalid_configuration","message":"Invalid local queue database configuration"},
+            {"code":"invalid_limit","message":"Prune limit must be between 1 and 32"},
+            {"code":"indeterminate","message":"Retention outcome is indeterminate"}
+          ]
+        }
+      }
+    }
+  ]
+}

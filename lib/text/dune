@@ -1,0 +1,5 @@
+(library
+ (name framework_text)
+ (public_name framework-text)
+ (optional)
+ (libraries uunf))

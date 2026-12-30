@@ -1,0 +1,4 @@
+(library
+ (name queue_discovery)
+ (public_name framework-queue.discovery)
+ (libraries framework-queue.bootstrap framework-queue.declaration framework-queue.lifecycle framework-queue.producer yojson))

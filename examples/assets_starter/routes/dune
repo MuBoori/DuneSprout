@@ -1,0 +1,25 @@
+(library
+ (name starter_routes)
+ (wrapped false)
+ (modules starter_routes)
+ (flags (:standard -bin-annot -w +8+74 -warn-error +8+74))
+ (libraries framework-core framework-view framework-http))
+
+(rule
+ (target policy.checked)
+ (deps
+  starter_routes.cma starter_routes.cmxa starter_routes.a
+  (glob_files starter_routes.ml) (glob_files starter_routes.mli)
+  (glob_files .starter_routes.objs/byte/*.cmi)
+  (glob_files .starter_routes.objs/byte/*.cmo)
+  (glob_files .starter_routes.objs/byte/*.cmt)
+  (glob_files .starter_routes.objs/byte/*.cmti)
+  (glob_files .starter_routes.objs/native/*.cmx)
+  (glob_files .starter_routes.objs/native/*.o)
+  (env_var OCAMLPARAM) (env_var DUNE_WORKSPACE))
+ (action
+  (with-stdout-to %{target}
+   (run framework-policy --library starter_routes --build-root %{workspace_root} --compiler %{ocamlc}
+    %{lib:framework-core:framework_core.cmi}
+    %{lib:framework-view:framework_view.cmi}
+    %{lib:framework-http:framework_http.cmi}))))

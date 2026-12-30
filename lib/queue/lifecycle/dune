@@ -1,0 +1,4 @@
+(library
+ (name queue_lifecycle)
+ (public_name framework-queue.lifecycle)
+ (libraries framework-db))

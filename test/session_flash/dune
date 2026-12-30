@@ -1,0 +1,24 @@
+(rule
+ (alias runtest)
+ (deps ../test_account_browser.py ../test_account_catalog.py ../test_account_wire.py
+       ../test_account_startup.py ../test_browser_wire.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:check.py}
+   wire %{exe:../../examples/account_flash/main.exe} %{exe:../../examples/demo/main.exe}
+   %{exe:../account_login_setup.exe} %{dep:../../config/postgresql/account-flash-grants.sql})))
+
+(rule
+ (alias browser)
+ (deps ../test_account_browser.py ../test_account_catalog.py ../test_account_wire.py
+       ../test_account_startup.py ../test_browser_wire.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:check.py}
+   browser %{exe:../../examples/account_flash/main.exe} %{exe:../../examples/demo/main.exe}
+   %{exe:../account_login_setup.exe} %{dep:../../config/postgresql/account-flash-grants.sql}
+   "%{env:FRAMEWORK_TEST_CHROME=}")))
+
+(rule
+ (alias discovery)
+ (deps ../discovery_schema.py)
+ (action (run python3 -B %{dep:discovery.py} %{exe:../../examples/account_flash/main.exe}
+   %{exe:../../examples/demo/main.exe} %{dep:../../docs/inspect-output-v5.schema.json})))
+
+(alias (name runtest) (deps (alias discovery)))

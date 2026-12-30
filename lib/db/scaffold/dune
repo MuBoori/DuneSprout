@@ -1,0 +1,7 @@
+(copy_files ../../scaffold_io/workspace_file.ml)
+
+(library
+ (name repository_scaffold)
+ (public_name framework-db.scaffold)
+ (private_modules workspace_file)
+ (libraries framework-db eio unix))

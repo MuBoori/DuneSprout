@@ -1,0 +1,10 @@
+(library
+ (name framework_audit)
+ (public_name framework-audit)
+ (modules framework_audit)
+ (libraries framework_core framework_crypto base64 digestif))
+
+(install
+ (package framework-audit)
+ (section doc)
+ (files (../../docs/audit.md as audit.md)))

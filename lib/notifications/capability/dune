@@ -1,0 +1,4 @@
+(library
+ (name notice_capability)
+ (public_name framework-notifications.internal)
+ (libraries framework-crypto eio))

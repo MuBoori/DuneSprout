@@ -1,0 +1,4 @@
+(library
+ (name framework_view)
+ (public_name framework-view)
+ (libraries framework_core tyxml tyxml.functor))

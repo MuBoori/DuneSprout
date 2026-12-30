@@ -1,0 +1,4 @@
+(library
+ (name event_plan)
+ (public_name framework-events.plan)
+ (libraries framework-events.bootstrap framework-queue.bootstrap framework-queue.declaration))

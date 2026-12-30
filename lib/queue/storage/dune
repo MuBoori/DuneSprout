@@ -1,0 +1,5 @@
+(library
+ (name queue_storage)
+ (private_modules queue_batch_storage)
+ (public_name framework-queue.storage)
+ (libraries framework-core framework-db framework-queue.declaration))

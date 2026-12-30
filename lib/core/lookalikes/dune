@@ -1,0 +1,3 @@
+(library
+ (name framework_lookalikes)
+ (public_name framework-core.lookalikes))

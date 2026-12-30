@@ -1,0 +1,5 @@
+(library
+ (name framework_storage_handlers)
+ (public_name framework-storage-handlers)
+ (libraries framework-storage framework-storage.bootstrap framework-http framework-core
+  framework-queue.bootstrap framework-queue.declaration))

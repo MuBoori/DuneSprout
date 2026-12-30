@@ -1,0 +1,6 @@
+; The restricted run scope constructors of outbound-02 (policy root
+; Framework_process_grant), used by reviewed command registries only.
+(library
+ (name framework_process_grant)
+ (public_name framework-process.grant)
+ (libraries framework-process framework-process.internal framework-audit.grant))

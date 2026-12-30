@@ -1,0 +1,33 @@
+(test
+ (name declarations)
+ (modules declarations)
+ (libraries framework-queue.declaration framework-queue.bootstrap framework-queue.producer))
+
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+
+(executable
+ (name fixture)
+ (modules fixture route_ledger m20261204020000_create_queue_storage
+          m20261204020001_create_work_items)
+ (libraries batch_example framework-queue.batch_submission framework-core framework-db framework-migrate framework-queue.bootstrap
+            framework-queue.declaration framework-queue.lifecycle framework-queue.producer framework-queue.storage
+            framework-queue.worker framework-queue.maintenance eio_main caqti-eio yojson))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../discovery_schema.py
+       (env_var QUEUE_ROUTED_BATCH_FROZEN))
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree
+    python3 -B %{dep:test_routed_batch.py} %{exe:fixture.exe}
+    %{dep:../../config/postgresql/queue-grants.sql}
+    %{dep:../../config/postgresql/queue-batch-grants.sql}
+    %{dep:../../config/postgresql/queue-batch-cancel-grants.sql}
+    %{dep:../../config/postgresql/queue-batch-retire-grants.sql}
+    %{dep:../../config/postgresql/queue-routes-grants.sql}
+    %{dep:../../config/postgresql/queue-batch-routes-grants.sql}
+    %{dep:../../config/postgresql/queue-batch-routes-cancel-grants.sql}
+    %{dep:../../config/postgresql/queue-budget-cutover.sql}
+    %{dep:../../docs/queue/queue-lease-budgets-v4.schema.json}
+    %{dep:../../config/postgresql/queue-trace-grants.sql})))

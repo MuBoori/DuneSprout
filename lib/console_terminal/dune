@@ -1,0 +1,7 @@
+(library
+ (name framework_console_terminal)
+ (public_name framework-console-terminal)
+ (libraries framework-console eio eio.unix unix)
+ (foreign_stubs
+  (language c)
+  (names console_tty)))

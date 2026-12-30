@@ -1,0 +1,4 @@
+(library
+ (name queue_submission)
+ (public_name framework-queue.submission)
+ (libraries framework-queue.submission_internal))

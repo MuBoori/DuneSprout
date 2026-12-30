@@ -1,0 +1,9 @@
+_build/
+_opam/
+.opam-root/
+.postgres/
+.audit/
+.superpowers/
+.DS_Store
+.env
+*.log

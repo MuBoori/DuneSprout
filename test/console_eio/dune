@@ -1,0 +1,29 @@
+(test
+ (name test_signal_scope)
+ (modules test_signal_scope)
+ (libraries framework-console-eio eio eio_main unix))
+
+(executable
+ (name fixture_main)
+ (modules fixture_main lifecycle_fixture)
+ (libraries framework-console framework-console-eio cmdliner eio eio_main))
+
+(rule
+ (target companion.exe)
+ (action (run cc -std=c11 -Wall -Wextra -Werror %{dep:companion.c} -o %{target})))
+
+(rule
+ (alias wire)
+ (action (run python3 -B %{dep:test_cli.py} %{exe:fixture_main.exe} %{dep:companion.exe})))
+
+(alias (name runtest) (deps (alias wire)))
+
+(rule
+ (alias policy)
+ (action (run python3 -B %{dep:test_policy.py}
+   %{exe:../../bin/policy_main.exe}
+   %{lib:framework-console:framework_console.cmi}
+   %{lib:framework-console-eio:framework_console_eio.cmi}
+   %{lib:cmdliner:cmdliner.cmi} %{lib:yojson:yojson.cmi} %{lib:eio:eio.cmi})))
+
+(alias (name runtest) (deps (alias policy)))

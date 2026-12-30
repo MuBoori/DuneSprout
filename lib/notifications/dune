@@ -1,0 +1,4 @@
+(library
+ (name framework_notifications)
+ (public_name framework-notifications)
+ (libraries framework-notifications.internal))

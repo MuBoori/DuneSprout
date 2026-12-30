@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Run under opam exec in the source archive, outside the installed consumers.
+set -euo pipefail
+unset OCAMLPATH DUNE_BUILD_DIR
+export EIO_BACKEND=posix
+[[ $(ocamlc -version) == 5.5.2 ]]
+[[ $(ocamlfind query -format '%v' postgresql) == 5.4.0+framework1 ]]
+ocamlfind query postgresql.framework-bytecode-abi1
+dune --version
+"$PG_BINDIR/postgres" --version
+dune build --root . --profile release @test/discovery @test/ci_smoke @install
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+prefix="$work/prefix"
+dune install --root . --profile release --prefix "$prefix"
+for manifest in framework-*.opam; do
+  cmp LICENSE "$prefix/doc/${manifest%.opam}/LICENSE"
+done
+for notice in COPYING COPYING.LESSER COPYING.LINKING; do
+  cmp "lib/postgresql_driver/$notice" "$prefix/doc/framework-db/driver/$notice"
+done
+export OCAMLPATH="$prefix/lib"
+export PATH="$prefix/bin:$PATH"
+cd "$work"
+[[ $(ocamlfind query framework-db) == "$prefix/lib/framework-db" ]]
+if [[ $(uname -s) == Linux ]]; then
+  ldd "$prefix/bin/framework-demo" > linkage.txt
+  cat linkage.txt
+  if grep -Fq 'not found' linkage.txt; then exit 1; fi
+  # Require the selected images, even if another system library has the same ABI.
+  check_library() {
+    local soname=$1 expected=$2 actual
+    actual=$(awk -v name="$soname" '$1 == name && $2 == "=>" {print $3}' linkage.txt)
+    [[ -f "$expected" && "$actual" -ef "$expected" ]] || {
+      echo "Unexpected resolution for $soname" >&2
+      exit 1
+    }
+  }
+  check_library libpq.so.5 "$PG_BINDIR/../lib/libpq.so.5"
+  check_library libcrypto.so.3 "$FRAMEWORK_OPENSSL_PREFIX/lib/libcrypto.so.3"
+  check_library libargon2.so.1 "$FRAMEWORK_ARGON2_PREFIX/lib/libargon2.so.1"
+fi
+framework-demo inspect --json > inspect.json
+framework-demo capabilities --json > capabilities.json
+framework-new plain-notes --json > plain.json
+framework-new private-notes --authenticated --json > private.json
+for app in plain-notes private-notes; do
+  (
+    cd "$app"
+    lock="app-$app.opam.locked"
+    test -s "$lock"
+    grep -Fq '"postgresql" {= "5.4.0+framework1"}' "$lock"
+    grep -Fq '"ocaml" {= "5.5.2"}' "$lock"
+    for profile in dev release; do
+      dune build --root . --profile "$profile" @verify
+    done
+  )
+done
+echo "Installed public and authenticated starters verified in dev and release"

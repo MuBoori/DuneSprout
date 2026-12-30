@@ -1,0 +1,35 @@
+{
+  "algorithm": "AES-256-GCM",
+  "source": "NIST CAVS 14.0 gcmDecrypt256.rsp",
+  "group_bits": {
+    "key": 256,
+    "iv": 96,
+    "plaintext": 128,
+    "aad": 128,
+    "tag": 128
+  },
+  "cases": [
+    {
+      "count": 0,
+      "source_line": 5305,
+      "valid": true,
+      "key_hex": "54e352ea1d84bfe64a1011096111fbe7668ad2203d902a01458c3bbd85bfce14",
+      "iv_hex": "df7c3bca00396d0c018495d9",
+      "aad_hex": "7e968d71b50c1f11fd001f3fef49d045",
+      "ciphertext_hex": "426e0efc693b7be1f3018db7ddbb7e4d",
+      "tag_hex": "ee8257795be6a1164d7e1d2d6cac77a7",
+      "plaintext_hex": "85fc3dfad9b5a8d3258e4fc44571bd3b"
+    },
+    {
+      "count": 2,
+      "source_line": 5321,
+      "valid": false,
+      "key_hex": "9a0343f850a6427120f764789ffec6d237447b898fbf51d2182f065d3861497d",
+      "iv_hex": "3deef6f453dd70d92143adcd",
+      "aad_hex": "dbb8226a624520863db6897017b2a4f8",
+      "ciphertext_hex": "e93165935ac18e3a2845d15fe31a9286",
+      "tag_hex": "f5fc50d18766bc3d9e16dd136d45816b",
+      "plaintext_hex": null
+    }
+  ]
+}

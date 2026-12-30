@@ -1,0 +1,45 @@
+# HTTP allocation and multicore experiment
+
+The user explicitly requested the sequence: combine the existing HTTP improvements, measure allocation costs, then test multicore serving and a lower-allocation parser. This document records the implementation scope and conservative defaults for that authorized work.
+
+## Baseline and intent
+
+Use integration commit `0974d52`, supplied by the other project chat. It already combines bounded opt-in keep-alive, framing and header improvements, the qualified direct writer and the committed scalar/NEON JSON encoder. Reuse is permitted only after the direct write completes. Do not reconstruct these changes independently or overwrite the other chat's checkout.
+
+The objective is measured end-to-end HTTP improvement with unchanged admission, authorization, bounds, deadlines and response commitment. Keep OCaml 5.5.2, the existing local switch, the loopback development listener and its production refusal. No native dependency, PQ policy, database driver, HTTP/2, streaming response, general buffer pool or JSON decoder change is included.
+
+## Approaches
+
+The user selected incremental integration, allocation measurement and targeted multicore/parser experiments from the recommendations. Replacing the HTTP backend or introducing a native HTTP parser would add new compatibility and native trust boundaries before establishing the remaining bottleneck. Broad router rewrites are lower priority because the registry already uses indexed paths. This phase therefore reuses the present Eio transport and changes only measured work.
+
+## Experiment structure
+
+Create a managed isolated worktree at the combined baseline. Keep a frozen release baseline and candidate with identical fixture handlers. Both serve the existing 66-route text, numeric and sixteen-record JSON cases, with trace generation enabled and no application credentials. Make mode, source composition, compiler flags and binary hashes explicit.
+
+First measure single-domain managed allocation across parsing, dispatch/rendering and the full socket path. Report native buffer allocations and process RSS separately from managed bytes. A full request uses scheduling and output work that an in-process dispatch benchmark omits; do not add stage timings from incompatible runs or present them as a sampled CPU profile. Exclude startup, define warmup accounting, and retain every sample.
+
+Then compare 1, 2 and 4 HTTP domains using Eio's existing `additional_domains`. This is an **uninstalled benchmark-only experiment**, not a new general application setting. Build a same-source test transport with a narrow Eio.Net wrapper injecting the requested domain manager/count; do not duplicate the listener or modify its public API for the experiment. The fixture's routes, records and declarations are immutable; request scopes, output state and buffers are created inside each connection/request. Audit the entropy source and the injected wrapper. Record the number of domains actually processing requests. Use atomic counters only for fixture instrumentation, outside application policy. No arbitrary application handler, account service, pool or logging sink is declared thread-safe by this experiment. Production defaults stay at one domain.
+
+Single-domain allocation measurements remain separate from multicore timing unless the chosen GC accounting is demonstrated to aggregate all domains correctly. Record process CPU, wall throughput, p50/p95/p99 and peak RSS for multicore. Test connection limits across domains, sequential keep-alive ordering, request scope isolation and cancellation/shutdown. An experiment that does not scale is still a valid result; do not promise linear speedup or automatically enable extra domains.
+
+## Lower-allocation parser
+
+Keep checked OCaml string access and the existing normalized method, target and ordered header representation consumed by ingress. Preserve public facades and existing internal parse entry points. Optimize avoidable request-line splitting, method conversions, header-name/value intermediates and raw-line list construction only where measured useful. A bounded incremental internal head builder may consume raw lines without copying the trailing CR; its representation remains private to the HTTP owner.
+
+The transport retains header byte/count bounds, strict CRLF and obsolete-fold rejection. It must still read/check the bounded entire head before returning parser/framing errors, so malformed wire, oversized heads and unsupported versions keep their established precedence. Header occurrences, including duplicates and empty values, stay ordered. Host checks, Expect, duplicate Content-Length/Transfer-Encoding, integer spelling, chunked framing and size errors remain identical. Do not skip validating unrecognized fields or cache request authority across keep-alive messages.
+
+Freeze the current parser as a test reference before editing it. Extend the existing 74,950-case differential fixture with generated bytes, request-line boundaries, OWS, duplicates, error precedence and head limits. Include real fragmented/pipelined wire cases. Compatibility tests begin green against the old parser; measured allocation/CPU is the missing capability. If an incremental builder is added, write its contract tests and observe the missing-interface failure first. Retain the parser change only with lower managed allocation, exact behavior agreement and no material end-to-end regression; investigate repeatable median regressions exceeding 5%. Treat a sub-5% socket difference as inconclusive when ranges overlap.
+
+## Measurements and comparison
+
+Use the response-checking native load generator, extended with an explicit connection-reuse mode and connection counts. Test it rejects deliberately wrong status/body and observes reuse. Keep fixture clients/headers/body sizes the same across variants. Use 32 clients and a higher-concurrency control when assessing multiple domains; select measured request counts before final timing, alternate/rotate order and use at least three rounds. Coordinate a quiet window with the other project chat only after all builds/tests finish. Retain unsuccessful exploratory results with their reason for exclusion from final timing.
+
+For a fresh Laravel Go comparison, retain the pinned module/toolchain and enable HTTP/1.1 reuse on both sides. Report the framework's 16-request cap and Go's connection lifetime explicitly, or enforce equivalent reconnect behavior in the client. Match total server execution domains with Go GOMAXPROCS where claiming same-core efficiency; also report default-Go separately if measured. Keep cooldowns outside timings and avoid ephemeral-port exhaustion. Report these as bounded loopback fixtures without database/authentication/TLS, not production capacity or language-wide parity.
+
+## Qualification and delivery
+
+Start with compiled inspection and discovery on the isolated baseline. Run focused request-head/framing, HTTP output/wire, all keep-alive cases, real PostgreSQL account wire and keep-alive account cases after product changes. Any writer observation changes require the explicit disposable native browser gate. Preserve warnings 8/74 and ordinary-code policy checks. Run development and release `@all` and forced full suites through the pinned switch, with owned disposable PostgreSQL clusters and application credentials removed. Keep native JSON gates working.
+
+One independent builder check reviews this scope; one independent final review checks retained code, tests and evidence. Fix substantive findings with a reproducing regression. Retain raw samples, hashes, source snapshots and a concise report; remove only this phase's disposable build caches after preserving reproducible sources/binaries. Commit only this phase's changes and coordinate integration with the other project chat. The multicore experiment stays explicitly experimental even if its throughput improves.
+
+Builder choices: exact private parser layout, benchmark fixture instrumentation, iteration counts and safe allocation accounting can be settled from code and measured evidence without another product preference question.

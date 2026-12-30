@@ -1,0 +1,12 @@
+(test
+ (name contention)
+ (libraries framework_crypto framework_crypto_bootstrap framework_crypto_internal
+            eio eio_main))
+
+(rule
+ (alias shared_crypto)
+ (action
+  (progn
+   (run %{exe:contention.exe})
+   (run %{exe:../test_crypto_runtime.exe})
+   (run %{exe:../test_crypto_password.exe}))))

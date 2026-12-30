@@ -1,0 +1,10 @@
+(library
+ (name demo_work_effect)
+ (modules demo_work_effect)
+ (libraries demo_work_tables framework-queue.storage framework-db))
+
+(library
+ (name demo_work_registry)
+ (modules demo_work_registry)
+ (libraries demo_work_submission demo_work_effect framework-db
+  framework-queue.worker framework-queue.bootstrap))

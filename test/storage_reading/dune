@@ -1,0 +1,8 @@
+(executable
+ (name fixture)
+ (libraries framework-storage framework-storage.bootstrap unix eio eio.unix eio_main))
+
+(rule
+ (alias runtest)
+ (enabled_if (or (= %{system} macosx) (= %{system} linux)))
+ (action (run python3 -B %{dep:test_reading.py} %{exe:fixture.exe} %{dep:reading_fault.c})))

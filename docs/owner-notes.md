@@ -1,0 +1,17 @@
+# Owner-private notes
+
+The reviewed notes example links a private screen at `/account/notes` into the same browser stack as sign-in and logout. A signed-in owner can list, add, edit and delete their notes. The HTML forms resolve named route targets and use the session's CSRF token. Each write checks the exact Origin and returns a clean redirect after a confirmed commit. The screen escapes stored note text, and its private responses use the existing cache and content security policies.
+
+Notes are single-line UTF-8 entries of up to 160 bytes. Each owner can keep ten. Edit and delete require the revision shown in the form. Missing, stale and other-owner selections return the same forbidden response. The example uses a single account as the owner of each resource. [Routes](../examples/owner_notes/owner_notes_browser.mli) · [Repository](../examples/owner_notes/owner_notes.mli)
+
+The dedicated `framework_owner_notes` login uses a separate pool from sign-in. Point both pools at the same private socket directory, port and database name. Omitting the port selects 5432, the same target as an explicit port of 5432. Recipient grants refuse a different configured database before invoking the repository. Its column grants allow the account library to lock and recheck live authorization, and allow the repository to modify note content and revisions. It cannot change an existing note's owner, read password verifiers or issue sessions. The reviewed repository obtains the owner from the live grant in the same transaction as the query and explicitly includes that owner in every predicate. Direct SQL executed with the reviewed notes login can see all note rows, so keep that login and the pool within reviewed bootstrap and repository code. [Role grants](../config/postgresql/owner-notes-grants.sql)
+
+## Composition for an authenticated starter
+
+The example keeps the repository and route extension together in a private Dune library. The optional `framework-new --authenticated` profile uses this composition:
+
+1. Register a reviewed resource migration in the generated application's migration manifest. Apply it with the migration role, then grant the resource login the exact table and account-lock columns used by the typed operations.
+2. Open the data pool with the configured login and pass it to the resource routes. Compose the resource extension through `Account_browser.routes_with` in reviewed bootstrap. Keep login, optional registration and session handling on their own bindings. Route registration remains explicit.
+3. Attach owned tests like the example's `@test/owner_notes/browser` gate. It compiles the route manifest, signs in two native browser profiles, starts with distinct PostgreSQL roles, tests simultaneous writes, and attempts cross-owner mutations and revoked requests. [Native fixture](../test/owner_notes/test_browser.py)
+
+The default generated application continues to use the public notes starter. Select the authenticated profile explicitly. [Application generator](application-skeleton.md)

@@ -1,0 +1,14 @@
+(executable
+ (name main)
+ (libraries framework-core framework-http framework-http-pq.bootstrap framework-rate-limit caqti-eio eio eio_main))
+
+(rule
+ (alias qualification)
+ (deps ../http_pq/startup.py ../http_pq/qualify.py ../http_pq/qualify_listener.py ../http_pq/qualify_dispatch.py
+       ../pq_postgres/pki_fixture.py ../test_account_catalog.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:check.py}
+   %{exe:main.exe} %{exe:../../examples/public_rate_limit/main.exe}
+   %{dep:../../lib/http_pq/framework-pq-http-helper}
+   %{dep:../../config/postgresql/public-rate-limit-grants.sql}
+   %{dep:../pq_postgres/rejected-test-root.pem} "%{env:FRAMEWORK_OPENSSL_PREFIX=}")))

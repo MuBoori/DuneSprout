@@ -1,0 +1,6 @@
+{
+  "home.title": "Plan {{today}}",
+  "welcome": "Hello {name}, {total,number} tasks",
+  "minutes#one": "One minute",
+  "minutes#other": "{count,number} minutes"
+}

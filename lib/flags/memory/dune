@@ -1,0 +1,2 @@
+(library (name flag_memory) (public_name framework-flags.memory)
+ (libraries framework-flags framework-flags.bootstrap framework-flags.internal unix))

@@ -1,0 +1,19 @@
+(executable
+ (name sweep_fixture)
+ (modules sweep_fixture)
+ (libraries framework-core framework-view framework-http framework-http.bootstrap
+  framework-testing.http framework-testing.console framework-testing.log framework-mail framework-mail.testing
+  framework-events framework-events.bootstrap framework-events.testing
+  framework-queue.testing framework-queue.bootstrap framework-queue.declaration
+  framework-queue.submission framework-queue.batch_submission framework-queue.chain_submission
+  framework-outbound framework-outbound.fake framework-process framework-process.fake
+  base64 eio eio_main unix))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_sweep.py} %{exe:sweep_fixture.exe})))
+
+(test
+ (name test_log_capture)
+ (modules test_log_capture)
+ (libraries framework-core framework-testing.log eio eio_main))

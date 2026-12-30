@@ -1,0 +1,37 @@
+(library
+ (name notice_tables)
+ (modules notice_tables)
+ (libraries framework-db))
+
+(library
+ (name notice_inbox)
+ (modules notice_inbox)
+ (libraries framework-queue.declaration notice_tables demo_event_tables framework-notifications framework-notifications.internal framework-db))
+
+(library
+ (name notice_plan)
+ (modules notice_plan)
+ (libraries framework-events.bootstrap framework-events.plan framework-notifications framework-notifications.internal
+  framework-queue.declaration))
+
+(library
+ (name notice_account)
+ (modules notice_account)
+ (libraries framework-auth.service framework-db notice_inbox framework-notifications framework-notifications.internal))
+
+(library
+ (name notice_publisher)
+ (modules notice_publisher notice_publication_repository)
+ (private_modules notice_publication_repository)
+ (libraries notice_tables notice_plan demo_event_tables demo_event_store base64
+  framework-notifications framework-notifications.internal framework-crypto framework-auth.service
+  framework-events.bootstrap framework-events.plan framework-queue.bootstrap framework-queue.declaration
+  framework-queue.producer framework-db))
+
+(library
+ (name notice_browser)
+ (modules notice_browser)
+ (libraries notice_publisher notice_account framework-notifications framework-notifications.internal
+  framework-auth.service framework-auth.browser framework-db framework-crypto.bootstrap
+  framework-core framework-view framework-http framework-http.internal framework-queue.bootstrap
+  framework-kit.pagination_links caqti-eio eio))

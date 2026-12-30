@@ -1,0 +1,12 @@
+(test
+ (name test_translation)
+ (modes native)
+ (libraries framework_core framework_view alcotest ptime))
+
+(rule
+ (alias runtest)
+ (deps check_arguments.py
+       ../../lib/core/.framework_core.objs/byte/framework_core__Translation.cmi)
+ (action
+  (run python3 %{dep:check_arguments.py} %{ocamlc}
+   %{dep:../../lib/core/.framework_core.objs/byte/framework_core.cmi})))

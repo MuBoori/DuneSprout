@@ -1,0 +1,20 @@
+# Changelog
+
+## Unreleased
+
+This development snapshot has no stable API or supported production release.
+The package version `0.1.0~dev` identifies work in progress.
+
+### Added
+
+- Typed routes, request validation, rendering and JSON translation catalogs.
+- PostgreSQL repositories, migrations and owner-scoped relationships.
+- Transactional jobs, worker receipts, chains and batches.
+- Offline command discovery and generated application guidance.
+
+### Security and deployment
+
+- The controlled post-quantum HTTP [test matrix](docs/verification/pq-http-preview.md)
+  covers expiry of the server certificate path and refusal of incompatible peers.
+- Production HTTP serving remains disabled. See [security status](docs/security-status.md)
+  and the [release plan](docs/release-plan.md) for outstanding work.

@@ -1,0 +1,13 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-events framework-events.bootstrap framework-events.after-commit
+            framework-http framework-http.internal framework-core framework-db caqti-eio eio eio_main mtime))
+
+(rule
+ (alias after_commit)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_confirmation.py} %{exe:fixture.exe})))
+
+(alias (name runtest) (deps (alias after_commit)))

@@ -1,0 +1,3 @@
+(executable
+ (name main)
+ (libraries framework_core framework_http framework_http_internal eio eio_main mtime))

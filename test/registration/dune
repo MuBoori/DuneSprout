@@ -1,0 +1,33 @@
+(copy_files ../../database/migrations/m20261204100003_create_account_registration.ml)
+
+(copy_files ../../database/migrations/m20261204100004_add_registration_admission.ml)
+
+(executable
+ (name store_fixture)
+ (modules store_fixture m20261204100003_create_account_registration m20261204100004_add_registration_admission)
+ (libraries framework-auth.registration framework-auth.model framework-db framework-kit.demo_data framework-migrate
+  framework-crypto framework-crypto.bootstrap caqti-eio eio eio_main))
+
+(rule
+ (alias store)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B
+    %{dep:test_store.py} %{exe:store_fixture.exe} %{dep:../../config/postgresql/account-registration-grants.sql})))
+(alias (name runtest) (deps (alias store)))
+
+(executable
+ (name browser_fixture)
+ (modules browser_fixture)
+ (libraries framework-account-registration framework-account-registration.browser
+  framework-auth.bootstrap framework-auth.browser framework-auth.admission
+  framework-http framework-http.bootstrap framework-db
+  framework-crypto framework-crypto.bootstrap framework-auth.registration framework-mail framework-mail.testing
+  demo_cli base64 caqti-eio eio eio_main))
+
+(rule
+ (alias browser)
+ (deps ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py
+  ../test_account_browser.py ../test_account_startup.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_browser.py}
+  %{exe:store_fixture.exe} %{exe:browser_fixture.exe} %{exe:../account_login_setup.exe}
+  %{dep:../../config/postgresql/account-registration-grants.sql} "%{env:FRAMEWORK_TEST_CHROME=}")))

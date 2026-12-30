@@ -1,0 +1,14 @@
+(test
+ (name test_changes)
+ (modules test_changes)
+ (libraries framework-db))
+
+(executable
+ (name model_fixture)
+ (modules model_fixture)
+ (libraries framework-db caqti-eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_bulk.py} %{exe:model_fixture.exe})))

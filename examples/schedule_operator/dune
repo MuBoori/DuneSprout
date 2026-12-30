@@ -1,0 +1,64 @@
+(copy_files ../demo/cli_command.ml)
+(copy_files ../demo/cli_command.mli)
+(copy_files ../queue/{demo_work_submission,demo_work_tables,work_item_repository}.ml)
+(copy_files ../queue_worker/{demo_work_effect,demo_work_registry}.ml)
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+(copy_files ../../database/migrations/m20261207010000_create_operator_audit.ml)
+(copy_files ../../database/migrations/m20261207020001_provision_operator_audit.ml)
+(copy_files ../../database/migrations/m20261207111020_add_audit_key_pin.ml)
+(copy_files ../../database/migrations/m20261208120000_add_operator_grants.ml)
+
+(rule
+ (target operator_schema.ml)
+ (action (with-stdout-to %{target}
+  (progn
+   (echo "let document = {fw_schema|")
+   (cat %{dep:../../docs/schedule/schedule-operator-output-v4.schema.json})
+   (echo "|fw_schema}\nlet v3 = {fw_schema|")
+   (cat %{dep:../../docs/schedule/schedule-operator-output-v3.schema.json})
+   (echo "|fw_schema}\nlet v2 = {fw_schema|")
+   (cat %{dep:../../docs/schedule/schedule-operator-output-v2.schema.json})
+   (echo "|fw_schema}\nlet v1 = {fw_schema|")
+   (cat %{dep:../../docs/schedule/schedule-operator-output-v1.schema.json})
+   (echo "|fw_schema}\nlet audit = {fw_schema|")
+   (cat %{dep:../../docs/audit-output-v4.schema.json})
+   (echo "|fw_schema}\nlet audit_v3 = {fw_schema|")
+   (cat %{dep:../../docs/audit-output-v3.schema.json})
+   (echo "|fw_schema}\nlet audit_v2 = {fw_schema|")
+   (cat %{dep:../../docs/audit-output-v2.schema.json})
+   (echo "|fw_schema}\nlet capabilities = {fw_schema|")
+   (cat %{dep:../../docs/capabilities-output-v1.schema.json})
+   (echo "|fw_schema}")))))
+
+(executable
+ (name main)
+ (public_name framework-scheduler)
+ (package framework-schedule-example)
+ (modules main operator_schema cli_command demo_work_submission demo_work_tables work_item_repository
+   demo_work_effect demo_work_registry m20261204020000_create_queue_storage m20261204020001_create_work_items
+   m20261207010000_create_operator_audit m20261207020001_provision_operator_audit m20261207111020_add_audit_key_pin
+   m20261208120000_add_operator_grants)
+ (libraries framework-db framework-migrate framework-schedule framework-schedule.postgres framework-queue.bootstrap
+   framework-queue.storage framework-queue.producer framework-queue.lifecycle framework-queue.declaration
+   framework-queue.dispatch framework-queue.worker framework-audit framework-audit.postgres framework-audit.command
+   framework-audit.grant
+   caqti-eio cmdliner eio eio_main yojson unix))
+
+(install
+ (package framework-schedule-example)
+ (section share)
+ (files grants.sql (../../config/postgresql/audit-grants.sql as audit-grants.sql)))
+
+(install
+ (package framework-schedule-example)
+ (section doc)
+ (files (../../docs/scheduling.md as scheduling.md)
+        (../../docs/schedule/schedule-operator-output-v1.schema.json as schedule-operator-output-v1.schema.json)
+        (../../docs/schedule/schedule-operator-output-v2.schema.json as schedule-operator-output-v2.schema.json)
+        (../../docs/schedule/schedule-operator-output-v3.schema.json as schedule-operator-output-v3.schema.json)
+        (../../docs/schedule/schedule-operator-output-v4.schema.json as schedule-operator-output-v4.schema.json)
+        (../../docs/audit-output-v2.schema.json as audit-output-v2.schema.json)
+        (../../docs/audit-output-v3.schema.json as audit-output-v3.schema.json)
+        (../../docs/audit-output-v4.schema.json as audit-output-v4.schema.json)
+        (../../docs/capabilities-output-v1.schema.json as capabilities-output-v1.schema.json)))

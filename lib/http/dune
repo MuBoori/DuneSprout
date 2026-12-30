@@ -1,0 +1,17 @@
+(library
+ (name framework_http)
+ (modules http)
+ (public_name framework-http)
+ (libraries framework_core framework_view framework_http_internal))
+
+(library
+ (name framework_http_internal)
+ (public_name framework-http.internal)
+ (modules declaration scope reply output ingress contract dispatch http_error request_head)
+ (libraries framework-core.request-context framework_core framework_view eio mtime cohttp))
+
+(library
+ (name framework_http_bootstrap)
+ (public_name framework-http.bootstrap)
+ (modules framework_http_bootstrap)
+ (libraries framework_core framework_view framework_http framework_http_internal eio eio.unix mtime cstruct digestif))

@@ -1,0 +1,4 @@
+(library
+ (name event_discovery)
+ (public_name framework-events.discovery)
+ (libraries framework-events.plan yojson))

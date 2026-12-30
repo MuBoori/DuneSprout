@@ -1,0 +1,87 @@
+; Offline engine and preflight checks. No container engine is contacted: a
+; fake docker answers from a scenario. The live container checks are never
+; attached to runtest.
+(rule
+ (alias runtest)
+ (deps engine.py preflight.py fake_docker.py ../pq_postgres/check_private_docker_socket.py)
+ (action (run python3 -B %{dep:test_engine.py})))
+
+; Offline checks of the authorized native inputs and the volume build driver
+; (inputs.py, build_native.py). A recording fake engine answers; nothing is
+; fetched or built. The live build is run explicitly, never from an alias.
+(rule
+ (alias runtest)
+ (deps inputs.py build_native.py engine.py artifacts.json
+  ../pq_postgres/build_private_linux_native.sh
+  ../../config/native-dependencies.json
+  ../../docs/superpowers/specs/2026-12-07-postgres-container-hosts-design.md)
+ (action (run python3 -B %{dep:test_native_inputs.py})))
+
+; Offline checks of the Linux OCaml stage manifest, its binding to the stage
+; sources (throwaway git checkouts), the stage build driver and its VERIFY on a
+; fabricated tree (stage_manifest.py, build_stage.py). Nothing is built or
+; fetched; the live stage build is run explicitly, never from an alias.
+(rule
+ (alias runtest)
+ (deps engine.py preflight.py inputs.py stage_manifest.py build_stage.py artifacts.json)
+ (action (run python3 -B %{dep:test_stage.py})))
+
+; The postgres-02 container-hosts probe (router_bridge_probe.ml) is built here
+; so warnings 8 and 74 stay errors in every build; the stage build compiles the
+; same source against the installed packages for the live run.
+(executable
+ (name router_bridge_probe)
+ (modules router_bridge_probe)
+ (libraries framework-db-pq.operator framework-db framework-kit.tenant_notes caqti-eio eio eio_main eio.unix uri))
+
+; Offline checks of the container-hosts topology (topology.py), the IPC peer
+; probe's engine path and the postgres-02 record checks (hosts_postgres02.py).
+; A simulated engine answers; no container engine is contacted.
+(rule
+ (alias runtest)
+ (deps engine.py topology.py hosts_postgres02.py ../pq_postgres/linux_peer_probe.py
+  ../pq_postgres/ipc_peer_probe.c ../../lib/db_pq/native/ipc_peer.h
+  (glob_files ../pq_postgres/*.py) (glob_files ../pq_sql_server/*.py) ../discovery_schema.py
+  ../../docs/pq-postgres-private-standby-output-v1.schema.json)
+ (action (run python3 -B %{dep:test_topology.py})))
+
+; Offline checks of the postgres-04 negative matrix (hosts_postgres04.py) against the spec's P2
+; and P3 lists, and of the interposer's configurations, parsers and isolation (interposer.py).
+; No container engine is contacted.
+(rule
+ (alias runtest)
+ (deps engine.py topology.py interposer.py hosts_postgres02.py hosts_postgres04.py
+  ../../docs/superpowers/specs/2026-12-07-postgres-container-hosts-design.md
+  ../test_postgres.ml ../test_native_endpoint.ml ../test_policy.py
+  (glob_files ../pq_postgres/*.py) (glob_files ../pq_sql_server/*.py))
+ (action (run python3 -B %{dep:test_hosts04.py})))
+
+; Offline checks of the container-hosts alias driver (qualify.py): the fixed step order, every
+; skip and failure in both modes against the fake engine (a context name that does not exist
+; included), PASS and PARTIAL (spec Amendment 11), and the result schema. No engine is contacted.
+(rule
+ (alias runtest)
+ (deps qualify.py engine.py preflight.py stage_manifest.py inputs.py fake_docker.py test_engine.py
+  hosts_postgres02.py hosts_postgres04.py interposer.py topology.py artifacts.json dune
+  ../pq_postgres/check_private_docker_socket.py ../discovery_schema.py
+  (glob_files ../pq_postgres/*.py) (glob_files ../pq_sql_server/*.py)
+  ../../docs/pq-postgres-container-hosts-result-v1.schema.json)
+ (action (run python3 -B %{dep:test_qualify.py})))
+
+; The dune profile reaches qualify.py as FW_QUALIFY_PROFILE (the stage binder does not model
+; %{profile} in a rule). Any other profile sets it to "unknown", overriding an outer value, which fails
+; as profile_unknown (Task 7 review m-1).
+(env
+ (dev (env-vars (FW_QUALIFY_PROFILE dev)))
+ (release (env-vars (FW_QUALIFY_PROFILE release)))
+ (_ (env-vars (FW_QUALIFY_PROFILE unknown))))
+
+; The opt-in container-hosts qualification (spec "New opt-in alias", Amendment 11): preflight,
+; isolation, P0-P6, R1-R10 against the local colima engine, for the dune profile's stage. Run it
+; explicitly with `dune build @test/pq_containers/container_hosts --force`; it is never attached
+; to runtest, and (deps (universe)) keeps it from being served from cache. It writes
+; container-hosts-result.json here, in the build directory.
+(rule
+ (alias container_hosts)
+ (deps (universe) engine.py ../discovery_schema.py ../../docs/pq-postgres-container-hosts-result-v1.schema.json)
+ (action (run python3 -B %{dep:qualify.py} --profile-from-env)))

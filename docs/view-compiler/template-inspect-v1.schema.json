@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline template syntax contract v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation", "ok"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "template:inspect"},
+    "ok": {"type": "boolean"},
+    "data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["model", "type_check", "uses"],
+      "properties": {
+        "model": {
+          "type": "object", "additionalProperties": false,
+          "required": ["name", "line", "column"],
+          "properties": {
+            "name": {"type": "string", "maxLength": 1024, "pattern": "^(?:[A-Z][a-zA-Z0-9_]{0,63}\\.)+[a-z][a-zA-Z0-9_]{0,63}(?![\\s\\S])"},
+            "line": {"$ref": "#/$defs/line"}, "column": {"$ref": "#/$defs/column"}
+          }
+        },
+        "type_check": {"const": "deferred_to_ocaml"},
+        "uses": {"type": "array", "maxItems": 1024, "items": {"$ref": "#/$defs/use"}}
+      }
+    },
+    "error": {
+      "type": "object", "additionalProperties": false, "required": ["code", "message"],
+      "properties": {
+        "code": {"enum": ["invalid_template", "input_unreadable", "invalid_arguments"]},
+        "message": {"type": "string", "minLength": 1, "maxLength": 96},
+        "line": {"$ref": "#/$defs/line"}, "column": {"$ref": "#/$defs/column"}
+      },
+      "oneOf": [
+        {"properties": {"code": {"const": "invalid_template"}}, "required": ["line", "column"]},
+        {"properties": {"code": {"enum": ["input_unreadable", "invalid_arguments"]},
+                        "line": {"not": {}}, "column": {"not": {}}}}
+      ]
+    }
+  },
+  "oneOf": [
+    {"required": ["data"], "properties": {"ok": {"const": true}}, "not": {"required": ["error"]}},
+    {"required": ["error"], "properties": {"ok": {"const": false}}, "not": {"required": ["data"]}}
+  ],
+  "$defs": {
+    "line": {"type": "integer", "minimum": 1, "maximum": 32769},
+    "column": {"type": "integer", "minimum": 1, "maximum": 32769},
+    "use": {
+      "type": "object", "additionalProperties": false,
+      "required": ["context", "path", "binding_id", "line", "column"],
+      "properties": {
+        "context": {"enum": ["text", "safe_url", "condition", "list"]},
+        "path": {"type": "string", "maxLength": 1024, "pattern": "^[a-z][a-zA-Z0-9_]{0,63}(?:\\.[a-z][a-zA-Z0-9_]{0,63})+(?![\\s\\S])"},
+        "binding_id": {"type": "integer", "minimum": 0, "maximum": 32768},
+        "line": {"$ref": "#/$defs/line"}, "column": {"$ref": "#/$defs/column"},
+        "item": {
+          "type": "object", "additionalProperties": false, "required": ["id", "name", "line", "column"],
+          "properties": {
+            "id": {"type": "integer", "minimum": 1, "maximum": 32768},
+            "name": {"type": "string", "maxLength": 64, "pattern": "^[a-z][a-zA-Z0-9_]{0,63}(?![\\s\\S])"},
+            "line": {"$ref": "#/$defs/line"}, "column": {"$ref": "#/$defs/column"}
+          }
+        }
+      },
+      "oneOf": [
+        {"properties": {"context": {"const": "list"}}, "required": ["item"]},
+        {"properties": {"context": {"enum": ["text", "safe_url", "condition"]}}, "not": {"required": ["item"]}}
+      ]
+    }
+  }
+}

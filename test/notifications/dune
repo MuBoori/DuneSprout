@@ -1,0 +1,61 @@
+(test
+ (name test_contract)
+ (modules test_contract)
+ (libraries framework-notifications framework-notifications.internal eio eio_main alcotest))
+
+(rule
+ (alias authority)
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-notifications:framework_notifications.cmi}
+   %{lib:framework-notifications.internal:notice_capability.cmi})))
+(alias (name runtest) (deps (alias authority)))
+
+(copy_files ../../database/migrations/m20261204035959_add_recipient_session_lock.ml)
+(copy_files ../../database/migrations/m20261204040000_create_notification_inbox.ml)
+(executable
+ (name migration_fixture)
+ (modules migration_fixture m20261204035959_add_recipient_session_lock m20261204040000_create_notification_inbox)
+ (libraries framework-kit.demo_data framework-db framework-migrate caqti-eio eio_main))
+
+(executable
+ (name inbox_fixture)
+ (modules inbox_fixture)
+ (libraries notice_inbox framework-notifications framework-notifications.internal framework-db caqti-eio eio_main))
+
+(rule
+ (alias storage)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_storage.py}
+  %{exe:migration_fixture.exe} %{dep:../../config/postgresql/notification-grants.sql} %{exe:inbox_fixture.exe} %{exe:recipient_fixture.exe})))
+(alias (name runtest) (deps (alias storage)))
+
+(copy_files ../account_service_fixture.ml)
+(executable
+ (name recipient_fixture)
+ (modules recipient_fixture account_service_fixture)
+ (libraries notice_plan notice_effects notice_publisher framework-queue.bootstrap framework-notifications.internal
+   notice_account notice_inbox framework-notifications framework-auth.service framework-auth.admission
+   framework-core framework-http.internal framework-db framework-crypto framework-crypto.bootstrap
+   eio eio_main caqti-eio mtime))
+
+(rule
+ (target paged_demo_main.ml)
+ (action (with-stdout-to %{target}
+   (cat %{dep:paged_demo_prefix.inc} %{dep:../../examples/demo/main.ml}))))
+
+(executable
+ (name paged_demo_main)
+ (modules paged_demo_main)
+ (link_deps ../../config/http-boundary/demo-boundary.checked)
+ (libraries framework-core framework-http demo_cli demo_data notice_browser demo_application_jobs demo_report_plan notice_plan
+  framework-events.plan framework-events.bootstrap framework_http_bootstrap account_bootstrap
+  framework_db caqti-eio cmdliner eio eio_main unix))
+
+(rule
+ (alias browser)
+ (deps ../account_commit_gate.py ../test_account_browser.py ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py
+       ../test_account_startup.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_browser.py}
+   %{exe:paged_demo_main.exe} %{exe:../account_login_setup.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} %{dep:../../config/postgresql/event-grants.sql}
+   %{dep:../../config/postgresql/notification-grants.sql} "%{env:FRAMEWORK_TEST_CHROME=}" --paged-notices)))

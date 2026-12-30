@@ -1,0 +1,63 @@
+(rule
+ (target qualification_server.exe)
+ (action
+  (run python3 -B %{dep:../../lib/http_pq/native/build_helper.py}
+   --fixed-test --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --source %{dep:../../lib/http_pq/native/server.c}
+   --cert-policy %{dep:../../lib/db_pq/native/cert_policy.h}
+   -- %{cc})))
+
+(rule
+ (alias qualification)
+ (deps startup.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:qualify.py}
+   --server %{dep:qualification_server.exe}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --rsa-certificate %{dep:../pq_postgres/rejected-test-root.pem})))
+
+(executable
+ (name installed_probe)
+ (modules installed_probe)
+ (modes native byte)
+ (libraries framework_core framework_http framework_http_internal framework-http-pq.bootstrap eio eio_main))
+
+(rule
+ (alias typed_dispatch)
+ (deps startup.py qualify.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:qualify_dispatch.py}
+   --worker %{exe:installed_probe.exe}
+   --helper %{dep:../../lib/http_pq/framework-pq-http-helper}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --rsa-certificate %{dep:../pq_postgres/rejected-test-root.pem})))
+
+(executable
+ (name listener_probe)
+ (modules listener_probe)
+ (libraries framework_core framework_http framework-http-pq.bootstrap eio eio_main))
+
+(rule
+ (alias listener)
+ (deps startup.py qualify.py qualify_dispatch.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:qualify_listener.py}
+   --worker %{exe:listener_probe.exe}
+   --helper %{dep:../../lib/http_pq/framework-pq-http-helper}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --rsa-certificate %{dep:../pq_postgres/rejected-test-root.pem})))
+
+(executable
+ (name operator_probe)
+ (modules operator_probe)
+ (libraries framework_core framework_http framework-http-pq.bootstrap eio eio.unix eio_main))
+
+(rule
+ (alias operator)
+ (deps startup.py qualify.py qualify_dispatch.py qualify_listener.py ../pq_postgres/pki_fixture.py)
+ (action
+  (run python3 -B %{dep:qualify_operator.py}
+   --worker %{exe:operator_probe.exe}
+   --helper %{dep:../../lib/http_pq/framework-pq-http-helper}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --rsa-certificate %{dep:../pq_postgres/rejected-test-root.pem})))

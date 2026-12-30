@@ -1,0 +1,4 @@
+(library
+ (name event_after_commit)
+ (public_name framework-events.after-commit)
+ (libraries framework-events framework-events.internal framework-events.bootstrap framework-db eio))

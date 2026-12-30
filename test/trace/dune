@@ -1,0 +1,14 @@
+(executable
+ (name consumer)
+ (libraries framework-core framework-http framework-http.bootstrap framework-db
+  framework-queue.storage framework-queue.producer framework-queue.bootstrap
+  framework-queue.worker framework-queue.declaration caqti-eio eio eio_main))
+
+(rule
+ (alias trace_pg)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_trace.py}
+   %{exe:consumer.exe} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql}
+   %{dep:../../config/postgresql/queue-trace-grants.sql})))
+
+(alias (name runtest) (deps (alias trace_pg)))

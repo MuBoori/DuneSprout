@@ -1,0 +1,4 @@
+(library
+ (name mail_bootstrap)
+ (public_name framework-mail.bootstrap)
+ (libraries framework-mail framework-mail.internal eio cstruct))

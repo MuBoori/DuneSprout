@@ -1,0 +1,4 @@
+(library
+ (name framework_events)
+ (public_name framework-events)
+ (libraries framework-events.internal))

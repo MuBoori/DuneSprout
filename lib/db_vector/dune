@@ -1,0 +1,4 @@
+(library
+ (name framework_db_vector)
+ (public_name framework-db-vector)
+ (libraries framework-db))

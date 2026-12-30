@@ -1,0 +1,64 @@
+# Continuous integration
+
+## Pull requests
+
+[Clean Linux install](../.github/workflows/pull-request.yml) runs on pull
+requests into main, merge queue checks and manual dispatch. The job checks
+the candidate commit selected by GitHub, which can be a synthetic merge.
+It records the commit and SHA-256 of a Git archive. Only tracked archive
+content goes into the [Ubuntu amd64 container](../scripts/ci/linux.Dockerfile).
+The job uses a hosted runner, read-only repository contents, a pinned checkout
+without persisted credentials, no secrets, no shared build cache and no
+publishing step. Keep untrusted PR code off self-hosted runners.
+
+The [bootstrap](../scripts/ci/linux-install.sh) checks the platform and clean
+tree, creates a fresh switch with opam 2.6.1 and OCaml 5.5.2, and provisions
+the checksum-pinned native dependencies. Only the disposable non-root Docker
+build uses the opam option to disable nested sandboxing. Keep opam sandboxing
+enabled on the host. Ubuntu updates and the opam solver use live repositories,
+so record the resolved package list with each run.
+
+The [consumer check](../scripts/ci/verify-install.sh) verifies the repaired
+PostgreSQL binding and ABI marker, compiles the distribution, runs discovery,
+compiler policy tests and real migrations against a disposable cluster.
+It installs into a temporary prefix and checks licenses. On Linux the demo
+must load libpq, libcrypto and libargon2 from their provisioned prefixes.
+The installed CLI runs outside the source tree. Both plain and authenticated starters must build
+`@verify` in development and release. The generated Darwin locks are checked
+for compiler and binding pins. Linux does not install from those locks.
+
+## Reproduce locally
+
+Review the candidate and Dockerfile before running. Use a disposable Docker
+engine with Linux amd64 support. Emulation on ARM can be substantially slower.
+Run from the repository root with a clean commit. Uncommitted changes are
+excluded. Use Bash so an archive failure stops the pipeline.
+
+```bash
+set -eo pipefail
+git rev-parse HEAD
+git archive --format=tar HEAD | docker build --platform linux/amd64 --no-cache \
+  --progress=plain --file scripts/ci/linux.Dockerfile -
+```
+
+The installed test prefix is temporary. Discard the disposable runner or
+engine after the run. No system-wide framework installation is required.
+For a faster check after [local setup](development.md), run
+`opam exec --root .opam-root --switch . -- bash scripts/ci/verify-install.sh`.
+This reuses the host switch and does not demonstrate a clean Linux install.
+
+## Full checks and release evidence
+
+[Framework checks](../.github/workflows/ci.yml) runs on pushes to main,
+version tags matching `v*` and manual dispatch. It retains the Linux and
+macOS matrix, advisory and dependency checks, installed consumers, native
+transport checks and both forced test suites. Run it manually on the trusted
+candidate before tagging. A tag run by itself cannot prevent tag creation.
+
+Repository administrators must separately require **Clean Linux install**
+and review on main. Before relying on protection, verify a successful run
+and a deliberate failure on a throwaway branch, confirm the failure blocks
+merging, then record both run links and the tested commit. Check token
+permissions and fork approval settings on each destination repository.
+A skipped or unstarted job is missing evidence. No workflow here publishes
+packages, changes visibility or configures branch protection.

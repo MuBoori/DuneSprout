@@ -1,0 +1,21 @@
+(library
+ (name compute_example_kernel)
+ (wrapped false)
+ (modules prime_kernel)
+ (flags (:standard -w +8+74 -warn-error +8+74)))
+
+(rule
+ (target kernel.checked)
+ (deps .compute_example_kernel.objs/byte/prime_kernel.cmt
+       .compute_example_kernel.objs/byte/prime_kernel.cmti)
+ (action
+  (progn
+   (run %{bin:framework-policy} %{dep:.compute_example_kernel.objs/byte/prime_kernel.cmt})
+   (run %{bin:framework-policy} --interface %{dep:.compute_example_kernel.objs/byte/prime_kernel.cmti})
+   (write-file %{target} "ok"))))
+
+(executable
+ (name main)
+ (modules main)
+ (libraries compute_example_kernel framework-compute framework-compute.bootstrap eio eio_main mtime.clock.os)
+ (link_deps kernel.checked))

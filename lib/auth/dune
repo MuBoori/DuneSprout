@@ -1,0 +1,6 @@
+(install
+ (section share)
+ (package framework-auth)
+ (files (../../config/postgresql/account-flash-grants.sql as account-flash-grants.sql)
+        (../../database/migrations/m20261205030000_create_session_flash.ml as
+         examples/m20261205030000_create_session_flash.ml)))

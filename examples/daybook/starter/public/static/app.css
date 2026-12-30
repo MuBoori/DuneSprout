@@ -1,0 +1,20 @@
+*{box-sizing:border-box}
+body{max-width:48rem;margin:auto;padding:0 5vw;background:#f8f6ee;color:#143f38;font:1.1rem/1.5 system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:5vh 0 9vh;border-bottom:1px solid #b9c9ba}
+header p:first-child{font:bold 1.75rem Georgia}
+header p:first-child:before{content:"✳";margin-right:.45em;color:#c45428}
+header p:last-child{display:flex;align-items:center;gap:1.2rem;font-weight:700}
+a{color:#45645d;text-underline-offset:.3em;font-weight:400}
+a:hover{color:#ab4015}
+main>p:first-child,footer{font:bold .8rem monospace;letter-spacing:.12em;color:#a0401a}
+h1{font:normal clamp(2.7rem,7vw,4.6rem)/1.05 Georgia;letter-spacing:-.05em;margin:.3em 0 .65em}
+ul{list-style:none;padding:0;counter-reset:steps}
+li{counter-increment:steps;display:flex;align-items:center;gap:1rem;background:white;border:1px solid #d7e0d6;border-radius:1rem;margin:.7rem 0;padding:.5rem 1.25rem}
+li:before{content:counter(steps,decimal-leading-zero);font:1rem monospace;padding:.65rem;background:#dbeddb;border-radius:50%}
+footer{margin:4rem 0;color:#45645d}
+header p:nth-child(2){order:3}
+header p:nth-child(2) a{border:1px solid #b9c9ba;border-radius:2rem;padding:.4rem .9rem;text-decoration:none}
+header p:first-child:before{margin:0;margin-inline-end:.45em}
+main>p:first-child,footer{font:600 1rem system-ui;letter-spacing:normal}
+header{gap:1rem}
+body:has(header p:last-child a[href^="/ar"]){direction:rtl}

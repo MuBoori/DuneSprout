@@ -1,0 +1,6 @@
+; Optional, like request_context: framework-core itself does not need eio.
+(library
+ (name framework_scripted)
+ (public_name framework-core.scripted)
+ (optional)
+ (libraries eio eio.unix mtime unix))

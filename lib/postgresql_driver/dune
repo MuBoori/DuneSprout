@@ -1,0 +1,14 @@
+(library
+ (name framework_pg_driver)
+ (public_name framework-db.driver)
+ (libraries caqti caqti.platform caqti.platform.unix postgresql postgresql.framework-bytecode-abi1 uri ptime unix))
+
+(install
+ (package framework-db)
+ (section doc)
+ (files
+  (README.md as driver/README.md)
+  (COPYING as driver/COPYING)
+  (COPYING.LESSER as driver/COPYING.LESSER)
+  (COPYING.LINKING as driver/COPYING.LINKING)
+  (upstream.patch as driver/upstream.patch)))

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Typed job source preview and creation v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["make:job", "make:job:preview"]},
+    "ok": {"type": "boolean"},
+    "data": {
+      "type": "object", "required": ["name", "version", "path", "next_actions"], "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,47}(?![\\s\\S])"},
+        "version": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "path": {"type": "string", "pattern": "^app/jobs/job_[a-z][a-z0-9_]{0,47}_v[1-9][0-9]{0,4}\\.ml(?![\\s\\S])"},
+        "next_actions": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string", "minLength": 1}},
+        "source": {"type": "string", "minLength": 1}
+      }
+    },
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": ["invalid_job_declaration", "operation_failed"]},
+        "message": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "oneOf": [
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:job:preview"}, "ok": {"const": true},
+                    "data": {"required": ["source"]}}},
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:job"}, "ok": {"const": true},
+                    "data": {"not": {"required": ["source"]}}}},
+    {"required": ["error"], "not": {"required": ["data"]},
+     "properties": {"ok": {"const": false}}}
+  ]
+}

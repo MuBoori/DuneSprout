@@ -1,0 +1,6 @@
+(library
+ (name account_bootstrap)
+ (public_name framework-auth.bootstrap)
+ (modules account_bootstrap)
+ (libraries framework-auth.browser framework-auth.service framework-auth.admission framework-db
+            framework-http.internal framework-crypto framework-crypto.bootstrap eio caqti-eio))

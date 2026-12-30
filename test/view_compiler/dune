@@ -1,0 +1,10 @@
+(rule
+ (alias runtest)
+ (deps test_compiler.py)
+ (action (run python3 -B %{dep:test_compiler.py} %{exe:../../lib/view_compiler/template_compile.exe})))
+
+(rule
+ (alias runtest)
+ (deps test_inspection.py ../discovery_schema.py ../../docs/view-compiler/template-inspect-v1.schema.json)
+ (action (run python3 -B %{dep:test_inspection.py} %{exe:../../lib/view_compiler/template_compile.exe}
+           %{dep:../../docs/view-compiler/template-inspect-v1.schema.json})))

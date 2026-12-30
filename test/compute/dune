@@ -1,0 +1,13 @@
+(test
+ (name test_compute)
+ (modules test_compute)
+ (libraries framework-compute framework-compute.bootstrap eio eio_main))
+
+(rule
+ (target compute_startup_fixture.ml)
+ (action (copy %{dep:../../lib/compute/framework_compute_internal.ml} %{target})))
+
+(test
+ (name test_startup)
+ (modules test_startup compute_startup_fixture)
+ (libraries eio eio_main))

@@ -1,0 +1,4 @@
+(library
+ (name queue_maintenance)
+ (public_name framework-queue.maintenance)
+ (libraries framework-db framework-queue.declaration framework-queue.bootstrap framework-queue.storage framework-queue.lifecycle))

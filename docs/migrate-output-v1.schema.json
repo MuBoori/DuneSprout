@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Migration status, apply and rollback results v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "additionalProperties": false,
+  "$defs": {
+    "version": {"type": "string", "pattern": "^[0-9]{14}(?![\\s\\S])"},
+    "name": {"type": "string", "maxLength": 63, "pattern": "^[a-z_][a-z0-9_]*(?![\\s\\S])"},
+    "checksum": {"type": "string", "pattern": "^[0-9a-f]{64}(?![\\s\\S])"},
+    "status": {
+      "type": "object", "required": ["name", "version", "checksum", "state", "batch"], "additionalProperties": false,
+      "properties": {
+        "version": {"$ref": "#/$defs/version"}, "name": {"$ref": "#/$defs/name"}, "checksum": {"$ref": "#/$defs/checksum"},
+        "state": {"enum": ["applied", "pending"]}, "batch": {}
+      },
+      "oneOf": [
+        {"properties": {"state": {"const": "pending"}, "batch": {"const": null}}},
+        {"properties": {"state": {"const": "applied"}, "batch": {"type": "integer", "minimum": 1, "maximum": 2147483647}}}
+      ]
+    },
+    "step": {
+      "type": "object", "required": ["name", "version", "checksum", "direction", "sql"], "additionalProperties": false,
+      "properties": {
+        "version": {"$ref": "#/$defs/version"}, "name": {"$ref": "#/$defs/name"}, "checksum": {"$ref": "#/$defs/checksum"},
+        "direction": {"enum": ["up", "down"]},
+        "sql": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"type": "string", "minLength": 1}}
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {"const": 1}, "operation": {"enum": ["migrate", "migrate:rollback", "migrate:status"]},
+    "ok": {"type": "boolean"}, "data": {"type": "array", "maxItems": 1024},
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {"code": {"type": "string", "pattern": "^[a-z_]+(?![\\s\\S])"}, "message": {"type": "string"}}
+    }
+  },
+  "oneOf": [
+    {"required": ["error"], "not": {"required": ["data"]}, "properties": {"ok": {"const": false}}},
+    {"required": ["data"], "not": {"required": ["error"]}, "properties": {"ok": {"const": true}, "operation": {"const": "migrate:status"}, "data": {"items": {"$ref": "#/$defs/status"}}}},
+    {"required": ["data"], "not": {"required": ["error"]}, "properties": {"ok": {"const": true}, "operation": {"const": "migrate"}, "data": {"items": {"$ref": "#/$defs/step", "properties": {"direction": {"const": "up"}}}}}},
+    {"required": ["data"], "not": {"required": ["error"]}, "properties": {"ok": {"const": true}, "operation": {"const": "migrate:rollback"}, "data": {"items": {"$ref": "#/$defs/step", "properties": {"direction": {"const": "down"}}}}}}
+  ]
+}

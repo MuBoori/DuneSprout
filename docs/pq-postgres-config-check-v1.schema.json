@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline PostgreSQL deployment configuration check",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "operation"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "check-config"},
+    "valid": {"type": "boolean"},
+    "error": {"const": "input_unavailable"}
+  },
+  "oneOf": [{"required": ["valid"]}, {"required": ["error"]}]
+}

@@ -1,0 +1,665 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PostgreSQL container-hosts qualification result v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "hosts",
+    "outcome",
+    "reason",
+    "last_line",
+    "exit_status",
+    "mode",
+    "profile",
+    "revision",
+    "image_id",
+    "isolation_image_id",
+    "artifacts",
+    "residuals",
+    "steps",
+    "rows"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "hosts": {
+      "const": "containers in one colima Linux VM, not independent machines"
+    },
+    "outcome": {
+      "enum": [
+        "pass",
+        "partial",
+        "skipped",
+        "failed"
+      ]
+    },
+    "reason": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:+-]{1,200}$"
+        },
+        {
+          "const": null
+        }
+      ]
+    },
+    "last_line": {
+      "type": "string",
+      "pattern": "^(PASS|PARTIAL|SKIPPED|FAILED) container-hosts[ :]",
+      "maxLength": 400
+    },
+    "exit_status": {
+      "enum": [
+        0,
+        1
+      ]
+    },
+    "mode": {
+      "enum": [
+        "default",
+        "required"
+      ]
+    },
+    "profile": {
+      "enum": [
+        "dev",
+        "release",
+        null
+      ]
+    },
+    "revision": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        {
+          "const": null
+        }
+      ]
+    },
+    "image_id": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        {
+          "const": null
+        }
+      ]
+    },
+    "isolation_image_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "artifacts": {
+      "type": "array",
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "volume",
+          "sha256"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": [
+              "native",
+              "stage-dev",
+              "stage-release"
+            ]
+          },
+          "volume": {
+            "type": "string",
+            "pattern": "^fw-pq-(native|stage)-[0-9a-z-]{1,80}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "residuals": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 1,
+      "items": {
+        "enum": [
+          "noowners-socket"
+        ]
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/step",
+          "properties": {
+            "step": {
+              "const": "preflight"
+            },
+            "outcome": {
+              "enum": [
+                "ready",
+                "skipped",
+                "failed",
+                "not_run"
+              ]
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/step",
+          "properties": {
+            "step": {
+              "const": "isolation"
+            },
+            "outcome": {
+              "enum": [
+                "pass",
+                "skipped",
+                "failed",
+                "not_run"
+              ]
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/step",
+          "properties": {
+            "step": {
+              "const": "postgres04"
+            },
+            "outcome": {
+              "enum": [
+                "pass",
+                "partial",
+                "skipped",
+                "failed",
+                "not_run"
+              ]
+            }
+          }
+        },
+        {
+          "$ref": "#/$defs/step",
+          "properties": {
+            "step": {
+              "const": "postgres02"
+            },
+            "outcome": {
+              "enum": [
+                "pass",
+                "skipped",
+                "failed",
+                "not_run"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "rows": {
+      "type": "object",
+      "required": [
+        "P0",
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "R1",
+        "R2",
+        "R3",
+        "R4",
+        "R5",
+        "R6",
+        "R7",
+        "R8",
+        "R9",
+        "R10"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "P0": {
+          "$ref": "#/$defs/row"
+        },
+        "P1": {
+          "$ref": "#/$defs/row"
+        },
+        "P2": {
+          "$ref": "#/$defs/row"
+        },
+        "P3": {
+          "$ref": "#/$defs/row"
+        },
+        "P4": {
+          "$ref": "#/$defs/row"
+        },
+        "P5": {
+          "$ref": "#/$defs/row"
+        },
+        "P6": {
+          "$ref": "#/$defs/row"
+        },
+        "R1": {
+          "$ref": "#/$defs/row"
+        },
+        "R2": {
+          "$ref": "#/$defs/row"
+        },
+        "R3": {
+          "$ref": "#/$defs/row"
+        },
+        "R4": {
+          "$ref": "#/$defs/row"
+        },
+        "R5": {
+          "$ref": "#/$defs/row"
+        },
+        "R6": {
+          "$ref": "#/$defs/row"
+        },
+        "R7": {
+          "$ref": "#/$defs/row"
+        },
+        "R8": {
+          "$ref": "#/$defs/row"
+        },
+        "R9": {
+          "$ref": "#/$defs/row"
+        },
+        "R10": {
+          "$ref": "#/$defs/row"
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "outcome": {
+          "const": "pass"
+        },
+        "exit_status": {
+          "const": 0
+        },
+        "reason": {
+          "const": null
+        },
+        "last_line": {
+          "pattern": "^PASS container-hosts 17/17( residual=noowners-socket)?$"
+        },
+        "steps": {
+          "prefixItems": [
+            {
+              "properties": {
+                "outcome": {
+                  "const": "ready"
+                }
+              }
+            },
+            {
+              "properties": {
+                "outcome": {
+                  "const": "pass"
+                }
+              }
+            },
+            {
+              "properties": {
+                "outcome": {
+                  "const": "pass"
+                }
+              }
+            },
+            {
+              "properties": {
+                "outcome": {
+                  "const": "pass"
+                }
+              }
+            }
+          ]
+        },
+        "rows": {
+          "properties": {
+            "P0": {
+              "$ref": "#/$defs/full_row"
+            },
+            "P1": {
+              "$ref": "#/$defs/full_row"
+            },
+            "P2": {
+              "$ref": "#/$defs/full_row"
+            },
+            "P3": {
+              "$ref": "#/$defs/full_row"
+            },
+            "P4": {
+              "$ref": "#/$defs/full_row"
+            },
+            "P5": {
+              "$ref": "#/$defs/full_row"
+            },
+            "P6": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R1": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R2": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R3": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R4": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R5": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R6": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R7": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R8": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R9": {
+              "$ref": "#/$defs/full_row"
+            },
+            "R10": {
+              "$ref": "#/$defs/full_row"
+            }
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "outcome": {
+          "const": "partial"
+        },
+        "reason": {
+          "const": null
+        },
+        "last_line": {
+          "pattern": "^PARTIAL container-hosts [0-9]{1,2}/17 partial=[PR][0-9]{1,2}(,[PR][0-9]{1,2})*( residual=noowners-socket)?$"
+        },
+        "steps": {
+          "prefixItems": [
+            {
+              "properties": {
+                "outcome": {
+                  "const": "ready"
+                }
+              }
+            },
+            {
+              "properties": {
+                "outcome": {
+                  "const": "pass"
+                }
+              }
+            },
+            {
+              "properties": {
+                "outcome": {
+                  "const": "partial"
+                }
+              }
+            },
+            {
+              "properties": {
+                "outcome": {
+                  "const": "pass"
+                }
+              }
+            }
+          ]
+        },
+        "rows": {
+          "properties": {
+            "P0": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "P1": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "P2": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "P3": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "P4": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "P5": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "P6": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R1": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R2": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R3": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R4": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R5": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R6": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R7": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R8": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R9": {
+              "$ref": "#/$defs/ran_row"
+            },
+            "R10": {
+              "$ref": "#/$defs/ran_row"
+            }
+          }
+        }
+      },
+      "$ref": "#/$defs/exit_by_mode"
+    },
+    {
+      "properties": {
+        "outcome": {
+          "const": "skipped"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "last_line": {
+          "pattern": "^SKIPPED container-hosts: [A-Za-z0-9_.:+-]{1,200}$"
+        }
+      },
+      "$ref": "#/$defs/exit_by_mode"
+    },
+    {
+      "properties": {
+        "outcome": {
+          "const": "failed"
+        },
+        "exit_status": {
+          "const": 1
+        },
+        "reason": {
+          "type": "string"
+        },
+        "last_line": {
+          "pattern": "^FAILED container-hosts: [A-Za-z0-9_.:+-]{1,200}$"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": [
+        "outcome",
+        "reason"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "enum": [
+                "pass",
+                "not_run"
+              ]
+            },
+            "reason": {
+              "const": null
+            }
+          }
+        },
+        {
+          "type": "object",
+          "properties": {
+            "outcome": {
+              "const": "partial"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            }
+          }
+        }
+      ],
+      "properties": {
+        "outcome": {
+          "enum": [
+            "pass",
+            "partial",
+            "not_run"
+          ]
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": [
+        "step",
+        "outcome",
+        "last_line"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "step": {
+          "enum": [
+            "preflight",
+            "isolation",
+            "postgres04",
+            "postgres02"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "ready",
+            "pass",
+            "partial",
+            "skipped",
+            "failed",
+            "not_run"
+          ]
+        },
+        "last_line": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 2000
+            },
+            {
+              "const": null
+            }
+          ]
+        }
+      }
+    },
+    "full_row": {
+      "properties": {
+        "outcome": {
+          "const": "pass"
+        }
+      }
+    },
+    "ran_row": {
+      "properties": {
+        "outcome": {
+          "enum": [
+            "pass",
+            "partial"
+          ]
+        }
+      }
+    },
+    "exit_by_mode": {
+      "oneOf": [
+        {
+          "properties": {
+            "mode": {
+              "const": "default"
+            },
+            "exit_status": {
+              "const": 0
+            }
+          }
+        },
+        {
+          "properties": {
+            "mode": {
+              "const": "required"
+            },
+            "exit_status": {
+              "const": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

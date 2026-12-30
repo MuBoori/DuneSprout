@@ -1,0 +1,6 @@
+(library
+ (name admission)
+ (public_name framework-auth.admission)
+ (wrapped true)
+ (modules admission)
+ (libraries framework-auth.model framework-db))

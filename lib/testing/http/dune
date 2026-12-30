@@ -1,0 +1,4 @@
+(library
+ (name framework_test_http)
+ (public_name framework-testing.http)
+ (libraries framework-testing.internal framework-core framework-http framework-http.bootstrap eio yojson))

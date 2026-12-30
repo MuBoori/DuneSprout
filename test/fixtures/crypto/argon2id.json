@@ -1,0 +1,37 @@
+{
+  "rfc9106": {
+    "source": "https://www.rfc-editor.org/rfc/rfc9106.html#section-5.3",
+    "memory_kib": 32,
+    "passes": 3,
+    "lanes": 4,
+    "threads": 1,
+    "version": 19,
+    "password_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt_hex": "02020202020202020202020202020202",
+    "secret_hex": "0303030303030303",
+    "ad_hex": "040404040404040404040404",
+    "tag_hex": "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659"
+  },
+  "fixed_profile": {
+    "source": "docs/verification/argon2-native-2026-12-04.md",
+    "memory_kib": 65536,
+    "passes": 3,
+    "lanes": 4,
+    "threads": 1,
+    "version": 19,
+    "password_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt_hex": "02020202020202020202020202020202",
+    "tag_hex": "fedd802b86b17230843c6d3f025c81d3f472fbf9daaf26897fa88844732167ec"
+  },
+  "candidate_profile": {
+    "source": "docs/verification/argon2-rehash-candidate.md",
+    "memory_kib": 65536,
+    "passes": 4,
+    "lanes": 4,
+    "threads": 1,
+    "version": 19,
+    "password_hex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt_hex": "02020202020202020202020202020202",
+    "tag_hex": "e75f65ca122b17343ce8a88c7bcc12b289c1ddd373a1cd2370ee9099d3cbf23e"
+  }
+}

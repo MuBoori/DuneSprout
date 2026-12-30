@@ -1,0 +1,7 @@
+(library
+ (name notice_effects)
+ (modules notice_effects notice_evidence)
+ (private_modules notice_evidence)
+ (libraries notice_tables notice_plan demo_event_tables framework-events.plan framework-events.bootstrap
+            framework-queue.declaration framework-queue.bootstrap framework-queue.worker
+            framework-queue.maintenance framework-queue.lifecycle framework-db))

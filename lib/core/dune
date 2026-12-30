@@ -1,0 +1,6 @@
+(library
+ (name framework_core)
+ (public_name framework-core)
+ (libraries jsonm)
+ (foreign_stubs (language c) (names json_scan_stubs)
+  (flags (:standard -Wall -Wextra -Werror))))

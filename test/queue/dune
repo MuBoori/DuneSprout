@@ -1,0 +1,179 @@
+(test
+ (name test_declaration)
+ (modules test_declaration)
+ (libraries framework-queue.declaration alcotest))
+
+(test
+ (name test_registry)
+ (modules test_registry)
+ (libraries framework-queue.declaration framework-queue.bootstrap alcotest))
+
+(test
+ (name test_lifecycle)
+ (modules test_lifecycle)
+ (libraries framework-queue.lifecycle framework-db alcotest))
+
+(rule
+ (alias queue_roles)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_roles.py}
+   %{exe:../../examples/demo/main.exe} %{dep:../../config/postgresql/queue-grants.sql})))
+
+(alias
+ (name runtest)
+ (deps (alias queue_roles)))
+
+(executable
+ (name producer_fixture)
+ (modules producer_fixture)
+ (libraries demo_work_submission framework-queue.bootstrap framework-db eio_main caqti-eio))
+
+(rule
+ (alias queue_producer)
+ (deps ../account_commit_gate.py ../test_account_catalog.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_producer.py}
+   %{exe:../../examples/demo/main.exe} %{exe:producer_fixture.exe} %{exe:composition_fixture.exe}
+   %{dep:../../config/postgresql/queue-grants.sql})))
+
+(alias
+ (name runtest)
+ (deps (alias queue_producer)))
+
+(rule
+ (alias queue_producer_policy)
+ (deps
+  (glob_files ../../lib/queue/producer/.queue_producer.objs/byte/*.cmi)
+  (glob_files ../../examples/queue/.demo_work_submission.objs/byte/*.cmi))
+ (action
+  (run python3 -B %{dep:test_producer_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-queue.storage:queue_storage.cmi}
+   %{lib:framework-queue.scaffold:queue_scaffold.cmi}
+   %{lib:framework-queue.declaration:queue_declaration.cmi}
+   %{lib:framework-queue.bootstrap:queue_bootstrap.cmi}
+   %{lib:framework-queue.native:queue_native.cmi}
+   %{lib:framework-queue.lifecycle:queue_lifecycle.cmi}
+   %{dep:../../lib/queue/producer/.queue_producer.objs/byte/queue_producer.cmi}
+   %{dep:../../examples/queue/.demo_work_submission.objs/byte/demo_work_submission.cmi}
+   %{dep:../../examples/queue/.demo_work_tables.objs/byte/demo_work_tables.cmi}
+   %{lib:framework-db:framework_db.cmi})))
+
+(alias
+ (name runtest)
+ (deps (alias queue_producer_policy)))
+
+(rule
+ (alias queue_commands)
+ (deps ../test_account_catalog.py ../discovery_schema.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_commands.py}
+   %{exe:../../examples/demo/main.exe} %{dep:../../config/postgresql/queue-grants.sql}
+   %{dep:../../config/postgresql/event-grants.sql})))
+
+(alias
+ (name runtest)
+ (deps (alias queue_commands)))
+
+(rule
+ (alias benchmark_submit)
+ (deps ../test_account_catalog.py benchmark_outcomes.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+   %{dep:benchmark_submit.py} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql})))
+
+(rule
+ (alias benchmark_admission_profile)
+ (deps ../test_account_catalog.py benchmark_outcomes.py admission_profile.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+   %{dep:benchmark_submit.py} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} --admission-profile)))
+
+(executable
+ (name composition_fixture)
+ (modules composition_fixture)
+ (libraries demo_work_submission framework-queue.producer framework-queue.bootstrap framework-db eio eio_main caqti-eio))
+
+(rule
+ (alias benchmark_worker_live)
+ (deps ../test_account_catalog.py benchmark_outcomes.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+   %{dep:benchmark_submit.py} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} --worker)))
+
+(rule
+ (alias benchmark_worker)
+ (deps ../test_account_catalog.py benchmark_outcomes.py benchmark_worker.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+   %{dep:benchmark_submit.py} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} --drain-pooled ./%{exe:benchmark_producer.exe})))
+
+(executable
+ (name benchmark_producer)
+ (modules benchmark_producer)
+ (libraries demo_work_submission demo_work_registry framework-db framework-queue.lifecycle caqti-eio eio eio_main mtime))
+
+(rule
+ (alias benchmark_pooled_producer)
+ (deps ../test_account_catalog.py benchmark_outcomes.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+   %{dep:benchmark_submit.py} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} --pooled ./%{exe:benchmark_producer.exe})))
+
+(rule
+ (alias benchmark_reporting)
+ (deps benchmark_outcomes.py)
+ (action (run python3 -B %{dep:test_benchmark_outcomes.py})))
+(alias (name runtest) (deps (alias benchmark_reporting)))
+
+(rule
+ (alias queue_failed)
+ (deps ../test_account_catalog.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_failed.py}
+  %{exe:../../examples/demo/main.exe} %{dep:../../config/postgresql/queue-grants.sql}
+  %{dep:../../docs/queue-failed-output-v1.schema.json})))
+(alias (name runtest) (deps (alias queue_failed)))
+
+(rule
+ (alias queue_retry)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_retry.py}
+  %{exe:../../examples/demo/main.exe} %{dep:../../config/postgresql/queue-grants.sql}
+  %{dep:../../config/postgresql/queue-retry-grants.sql} %{dep:../../docs/queue-retry-output-v2.schema.json})))
+(alias (name runtest) (deps (alias queue_retry)))
+
+(rule
+ (alias queue_retry_exhaustion)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_retry_exhaustion.py}
+  %{exe:../../examples/demo/main.exe} %{dep:../../config/postgresql/queue-grants.sql}
+  %{dep:../../config/postgresql/queue-retry-grants.sql})))
+(alias (name runtest) (deps (alias queue_retry_exhaustion)))
+
+(copy_files ../../examples/queue/work_item_repository.ml)
+(copy_files ../../examples/queue_worker/demo_work_effect.ml)
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+(copy_files ../../database/migrations/m20261204060000_create_work_retries.ml)
+
+(executable
+ (name unique_fixture)
+ (modules unique_fixture work_item_repository demo_work_effect
+  m20261204020000_create_queue_storage m20261204020001_create_work_items m20261204060000_create_work_retries)
+ (libraries framework-db framework_migrate demo_work_tables framework-queue.declaration
+  framework-queue.lifecycle framework-queue.bootstrap framework-queue.storage framework-queue.producer
+  framework-queue.worker eio_main caqti-eio))
+
+(rule
+ (alias queue_uniqueness)
+ (deps ../test_account_catalog.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_uniqueness.py}
+   %{exe:unique_fixture.exe} %{dep:../../config/postgresql/queue-grants.sql}
+   %{dep:../../config/postgresql/queue-retry-grants.sql} %{dep:../../config/postgresql/queue-unique-grants.sql}
+   %{dep:../../config/postgresql/queue-unique-retry-grants.sql})))
+(alias (name runtest) (deps (alias queue_uniqueness)))

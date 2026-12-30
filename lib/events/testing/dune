@@ -1,0 +1,4 @@
+(library
+ (name event_testing)
+ (public_name framework-events.testing)
+ (libraries framework-events framework-events.internal framework-events.bootstrap))

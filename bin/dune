@@ -1,0 +1,180 @@
+(executable
+ (name policy_main)
+ (modules policy_main policy_provenance policy_inputs)
+ (public_name framework-policy)
+ (package framework-policy)
+ (libraries framework_policy compiler-libs.common unix))
+
+(executable
+ (name demo_boundary_check)
+ (modules demo_boundary_check)
+ (libraries compiler-libs.common framework_policy yojson digestif unix))
+
+(copy_files ../lib/scaffold_io/workspace_tree.ml)
+
+(executable
+ (name framework_new)
+ (modules framework_new workspace_tree app_template app_entry_template app_auth_template app_auth_sources app_frontend_sources app_registration_sources app_recovery_sources app_local_mail_sources app_common_sources app_cli_schemas app_lock)
+ (public_name framework-new)
+ (package framework-kit)
+ (libraries framework-core cmdliner yojson eio eio_main cstruct unix))
+
+(executable
+ (name gen_app_auth_sources)
+ (modules gen_app_auth_sources))
+
+(rule
+ (target app_auth_sources.ml)
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:gen_app_auth_sources.exe}
+    ACCOUNT.md %{dep:scaffold_account.md}
+    app/repositories/owner_notes.ml %{dep:../examples/owner_notes/owner_notes.ml}
+    app/repositories/owner_notes.mli %{dep:../examples/owner_notes/owner_notes.mli}
+    bootstrap/account_page.ml %{dep:../examples/owner_notes/account_page.ml}
+    bootstrap/owner_notes_browser.ml %{dep:../examples/owner_notes/owner_notes_browser.ml}
+    bootstrap/owner_notes_browser.mli %{dep:../examples/owner_notes/owner_notes_browser.mli}
+    bootstrap/account_setup_operator.ml %{dep:../examples/owner_notes/account_setup_operator.ml}
+    config/account-grants.sql %{dep:../config/postgresql/account-grants.sql}
+    config/account-rehash-grants.sql %{dep:../config/postgresql/account-rehash-grants.sql}
+    config/owner-notes-grants.sql %{dep:../config/postgresql/owner-notes-grants.sql}
+    config/native-job-grants.sql %{dep:../config/postgresql/native-job-grants.sql}
+    database/migrations/m20261204010000_create_account_login.ml %{dep:../database/migrations/m20261204010000_create_account_login.ml}
+    database/migrations/m20261204035959_add_recipient_session_lock.ml %{dep:../database/migrations/m20261204035959_add_recipient_session_lock.ml}
+    database/migrations/m20261205020000_create_owner_notes.ml %{dep:../database/migrations/m20261205020000_create_owner_notes.ml}))))
+
+(executable
+ (name embed_schemas)
+ (modules embed_schemas))
+
+(rule
+ (target app_common_sources.ml)
+ (action (with-stdout-to %{target}
+   (run %{exe:gen_app_auth_sources.exe}
+    AGENTS.md %{dep:scaffold_agents.md}
+    tools/embed_docs.ml %{dep:gen_app_auth_sources.ml}
+    bootstrap/migration_status.ml %{dep:../examples/demo/migration_status.ml}
+    bootstrap/snapshot_report.ml %{dep:../examples/demo/snapshot_report.ml}
+    bootstrap/online_index_commands.ml %{dep:../examples/demo/online_index_commands.ml}
+    bootstrap/catalog_report.ml %{dep:../examples/demo/catalog_report.ml}
+    bootstrap/route_report.ml %{dep:../examples/demo/route_report.ml}
+    bootstrap/schema_selection.ml %{dep:../examples/demo/schema_selection.ml}
+    config/audit-grants.sql %{dep:../config/postgresql/audit-grants.sql}
+    database/audit/m20261207010000_create_operator_audit.ml %{dep:../database/migrations/m20261207010000_create_operator_audit.ml}
+    database/audit/m20261207020001_provision_operator_audit.ml %{dep:../database/migrations/m20261207020001_provision_operator_audit.ml}
+    database/audit/m20261207111020_add_audit_key_pin.ml %{dep:../database/migrations/m20261207111020_add_audit_key_pin.ml}
+    database/audit/m20261208120000_add_operator_grants.ml %{dep:../database/migrations/m20261208120000_add_operator_grants.ml}))))
+
+(rule
+ (target app_cli_schemas.ml)
+ (deps (:documents
+   ../docs/audit-output-v2.schema.json
+   ../docs/audit-output-v3.schema.json
+   ../docs/audit-output-v4.schema.json
+   ../docs/capabilities-output-v1.schema.json
+   ../docs/cli-output-v1.schema.json
+   ../docs/db-columns-v1.schema.json
+   ../docs/db-columns-v2.schema.json
+   ../docs/db-columns-v3.schema.json
+   ../docs/db-columns-v4.schema.json
+   ../docs/db-has-index-v1.schema.json
+   ../docs/db-has-index-v2.schema.json
+   ../docs/db-has-index-v3.schema.json
+   ../docs/db-has-index-v4.schema.json
+   ../docs/db-indexes-v1.schema.json
+   ../docs/db-indexes-v2.schema.json
+   ../docs/db-indexes-v3.schema.json
+   ../docs/db-indexes-v4.schema.json
+   ../docs/db-show-v1.schema.json
+   ../docs/db-show-v2.schema.json
+   ../docs/db-show-v3.schema.json
+   ../docs/db-show-v4.schema.json
+   ../docs/db-table-v1.schema.json
+   ../docs/db-table-v2.schema.json
+   ../docs/db-table-v3.schema.json
+   ../docs/db-table-v4.schema.json
+   ../docs/docs-output-v1.schema.json
+   ../docs/inspect-output-v7.schema.json
+   ../docs/inspect-output-v11.schema.json
+   ../docs/inspect-output-v12.schema.json
+   ../docs/inspect-output-v13.schema.json
+   ../docs/inspect-output-v14.schema.json
+   ../docs/inspect-output-v15.schema.json
+   ../docs/inspect-output-v16.schema.json
+   ../docs/inspect-output-v17.schema.json
+   ../docs/inspect-output-v18.schema.json
+   ../docs/inspect-output-v19.schema.json
+   ../docs/inspect-output-v20.schema.json
+   ../docs/inspect-output-v21.schema.json
+   ../docs/inspect-output-v22.schema.json
+   ../docs/inspect-output-v23.schema.json
+   ../docs/inspect-output-v24.schema.json
+   ../docs/inspect-output-v25.schema.json
+   ../docs/inspect-output-v26.schema.json
+   ../docs/inspect-output-v27.schema.json
+   ../docs/inspect-output-v28.schema.json
+   ../docs/make-job-output-v1.schema.json
+   ../docs/make-package-output-v1.schema.json
+   ../docs/make-policy-output-v1.schema.json
+   ../docs/make-resource-output-v1.schema.json
+   ../docs/make-repository-output-v1.schema.json
+   ../docs/make-migration-output-v1.schema.json
+   ../docs/make-migration-output-v2.schema.json
+   ../docs/migrate-bootstrap-v1.schema.json
+   ../docs/migrate-index-output-v1.schema.json
+   ../docs/migrate-output-v1.schema.json
+   ../docs/migrate-snapshots-v1.schema.json
+   ../docs/notes-output-v1.schema.json
+   ../docs/notes-output-v2.schema.json
+   ../docs/notes-output-v3.schema.json
+   ../docs/notes-output-v4.schema.json
+   ../docs/schema-output-v1.schema.json
+   ../docs/verify-output-v1.schema.json))
+ (action (with-stdout-to %{target} (run %{exe:embed_schemas.exe} %{documents}))))
+
+(rule
+ (target app_registration_sources.ml)
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:gen_app_auth_sources.exe}
+    bootstrap/registration_bootstrap.ml %{dep:../examples/owner_notes/registration_bootstrap.ml}
+    config/account-registration-grants.sql %{dep:../config/postgresql/account-registration-grants.sql}
+    config/account-registration-worker-grants.sql %{dep:../config/postgresql/account-registration-worker-grants.sql}
+    database/migrations/m20261204100003_create_account_registration.ml %{dep:../database/migrations/m20261204100003_create_account_registration.ml}
+    database/migrations/m20261204100004_add_registration_admission.ml %{dep:../database/migrations/m20261204100004_add_registration_admission.ml}))))
+
+
+(rule
+ (target app_frontend_sources.ml)
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:gen_app_auth_sources.exe}
+    bootstrap/owner_notes_frontend.ml %{dep:../examples/owner_notes/frontend/owner_notes_frontend.ml}
+    public/static/notes.js %{dep:../examples/owner_notes/frontend/notes.js}
+    public/static/notes.css %{dep:../examples/owner_notes/frontend/notes.css}))))
+
+(rule
+ (target app_local_mail_sources.ml)
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:gen_app_auth_sources.exe}
+    bootstrap/local_mail_bootstrap.ml %{dep:../examples/owner_notes/local_mail_bootstrap.ml}))))
+
+(rule
+ (target app_recovery_sources.ml)
+ (action
+  (with-stdout-to %{target}
+   (run %{exe:gen_app_auth_sources.exe}
+    bootstrap/recovery_bootstrap.ml %{dep:../examples/owner_notes/recovery_bootstrap.ml}
+    config/account-recovery-grants.sql %{dep:../config/postgresql/account-recovery-grants.sql}
+    config/account-recovery-worker-grants.sql %{dep:../config/postgresql/account-recovery-worker-grants.sql}
+    database/migrations/m20261204100000_create_account_recovery.ml %{dep:../database/migrations/m20261204100000_create_account_recovery.ml}
+    database/migrations/m20261204100001_add_recovery_mail_outbox.ml %{dep:../database/migrations/m20261204100001_add_recovery_mail_outbox.ml}
+    database/migrations/m20261204100002_add_account_recovery_admission.ml %{dep:../database/migrations/m20261204100002_add_account_recovery_admission.ml}))))
+
+(executable
+ (name framework_grant)
+ (modules framework_grant)
+ (public_name framework-grant)
+ (package framework-grant)
+ (libraries framework_grant_issuer cmdliner yojson))

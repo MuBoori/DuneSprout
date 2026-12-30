@@ -1,0 +1,29 @@
+(test
+ (name test_signed_url)
+ (modules test_signed_url)
+ (modes native)
+ (libraries framework_signed_url framework_signed_url_internal framework_core framework_http
+  framework_crypto framework_crypto_bootstrap alcotest eio eio_main))
+
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework_signed_url framework_signed_url_internal framework_core framework_http
+  framework_http_internal framework_http_bootstrap framework_crypto framework_crypto_bootstrap eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps wire_support.py)
+ (action (run python3 -B %{dep:test_wire.py} %{exe:fixture.exe})))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -B %{dep:check_types.py} %{ocamlc}
+    %{dep:../../lib/signed_url/.framework_signed_url.objs/byte/framework_signed_url.cmi}
+    %{dep:../../lib/signed_url/internal/.framework_signed_url_internal.objs/byte/framework_signed_url_internal.cmi}
+    %{dep:../../lib/core/.framework_core.objs/byte/framework_core.cmi}
+    %{dep:../../lib/http/.framework_http.objs/byte/framework_http.cmi}
+    %{dep:../../lib/http/.framework_http_internal.objs/byte/framework_http_internal.cmi}
+    %{dep:../../lib/crypto/.framework_crypto.objs/byte/framework_crypto.cmi}
+    %{dep:../../lib/crypto/.framework_crypto_internal.objs/byte/framework_crypto_internal.cmi})))

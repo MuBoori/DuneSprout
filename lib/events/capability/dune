@@ -1,0 +1,3 @@
+(library
+ (name event_capability)
+ (public_name framework-events.internal))

@@ -1,0 +1,5 @@
+(executable
+ (name main)
+ (public_name framework-pq-wal-receiver)
+ (package framework-db-pq-wal)
+ (libraries framework-db-pq-wal.startup unix caqti-eio eio eio_main eio.unix))

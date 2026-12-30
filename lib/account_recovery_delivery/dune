@@ -1,0 +1,4 @@
+(library
+ (name account_recovery_delivery)
+ (public_name framework-account-recovery)
+ (libraries framework-auth.recovery framework-auth.model framework-db framework-crypto framework-mail))

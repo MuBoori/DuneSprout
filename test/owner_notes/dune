@@ -1,0 +1,18 @@
+(copy_files ../../database/migrations/m20261205020000_create_owner_notes.ml)
+(executable
+ (name owner_notes_fixture)
+ (modules owner_notes_fixture m20261205020000_create_owner_notes)
+ (libraries owner_notes_app framework-auth.bootstrap framework-auth.browser framework-db
+  framework-http framework-http.bootstrap demo_cli framework-kit.demo_data framework-migrate caqti-eio eio eio_main))
+(rule
+ (alias browser)
+ (deps ../test_account_browser.py ../test_account_catalog.py ../test_account_wire.py
+  ../test_browser_wire.py ../test_account_startup.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_browser.py}
+  %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe} %{exe:owner_notes_fixture.exe}
+  %{dep:../../config/postgresql/owner-notes-grants.sql} "%{env:FRAMEWORK_TEST_CHROME=}")))
+
+(test
+ (name test_account_page)
+ (modules test_account_page)
+ (libraries owner_notes_app))

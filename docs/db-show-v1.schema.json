@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live PostgreSQL table listing v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok", "data"],
+  "additionalProperties": false,
+  "$defs": {
+    "table": {"type": "string", "maxLength": 63, "pattern": "^[a-z_][a-z0-9_]*(?![\\s\\S])"}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "db:show"},
+    "ok": {"const": true},
+    "data": {
+      "type": "object",
+      "required": ["schema", "tables", "next_after"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "public"},
+        "tables": {"type": "array", "maxItems": 32, "uniqueItems": true, "items": {"$ref": "#/$defs/table"}},
+        "next_after": {"oneOf": [{"const": null}, {"$ref": "#/$defs/table"}]}
+      }
+    }
+  }
+}

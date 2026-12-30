@@ -1,0 +1,10 @@
+(executable
+ (name process_one)
+ (modules process_one)
+ (libraries demo_work_effect demo_work_registry framework-db framework-queue.worker framework-queue.bootstrap caqti-eio eio_main))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_stack.py}
+   %{exe:../../examples/demo/main.exe} %{exe:../queue/producer_fixture.exe} %{exe:process_one.exe}
+   %{exe:../queue_retention/retention_fixture.exe} %{dep:../../config/postgresql/queue-grants.sql})))

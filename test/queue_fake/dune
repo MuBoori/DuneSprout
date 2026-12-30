@@ -1,0 +1,32 @@
+(library
+ (name submission_example)
+ (modules submission_example)
+ (libraries framework-queue.submission))
+
+(test
+ (name test_fake)
+ (modules test_fake)
+ (libraries submission_example framework-queue.submission framework-queue.testing
+            framework-queue.bootstrap framework-queue.declaration))
+
+(library
+ (name batch_example)
+ (modules batch_example)
+ (libraries framework-queue.batch_submission))
+
+(test
+ (name test_batch_fake)
+ (modules test_batch_fake)
+ (libraries batch_example framework-core framework-queue.batch_submission framework-queue.testing
+            framework-queue.bootstrap framework-queue.declaration))
+
+(library
+ (name chain_example)
+ (modules chain_example)
+ (libraries framework-queue.chain_submission))
+
+(test
+ (name test_chain_fake)
+ (modules test_chain_fake)
+ (libraries chain_example framework-core framework-queue.chain_submission framework-queue.testing
+            framework-queue.bootstrap framework-queue.declaration))

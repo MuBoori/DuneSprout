@@ -1,0 +1,56 @@
+# Provider milestone review and decisions — 2026-12-04
+
+The cryptographic provider milestone is complete at code revision `4aa902d44ec9b967fffe8941374988eeb2264232`. The full framework remains under development. This review does not qualify production transport, authentication, sessions or the complete Laravel acceptance inventory. The [provider qualification](crypto-provider-2026-12-04.md) records the primitive, native fault, installation, audit and benchmark evidence and its limits.
+
+An independent review covered the branch from the initial architecture commit `d32905f3497b382a9ca20ba3590b29407fb760dd` through `61d81ddfdf3c77c53852d78efb313a8b375921d4`. It found two Important issues and three previously deferred PostgreSQL improvements. A single fix commit, `4aa902d`, addressed all five. The scoped independent re-review found all five addressed and no new breakage.
+
+| Finding | Result and regression evidence |
+| --- | --- |
+| Foreign-domain database admission could enter a callback or mark the owner's work for rollback | Manager, pool, work and session entry check immutable domain identity first. Four new real-database cases verify `Closed`, no foreign callback, and owner commits, including already-entered work and a bare domain without an Eio handler. Existing same-domain nesting/overlap controls remain. |
+| HTTP fatal errors could be swallowed by the outer listener or an aggregate exception catch | One private classifier propagates fatal causes through dispatch, connection handling and the Eio listener. Controlled out-of-memory/stack-overflow constructors and a nested mixed aggregate reach the supervisor over real loopback connections. Ordinary errors retain the fixed 500 response. Actual resource exhaustion is outside this test. |
+| Repeated query predicates and ordering lists could evade parameter-count limits | Constructors bound predicates to 64 leaves, including TRUE, and ordering to 32 terms before concatenation or unbounded traversal. Tests cover shared/repeated predicates, the first excess term and a cyclic ordering list. |
+| Generated migrations lacked a working cross-directory registration recipe | The guide now specifies the exact Dune copy rule, module list, ordered manifest and inventory update. An owned scratch checkout compiled it, passed repository tests and previewed both migrations against disposable databases. |
+| Vendored conversion source was described as unchanged | The record identifies its leading Dune source-location directive. The remaining 4,479 bytes match the checksum-pinned upstream archive. |
+
+Before the fixes, the new tests observed four database failures, two query-limit failures and failure to deliver the fatal HTTP causes to the supervisor. All targeted regressions and the required full matrix passed on the corrected source. See the [database tests](../../test/test_postgres.ml), [query tests](../../test/test_query.ml), [wire tests](../../test/test_server.py), [migration recipe](../postgresql.md) and [vendor record](../../lib/postgresql_driver/README.md).
+
+## Final verification
+
+Both development and release builds and forced suites passed on Darwin ARM64 and independently on Debian Linux ARM64 with Eio's POSIX backend. Each full suite recorded 124 Alcotest cases, 17 Python unittest methods, 3 framework / 4 database / 23 crypto API compilation rejections, 11 isolated native fault processes and six owned PostgreSQL 15.20 clusters. No application database URL was used. The existing Caqti unstable-templater alert remains an upgrade-review item.
+
+The Linux verifier used an exact `git archive` of `4aa902d`, SHA-256 `5cace7d9a4f63bcd8031bc69e22856bca4c89f87255bf414bf5c4b8cadf123e7`. All 187 extracted entries matched after qualification. Its twelve recorded gates passed, with separate successful migration-recipe and vendor-source checks. Disposable clusters and installer locks were absent after cleanup; the task-owned container was stopped without an OOM kill.
+
+The crypto implementation, native pins/installer, crypto tests, benchmark, example and package inputs were unchanged from the qualified provider snapshot. Earlier performance, installation and sanitizer observations retain their recorded revision and scope; the final normal suites do not extend them into new claims. In particular, the strict Linux fault-executable leak run reported process-exit allocations with OCaml runtime frames. The standalone native harness and the leak-disabled fault-object sanitizer run have different scopes.
+
+Raw local evidence remains in `.audit/provider-final-fixes/` and `.audit/linux-qualification/provider-final-fix/`. Review and coordination records remain in the ignored provider task workspace while the larger framework task continues. The durable source, regressions, qualification records and decisions here are committed.
+
+## Remaining boundaries
+
+Production PQ ingress and trust-chain enforcement, database TCP, account/session/CSRF lifecycle, durable jobs and wider Laravel functionality remain separate implementation gates. Broader native advisory coverage, expiring exception manifests, source/build attestation, untested architectures/backends, full-process sanitizer coverage and hard resource isolation remain release gates. Installer recovery is documented; atomic publication of multiple native prefixes is not claimed. The supported relative-build-directory installation works; the previously reproduced Dune absolute-build-directory limitation remains documented.
+
+The branch and workspace are retained for the next milestone under the user's continuous-development instruction. Nothing was pushed, published or merged into a shared branch.
+
+## Decisions made under the development authorization
+
+These are the twenty provider-ledger rulings, in order, with the costs and limits of each choice. They are engineering decisions made under the existing development instruction, not additional user requirements.
+
+1. Continue on the existing isolated feature branch without another routine approval, and make no shared publication. If the branch contains unrelated work, concurrent edits need separation; local choices remain reversible.
+2. Qualify primitives before authentication and network transport. The cost is a longer path to a usable protected application; primitive tests must never be mistaken for end-to-end PQ security.
+3. Use reference libargon2 20190702 instead of the OpenSSL 3.5.10 Argon2 implementation because the examined OpenSSL path discards relevant internal digest errors. This adds a native dependency, allocator/ownership review and advisory-coverage responsibility.
+4. Require a no-deprecated/no-engine/no-legacy OpenSSL build with selected-artifact checks. This constrains packaging and interoperability with consumers expecting old interfaces; an explicit library context alone would not exclude legacy RNG overrides.
+5. Build the local PostgreSQL/libpq dependency without conventional TLS rather than patch its deprecated OpenSSL calls. Database access remains private Unix IPC; remote databases need separately qualified transport.
+6. Restrict runtime construction to bootstrap, check handle owner identity, and drain workers before closing the context. This adds lifecycle/accounting code and makes deployment-wide multiplication of worker budgets a trusted responsibility.
+7. Allocate stable native control blocks and rooted job guards before native acquisition or lock transitions. The additional C ownership protocol needs tests and maintenance; OCaml rooting alone cannot safely retain interior pointers across movement or raising transitions.
+8. Enforce token purpose through digest/repository namespaces, and signature purpose through context. Ambiguous signature verification fails closed. Token syntax and key labels cannot establish purpose, provenance or possession on their own.
+9. Require runtime ownership for token import as well as creation. This adds an explicit argument and lifecycle check even to bounded parsing, preserving native handle ownership.
+10. Limit cleansing claims to owned buffers and specifically observed upstream clears. Reference Argon2 retains stack temporaries and mutates `pwdlen` when clearing; callers still face heap, register, stack and process-memory limits.
+11. Require the first TLS adapter to validate algorithm restrictions on the actual verified chain, including its anchor, and disable PSK/resumption/0-RTT. Negotiation alone accepted an incompatible issuer in the native experiment. This increases adapter work and rejects incompatible peers; transport is still unavailable.
+12. Move pinned OpenSSL/PostgreSQL CI provisioning into the first provider task. This prevents a new default dependency from breaking clean CI, at the cost of a larger separately tested installer surface. Configured remote CI is not an executed result.
+13. Make signatures/ciphertexts portable immutable values; keep native keys owner-bound; construct independent public-only objects; preserve explicit IDs and snapshot seed imports before queueing. This costs import/export work and still does not prove key provenance or global ID uniqueness.
+14. Provision, discover and inventory reference Argon2 in the password task rather than relying on the host's existing installation. This adds build/platform work but keeps qualification tied to selected artifacts.
+15. Put password-verifier codecs in a separate restricted persistence library with no bootstrap authority. Credential repositories require an explicit exception; ordinary application code cannot print a verifier or provision keys through that dependency.
+16. Split native stub packaging where needed to preserve literal paths through the different linker/shell boundaries. This increases build maintenance and requires native, bytecode and installation checks; quoting at the wrong boundary can corrupt filenames or command meaning.
+17. Fix the envelope keyring contract before implementation: owner/liveness checks, selected-key revocation, bounded list inspection, portable wire values and precise errors. More checks occur at runtime, and destroying an acquired key cannot abort a native operation already using its retained reference.
+18. Make the remaining qualification work explicit: the published ciphertext oracle, named native fault probes, thread-cleanup measurement and recovery/coverage documentation. Test-only instrumentation adds maintenance; its success does not establish arbitrary OOM, asynchronous-exception, network or release guarantees.
+19. Retain the existing native provenance boundary without inventing source attestation: the installer checks source pins, discovery checks declared headers/ABI, and runtime checks selected file path/hash under trusted loader/filesystem assumptions. An arbitrary compatible operator prefix is not independently tied to reviewed source; stronger release attestation remains open.
+20. Limit predicate construction to 64 leaves (including TRUE) and ordering to 32 terms before expensive concatenation or traversal. This bounds repeated-parameter and cyclic-list cases independently of parameter count. Large generated static queries must be split or receive a later reviewed budget change; arbitrary SQL execution plans are still not bounded by these constructor limits.

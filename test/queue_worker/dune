@@ -1,0 +1,28 @@
+(executable
+ (name worker_fixture)
+ (modules worker_fixture)
+ (libraries demo_work_registry demo_work_effect framework-queue.worker framework-queue.bootstrap
+  framework-queue.declaration framework-db caqti-eio eio eio_main uri))
+
+(rule
+ (alias worker_pg)
+ (deps ../account_commit_gate.py ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_worker.py}
+   %{exe:worker_fixture.exe} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql})))
+
+(alias
+ (name runtest)
+ (deps (alias worker_pg)))
+
+(rule
+ (alias worker_policy)
+ (deps (glob_files ../../lib/queue/worker/.queue_worker.objs/byte/*.cmi))
+ (action
+  (run python3 -B %{dep:test_worker_policy.py} %{exe:../../bin/policy_main.exe}
+   %{dep:../../lib/queue/worker/.queue_worker.objs/byte/queue_worker.cmi}
+   %{dep:../../examples/queue_worker/.demo_work_registry.objs/byte/demo_work_registry.cmi}
+   %{dep:../../examples/queue_worker/.demo_work_effect.objs/byte/demo_work_effect.cmi}
+   %{lib:framework-queue.bootstrap:queue_bootstrap.cmi} %{lib:framework-db:framework_db.cmi})))
+
+(alias (name runtest) (deps (alias worker_policy)))

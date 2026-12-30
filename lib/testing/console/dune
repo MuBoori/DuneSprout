@@ -1,0 +1,4 @@
+(library
+ (name framework_test_console)
+ (public_name framework-testing.console)
+ (libraries framework-testing.internal eio yojson))

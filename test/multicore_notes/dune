@@ -1,0 +1,11 @@
+(executable
+ (name consumer)
+ (modules consumer)
+ (libraries framework-core framework-db framework-http framework-http.bootstrap caqti-eio eio eio_main unix))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --owned-tree
+    python3 -B %{dep:test_wire.py} %{exe:consumer.exe})))

@@ -1,0 +1,7 @@
+; Restricted, test-only seam for outbound-02 (policy root
+; Framework_process_testing): an explicit guard digest and environment. Never
+; used by the production bootstrap.
+(library
+ (name framework_process_testing)
+ (public_name framework-process.testing)
+ (libraries framework-core framework-process.internal framework-process.startup eio.unix))

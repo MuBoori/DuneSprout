@@ -1,0 +1,24 @@
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+
+(executable
+ (name fixture)
+ (modules fixture m20261204020000_create_queue_storage m20261204020001_create_work_items)
+ (libraries submission_example framework-queue.submission framework-db framework-core framework-migrate framework-queue.declaration
+            framework-queue.bootstrap framework-queue.storage framework-queue.producer
+            framework-queue.worker framework-queue.maintenance framework-queue.dispatch
+            eio eio_main caqti-eio yojson))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../discovery_schema.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree
+    python3 -B %{dep:test_routes.py} %{exe:fixture.exe}
+    %{dep:../../config/postgresql/queue-grants.sql}
+    %{dep:../../config/postgresql/queue-routes-grants.sql}
+    %{dep:../../config/postgresql/queue-unique-grants.sql}
+    %{dep:../../config/postgresql/queue-budget-cutover.sql}
+    %{dep:../../docs/queue/queue-named-routing-v1.schema.json}
+    %{dep:../../docs/queue/queue-lease-budgets-v2.schema.json}
+    %{dep:../../docs/queue/queue-lease-budgets-v1.schema.json})))

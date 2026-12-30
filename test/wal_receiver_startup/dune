@@ -1,0 +1,15 @@
+(executable
+ (name watch)
+ (modules watch)
+ (libraries framework-db-pq-wal.startup eio_main caqti-eio unix))
+
+(rule
+ (alias wal_receiver_startup)
+ (deps ../test_account_catalog.py ../wal_floor/reader-view.sql)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:qualify.py}
+   %{exe:../../bin/wal_receiver_startup/main.exe} %{dep:../wal_floor/schema.sql} %{exe:watch.exe})))
+
+(alias
+ (name runtest)
+ (deps (alias wal_receiver_startup)))

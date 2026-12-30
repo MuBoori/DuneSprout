@@ -1,0 +1,80 @@
+(executable
+ (name gate_fixture)
+ (modules gate_fixture)
+ (libraries demo_cli demo_application_jobs demo_report_plan notice_plan framework-events.plan
+  framework-events.bootstrap framework-audit.grant framework-core framework-core.custody framework-process
+  framework-process.startup framework-process.testing cmdliner eio_main unix))
+
+(rule
+ (alias grant)
+ (deps ../test_account_catalog.py ../signed_url_once/statements.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_cli.py}
+   %{exe:gate_fixture.exe} %{exe:../../examples/demo/main.exe})))
+
+(alias (name runtest) (deps (alias grant)))
+
+(rule
+ (alias grant)
+ (deps ../test_account_catalog.py ../signed_url_once/statements.py ../discovery_schema.py
+  ../outbound/fixture.py ../child_output.py ../outbound/build_c.py ../pq_postgres/pki_fixture.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_production.py}
+   %{exe:../../examples/demo/main.exe} %{exe:gate_fixture.exe} %{exe:../../bin/framework_grant.exe}
+   %{exe:../audit/audit_fixture.exe} %{dep:../../config/postgresql/monitor-grants.sql}
+   %{dep:../../lib/outbound_pq/framework-pq-outbound-helper} "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   %{dep:../../lib/process_guard/framework-process-guard} %{dep:../process/guard_fixture.exe}
+   %{dep:../../examples/process_program/framework_demo_program.exe})))
+
+(executable
+ (name test_grant)
+ (modules test_grant)
+ (libraries framework-audit framework-audit.grant framework-grant.issuer framework-crypto
+  framework-crypto.bootstrap base64 digestif eio eio_main))
+
+(rule
+ (alias grant)
+ (deps grant_v1_vector.txt)
+ (action (run %{exe:test_grant.exe})))
+
+(rule
+ (alias grant)
+ (deps ../discovery_schema.py)
+ (action (run python3 -B %{dep:test_issue.py} %{exe:../../bin/framework_grant.exe} %{exe:test_grant.exe}
+   %{dep:../../docs/grant-output-v1.schema.json})))
+
+(rule
+ (alias grant)
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-audit.grant:framework_grant.cmi}
+   %{lib:framework-grant.issuer:framework_grant_issuer.cmi}
+   %{lib:framework-audit:framework_audit.cmi}
+   %{lib:framework-audit.grant:framework_grant.cma}
+   %{lib:framework-grant.issuer:framework_grant_issuer.cma}
+   %{exe:../../examples/demo/main.exe} %{exe:../../examples/schedule_operator/main.exe}
+   %{exe:../../bin/framework_grant.exe} %{exe:../../bin/framework_new.exe})))
+
+(rule
+ (alias grant)
+ (deps ../test_account_catalog.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_upgrade.py}
+   %{exe:../../examples/demo/main.exe} %{exe:../../bin/framework_grant.exe}
+   %{exe:../audit/audit_fixture.exe} %{dep:../../docs/audit-output-v4.schema.json}
+   %{dep:../../docs/notes-output-v4.schema.json} %{dep:../../docs/notes-output-v3.schema.json}
+   %{dep:../../lib/db/postgres.ml})))
+
+(executable
+ (name test_custody)
+ (modules test_custody)
+ (libraries framework-audit.command framework-audit.grant unix))
+
+(rule
+ (alias grant)
+ (action (run %{exe:test_custody.exe})))
+
+(executable
+ (name test_arguments)
+ (modules test_arguments)
+ (libraries framework-audit.command))
+
+(rule
+ (alias grant)
+ (action (run %{exe:test_arguments.exe})))

@@ -1,0 +1,28 @@
+(rule
+ (targets framework-pq-transport-helper framework-pq-pack-generation helper_digest.ml)
+ (deps (universe) (glob_files *.c) (glob_files *.h) build_helper.py)
+ (action
+  (setenv FRAMEWORK_OPENSSL_PREFIX %{env:FRAMEWORK_OPENSSL_PREFIX=}
+   (run python3 %{dep:build_helper.py} %{cc}))))
+
+(install
+ (package framework-db-pq)
+ (section libexec)
+ (files framework-pq-transport-helper))
+
+(install
+ (package framework-db-pq)
+ (section bin)
+ (files framework-pq-pack-generation))
+
+(rule
+ (targets framework-pq-physical-relay wal_relay_digest.ml)
+ (deps (universe) (glob_files *.c) (glob_files *.h) build_helper.py)
+ (action
+  (setenv FRAMEWORK_OPENSSL_PREFIX %{env:FRAMEWORK_OPENSSL_PREFIX=}
+   (run python3 %{dep:build_helper.py} --wal-relay %{cc}))))
+
+(install
+ (package framework-db-pq-wal)
+ (section libexec)
+ (files framework-pq-physical-relay))

@@ -1,0 +1,4 @@
+(library
+ (name framework_policy)
+ (public_name framework-policy)
+ (libraries compiler-libs.common))

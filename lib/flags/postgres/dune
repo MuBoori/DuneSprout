@@ -1,0 +1,3 @@
+(library (name flag_postgres) (public_name framework-flags.postgres)
+ (libraries framework-db framework-flags framework-flags.internal framework-flags.bootstrap))
+(install (section share) (package framework-flags) (files grants.sql))

@@ -1,0 +1,4 @@
+(library
+ (name framework_mail)
+ (public_name framework-mail)
+ (libraries framework-core framework-view framework-mail.internal))

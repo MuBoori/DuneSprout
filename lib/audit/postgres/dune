@@ -1,0 +1,4 @@
+(library
+ (name framework_audit_postgres)
+ (public_name framework-audit.postgres)
+ (libraries framework_audit framework_core framework_crypto framework-db base64))

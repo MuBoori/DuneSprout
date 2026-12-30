@@ -1,0 +1,28 @@
+(executable
+ (name upload_fixture)
+ (libraries framework-auth.bootstrap framework-auth.browser framework-auth.service framework-core
+  framework-db framework-http framework-http.internal framework-http.bootstrap framework-view framework-storage
+  framework-storage.bootstrap framework-storage-handlers caqti-eio eio eio_main))
+(rule
+ (alias wire)
+ (deps ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py
+  ../test_account_startup.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_upload.py}
+  %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe} %{exe:upload_fixture.exe})))
+
+(alias
+ (name runtest)
+ (deps (alias wire)))
+
+(rule
+ (alias browser)
+ (deps test_upload.py ../test_account_browser.py ../test_account_catalog.py ../test_account_wire.py
+  ../test_browser_wire.py ../test_account_startup.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_browser.py}
+  %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe} %{exe:upload_fixture.exe}
+  "%{env:FRAMEWORK_TEST_CHROME=}")))
+
+(test
+ (name test_diagnostics)
+ (modules test_diagnostics)
+ (libraries framework-core))

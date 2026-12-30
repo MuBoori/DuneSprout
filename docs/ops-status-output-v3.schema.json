@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Operator status snapshot v3",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "ops:status"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {},
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "missing_configuration",
+            "invalid_configuration",
+            "invalid_environment",
+            "unsafe_database_role",
+            "operation_failed",
+            "audit_unavailable",
+            "grant_unavailable",
+            "grant_required",
+            "grant_invalid",
+            "grant_mismatch",
+            "grant_expired",
+            "grant_exhausted"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/status"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4611686018427387903
+    },
+    "entries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048576
+    },
+    "status": {
+      "type": "object",
+      "required": [
+        "database_time_ms",
+        "queue",
+        "audit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "database_time_ms": {
+          "$ref": "#/$defs/count"
+        },
+        "queue": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "waiting",
+            "leased",
+            "expired_leases",
+            "failed",
+            "oldest_waiting_ms"
+          ],
+          "properties": {
+            "waiting": {
+              "$ref": "#/$defs/count"
+            },
+            "leased": {
+              "$ref": "#/$defs/count"
+            },
+            "expired_leases": {
+              "$ref": "#/$defs/count"
+            },
+            "failed": {
+              "$ref": "#/$defs/count"
+            },
+            "oldest_waiting_ms": {
+              "oneOf": [
+                {
+                  "const": null
+                },
+                {
+                  "$ref": "#/$defs/count"
+                }
+              ]
+            }
+          }
+        },
+        "audit": {
+          "oneOf": [
+            {
+              "const": null
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "head_position",
+                "capacity",
+                "remaining",
+                "unresolved_intents"
+              ],
+              "properties": {
+                "head_position": {
+                  "$ref": "#/$defs/entries"
+                },
+                "capacity": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1048576
+                },
+                "remaining": {
+                  "$ref": "#/$defs/entries"
+                },
+                "unresolved_intents": {
+                  "$ref": "#/$defs/entries"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1067 @@
+module P = Framework_db.Postgres
+module DB_error = Framework_db.Error
+
+let read_authority ~stdenv config query key =
+  let source : P.Read_router.source = {use = (fun f -> P.with_connection ~stdenv config f)} in
+  P.Read_router.find_primary_opt source query key
+
+type shutdown = Clean | Failed
+type error = Invalid | Busy | Superseded | Unavailable | Cleanup_failed
+type generation = {sequence : int64; bundle : string; sha384 : string}
+type running = {
+  spec : generation;
+  stop : unit Eio.Promise.u;
+  stopped : unit Eio.Promise.t;
+  done_ : bool Eio.Promise.t;
+  mutable pool : P.pool option;
+  mutable admitted : int;
+  mutable retiring : bool;
+}
+type operator = {
+  env : Eio_unix.Stdenv.base;
+  sw : Eio.Switch.t;
+  owner_thread : int;
+  helper : string;
+  parent : string;
+  role : string;
+  database : string;
+  standby_descriptor : string option;
+  mutable revoked : int64;
+  mutable highest : int64;
+  mutable current : running option;
+  mutable live : running list;
+  mutable changing : bool;
+  mutable closed : bool;
+  mutable cleanup_failed : bool;
+}
+type connector = operator
+
+let path s =
+  String.length s <= 4095 && not (String.contains s '\000') &&
+  match String.split_on_char '/' s with
+  | "" :: (_ :: _ as rest) -> List.for_all (fun part -> part <> "" && part <> "." && part <> "..") rest
+  | _ -> false
+
+let generation ~sequence ~bundle ~sha384 =
+  if sequence <= 0L || not (path bundle) || String.length sha384 <> 96 ||
+     not (String.for_all (function '0'..'9' | 'a'..'f' -> true | _ -> false) sha384)
+  then Error Invalid else Ok {sequence;bundle;sha384}
+
+let identifier s =
+  String.length s > 0 && String.length s <= 63 &&
+  (match s.[0] with 'a'..'z' -> true | _ -> false) &&
+  String.for_all (function 'a'..'z' | '0'..'9' | '_' -> true | _ -> false) s
+
+let trusted_directories path =
+  let rec loop dir =
+    let st = Unix.lstat dir in
+    st.st_kind = Unix.S_DIR && (st.st_uid = 0 || st.st_uid = Unix.geteuid ()) &&
+    (st.st_perm land 0o022 = 0 || (st.st_uid = 0 && st.st_perm land 0o1000 <> 0)) &&
+    (dir = "/" || loop (Filename.dirname dir)) in
+  loop path
+
+let trusted_helper file =
+  let st = Unix.lstat file in
+  st.st_kind = Unix.S_REG && (st.st_uid = Unix.geteuid () || st.st_uid = 0) &&
+  st.st_perm land 0o022 = 0 && st.st_perm land 0o100 <> 0 &&
+  st.st_size > 0 && st.st_size <= 32 * 1024 * 1024 && trusted_directories (Filename.dirname file) &&
+  In_channel.with_open_bin file (fun ch ->
+    let buf = Bytes.create 65536 in
+    let rec digest acc =
+      let n = In_channel.input ch buf 0 (Bytes.length buf) in
+      if n = 0 then Digestif.SHA256.(to_hex (get acc)) = helper_sha256
+      else digest (Digestif.SHA256.feed_bytes acc ~len:n buf) in
+    digest Digestif.SHA256.empty)
+
+let resolve p r v = if not (Eio.Promise.is_resolved p) then Eio.Promise.resolve r v
+let stop g = resolve g.stopped g.stop ()
+(* Systhreads on the same OCaml domain can run while its Eio scheduler is
+   parked. Only the scheduler thread may inspect or change admission state. *)
+let owner t = Thread.id (Thread.self ()) = t.owner_thread && not t.closed
+
+let in_fiber () =
+  match Effect.perform Eio.Private.Effects.Get_context with
+  | _ -> true
+  | exception Effect.Unhandled _ -> false
+let private_parent dir =
+  let st = Unix.lstat dir in
+  trusted_directories dir && st.st_kind = Unix.S_DIR && st.st_uid = Unix.geteuid () && st.st_perm land 0o077 = 0
+
+let use_generation t f =
+  if not (owner t) then Error DB_error.Closed else
+  match t.current with
+  | Some ({pool = Some pool; retiring = false; _} as g) ->
+      g.admitted <- g.admitted + 1;
+      Fun.protect (fun () -> P.use pool (f g.spec.sequence)) ~finally:(fun () ->
+        g.admitted <- g.admitted - 1;
+        if g.retiring && g.admitted = 0 then stop g)
+  | _ -> Error DB_error.Closed
+
+let use t f = use_generation t (fun _ -> f)
+
+let read_router ~primary ~standby =
+  if not (owner primary && owner standby) then Error Unavailable
+  else if primary.role = standby.role || primary.database <> standby.database then Error Invalid
+  else Ok (P.Read_router.create_with_sources
+    ~primary:{use = (fun f -> use primary f)}
+    ~standby:{use = (fun f -> use standby f)})
+
+let endpoint t g dir ready =
+  Eio.Switch.run @@ fun sw ->
+  let mgr = Eio.Stdenv.process_mgr t.env and clock = Eio.Stdenv.clock t.env in
+  if not (trusted_helper t.helper) then raise Exit;
+  let control, release = Eio.Process.pipe ~sw mgr and announce, writer = Eio.Process.pipe ~sw mgr in
+  let proc = Eio.Process.spawn ~sw mgr ~stdin:control ~stdout:writer
+      ~env:[|"LC_ALL=C"; "OPENSSL_CONF=/dev/null"|]
+      ([t.helper;dir;g.spec.bundle;g.spec.sha384;Int64.to_string g.spec.sequence;t.role;t.database]
+       @ (match t.standby_descriptor with None -> [] | Some _ -> ["standby-reader"])) in
+  Eio.Flow.close control;
+  Eio.Flow.close writer;
+  let socket = Filename.concat dir ".s.PGSQL.5432" and bound = ref None in
+  let shutdown () =
+    Eio.Flow.close release;
+    let status = match Eio.Time.with_timeout clock 3. (fun () -> Ok (Eio.Process.await proc)) with
+      | Ok x -> x
+      | Error `Timeout -> Eio.Process.signal proc Sys.sigkill; Eio.Process.await proc in
+    (match !bound with
+     | None -> ()
+     | Some expected ->
+         (match Unix.lstat socket with
+          | st when st.st_kind = Unix.S_SOCK && st.st_ino = expected.Unix.st_ino && st.st_dev = expected.st_dev ->
+              Unix.unlink socket
+          | _ -> ()
+          | exception Unix.Unix_error (Unix.ENOENT,_,_) -> ()));
+    status = `Exited 0 in
+  let run () =
+    Option.iter (fun descriptor ->
+        let header = Cstruct.create 2 in
+        Cstruct.BE.set_uint16 header 0 (String.length descriptor);
+        Eio.Time.with_timeout_exn clock 2. (fun () ->
+            Eio.Flow.copy_string (Cstruct.to_string header ^ descriptor) release))
+      t.standby_descriptor;
+    let byte = Cstruct.create 1 in
+    Eio.Time.with_timeout_exn clock 3. (fun () -> Eio.Flow.read_exact announce byte);
+    if Cstruct.get_char byte 0 <> 'R' then raise Exit;
+    let st = Unix.lstat socket in
+    if st.st_kind <> Unix.S_SOCK then raise Exit;
+    bound := Some st;
+    let uri = Uri.(make ~scheme:"postgresql" ~path:"/" ~query:["host",[dir];"port",["5432"];
+        "user",[t.role];"dbname",[t.database]] () |> to_string) in
+    match P.Config.runtime ~max_connections:2 ~max_waiting:2 ~checkout_timeout:1. ~uri () with
+    | Error _ -> ()
+    | Ok cfg -> ignore (P.with_pool ~stdenv:(t.env :> Caqti_eio.stdenv) cfg (fun pool ->
+        match P.use pool (fun _ -> Ok ()) with
+        | Error _ as err -> err
+        | Ok () ->
+            g.pool <- Some pool;
+            ready true;
+            Eio.Promise.await g.stopped;
+            Ok ())) in
+  match run () with
+  | () -> Eio.Cancel.protect shutdown
+  | exception exn ->
+      let bt = Printexc.get_raw_backtrace () in
+      let clean = Eio.Cancel.protect shutdown in
+      (match exn with Exit | End_of_file | Eio.Time.Timeout -> clean || !bound = None
+       | _ -> Printexc.raise_with_backtrace exn bt)
+
+let launch t spec =
+  let stopped, stop = Eio.Promise.create () and done_, finished = Eio.Promise.create ()
+  and warm, warmed = Eio.Promise.create () in
+  let g = {spec; stop; stopped; done_; pool=None; admitted=0; retiring=false} in
+  t.live <- g :: t.live;
+  Eio.Fiber.fork ~sw:t.sw (fun () ->
+    let ready = resolve warm warmed in
+    let clean = ref false in
+    Fun.protect ~finally:(fun () ->
+      ready false;
+      g.pool <- None;
+      if not !clean then t.cleanup_failed <- true;
+      t.live <- List.filter (fun other -> other != g) t.live;
+      Eio.Promise.resolve finished !clean) (fun () ->
+      try
+        if not (private_parent t.parent) then raise Exit;
+        let dir = Filename.temp_dir ~temp_dir:t.parent "pq-" "" in
+        Fun.protect ~finally:(fun () ->
+          try Unix.rmdir dir with Unix.Unix_error _ -> clean := false)
+          (fun () -> clean := endpoint t g dir ready)
+      with Exit | Unix.Unix_error _ | Eio.Io _ | Sys_error _ -> clean := false));
+  g, warm
+
+let retire t g =
+  g.retiring <- true;
+  if g.admitted = 0 then stop g
+  else Eio.Fiber.fork ~sw:t.sw (fun () ->
+    Eio.Fiber.first (fun () -> ignore (Eio.Promise.await g.done_))
+      (fun () -> Eio.Time.sleep (Eio.Stdenv.clock t.env) 5.; stop g))
+
+let activate_checked t spec ~before_publish =
+  if not (owner t) then Error Unavailable
+  else if spec.sequence <= max t.highest t.revoked then Error Superseded
+  else if t.changing || List.length t.live >= 2 then Error Busy
+  else begin
+    t.changing <- true;
+    Fun.protect ~finally:(fun () -> t.changing <- false) (fun () ->
+      let g, warm = launch t spec in
+      let accepted = ref false in
+      Fun.protect ~finally:(fun () -> if not !accepted then Eio.Cancel.protect (fun () ->
+        stop g; ignore (Eio.Promise.await g.done_))) (fun () ->
+        if not (Eio.Promise.await warm) then Error Unavailable
+        else Result.bind (before_publish ()) (fun () ->
+          if not (owner t) || spec.sequence <= t.revoked then Error Superseded
+          else begin
+            let old = t.current in
+            t.current <- Some g;
+            t.highest <- spec.sequence;
+            accepted := true;
+            Option.iter (retire t) old;
+            Ok ()
+          end)))
+  end
+
+let activate t spec = activate_checked t spec ~before_publish:(fun () -> Ok ())
+
+let revoke t ~through =
+  if not (owner t) then Error Unavailable
+  else if through < 0L then Error Invalid
+  else begin
+    t.revoked <- max through t.revoked;
+    let affected = List.filter (fun g -> g.spec.sequence <= t.revoked) t.live in
+    (match t.current with Some g when g.spec.sequence <= t.revoked -> t.current <- None | _ -> ());
+    List.iter stop affected;
+    if Eio.Cancel.protect (fun () -> List.for_all Fun.id (List.map (fun g -> Eio.Promise.await g.done_) affected))
+       && not t.cleanup_failed
+    then Ok () else Error Cleanup_failed
+  end
+
+let with_configured_operator ?standby_descriptor env ~helper ~socket_parent:parent ~role ~database ~revoked_through f =
+  if not (in_fiber ()) then Error Unavailable else
+  let valid = try path helper && path parent && identifier role && identifier database && revoked_through >= 0L
+      && private_parent parent && trusted_helper helper
+    with Unix.Unix_error _ | Sys_error _ -> false in
+  if not valid then Error Invalid else
+  Eio.Switch.run @@ fun sw ->
+  let t = {env; sw; helper; parent; role; database; standby_descriptor;
+           owner_thread=Thread.id (Thread.self ()); revoked=revoked_through;
+           highest=0L; current=None; live=[]; changing=false; closed=false; cleanup_failed=false} in
+  let result = Fun.protect (fun () -> f t t) ~finally:(fun () ->
+    t.closed <- true; t.current <- None;
+    let live = t.live in
+    List.iter stop live;
+    Eio.Cancel.protect (fun () -> List.iter (fun g -> ignore (Eio.Promise.await g.done_)) live)) in
+  Ok (result, if t.cleanup_failed then Failed else Clean)
+
+let with_operator env ~helper ~socket_parent ~role ~database ~revoked_through f =
+  with_configured_operator env ~helper ~socket_parent ~role ~database ~revoked_through f
+
+module Wal_receiver = struct
+  type cluster_id = string
+  type timeline = int64
+  type identity = {cluster : cluster_id; timeline : timeline}
+  type primary = {physical_role : string; trust : generation; floor : int64 Atomic.t}
+  type receiver = {directory : string; device : int; inode : int}
+  type reconnect = {retries : int; initial_ms : int; maximum_ms : int}
+  type t = {primary : primary; pin : identity; receiver : receiver; reconnect : reconnect}
+  type attempt = {remaining : int; delay : int; maximum : int}
+
+  type rejection =
+    | Invalid_identity | Invalid_role | Role_conflict | Generation_conflict
+    | Revoked_generation | Invalid_receiver | Invalid_reconnect
+
+  let cluster_id text =
+    let length = String.length text in
+    if length = 0 || length > 20 || text.[0] = '0' ||
+       (length = 20 && String.compare text "18446744073709551615" > 0) ||
+       not (String.for_all (function '0'..'9' -> true | _ -> false) text)
+    then Error Invalid_identity else Ok text
+
+  let timeline value =
+    if value <= 0L || value > 4294967295L then Error Invalid_identity else Ok value
+
+  let identity ~cluster ~timeline = {cluster;timeline}
+
+  let approve_primary ~sql_role ~sql_generation ~physical_role ~generation ~revoked_through =
+    if not (identifier sql_role && identifier physical_role) then Error Invalid_role
+    else if sql_role = physical_role then Error Role_conflict
+    else if sql_generation.bundle = generation.bundle || sql_generation.sha384 = generation.sha384 then
+      Error Generation_conflict
+    else if revoked_through < 0L || generation.sequence <= revoked_through then Error Revoked_generation
+    else Ok {physical_role;trust=generation;floor=Atomic.make revoked_through}
+
+  let private_receiver ~directory =
+    let socket_name = ".s.PGSQL.5432" in
+    let socket_capacity = 104 in
+    try
+      if String.length directory + 1 + String.length socket_name >= socket_capacity ||
+         not (path directory && private_parent directory) then Error Invalid_receiver
+      else
+        let stats = Unix.lstat directory in
+        if stats.st_kind <> Unix.S_DIR || stats.st_uid <> Unix.geteuid () ||
+           stats.st_perm land 0o077 <> 0 then Error Invalid_receiver
+        else Ok {directory;device=stats.st_dev;inode=stats.st_ino}
+    with Unix.Unix_error _ -> Error Invalid_receiver
+
+  let same_directory a b = a.device = b.device && a.inode = b.inode
+
+  let directory_current captured =
+    match private_receiver ~directory:captured.directory with
+    | Ok observed -> same_directory captured observed
+    | Error _ -> false
+
+  let reconnect ~retries ~initial_ms ~maximum_ms =
+    if retries < 0 || retries > 8 || initial_ms < 100 || initial_ms > maximum_ms ||
+       maximum_ms > 30_000 then Error Invalid_reconnect
+    else Ok {retries;initial_ms;maximum_ms}
+
+  let make ~primary ~pin ~receiver ~reconnect = {primary;pin;receiver;reconnect}
+
+  type failure = Transport_lost | Peer_refused | Protocol_refused
+    | Cluster_mismatch | Timeline_mismatch | Generation_refused | Receiver_refused
+    | Wal_removed | Unknown
+
+  let rec observe_floor highest ~sequence ~revoked_through =
+    let known = Atomic.get highest in
+    if revoked_through < known then Error Generation_refused
+    else if revoked_through > known && not (Atomic.compare_and_set highest known revoked_through) then
+      observe_floor highest ~sequence ~revoked_through
+    else if sequence <= revoked_through then Error Generation_refused
+    else Ok ()
+
+  let check_primary policy ~physical_role ~generation ~revoked_through =
+    let primary = policy.primary in
+    if physical_role <> primary.physical_role || generation <> primary.trust then Error Generation_refused
+    else observe_floor primary.floor ~sequence:generation.sequence ~revoked_through
+
+  let check_receiver policy ~directory =
+    if directory = policy.receiver.directory && directory_current policy.receiver
+    then Ok () else Error Receiver_refused
+
+  let check_identity policy observed =
+    if observed.cluster <> policy.pin.cluster then Error Cluster_mismatch
+    else if observed.timeline <> policy.pin.timeline then Error Timeline_mismatch
+    else Ok ()
+
+  module Floor_store = struct
+    module Q = Framework_db.Query
+    module S = Framework_db.Sql_type
+
+    type authority_error =
+      | Invalid | Unavailable | Missing | Commit_unknown | Policy_refused of rejection
+    type key = {pin : identity; role : string; endpoint_key : string}
+    type reader = Reader of P.runtime P.Config.t
+    type writer = Writer of P.runtime P.Config.t
+    type approval = {store : reader; key : key; policy : t}
+
+    let key ~pin ~physical_role ~endpoint_key =
+      let endpoint_valid =
+        String.length endpoint_key > 0 && String.length endpoint_key <= 63
+        && (match endpoint_key.[0] with 'a'..'z' -> true | _ -> false)
+        && String.for_all (function 'a'..'z' | '0'..'9' | '_' | '-' -> true | _ -> false) endpoint_key in
+      if identifier physical_role && endpoint_valid then Ok {pin;role=physical_role;endpoint_key}
+      else Error Invalid
+
+    let binding key = key.pin.cluster, (key.pin.timeline, (key.role, key.endpoint_key))
+
+    let error = function DB_error.Commit_unknown -> Commit_unknown | _ -> Unavailable
+
+    let configuration ~login ~uri =
+      if not (identifier login) then Error Invalid else
+      match P.Config.runtime ~max_connections:1 ~max_waiting:0
+              ~statement_timeout_ms:8000 ~lock_timeout_ms:6000 ~uri () with
+      | Ok config when P.Config.uses_login ~user:login config -> Ok config
+      | _ -> Error Invalid
+
+    let reader ~login ~uri = Result.map (fun config -> Reader config) (configuration ~login ~uri)
+    let writer ~login ~uri = Result.map (fun config -> Writer config) (configuration ~login ~uri)
+
+    let ( let* ) = Result.bind
+    let table = Q.table "fw_wal_floor"
+    let text = S.text ~max_bytes:63 ()
+    let floor = Q.column table "floor" S.int64
+
+    let txt = S.scalar text
+    let num = S.scalar S.int64
+    let tail = S.pair txt txt
+    let rest = S.pair num tail
+    let key_params = S.pair txt rest
+
+    let cluster_param = Q.left (Q.param text)
+    let timeline_param = Q.right txt (Q.left (Q.param S.int64))
+    let role_param = Q.right txt (Q.right num (Q.left (Q.param text)))
+    let endpoint_param = Q.right txt (Q.right num (Q.right txt (Q.param text)))
+
+    let scoped table cluster_param timeline_param role_param endpoint_param =
+      let cluster = Q.column table "cluster_id" text in
+      let timeline = Q.column table "timeline" S.int64 in
+      let role = Q.column table "physical_role" text in
+      let endpoint = Q.column table "endpoint_key" text in
+
+      Q.and_ (Q.equal cluster cluster_param)
+        (Q.and_ (Q.equal timeline timeline_param)
+           (Q.and_ (Q.equal role role_param) (Q.equal endpoint endpoint_param)))
+
+    let select table =
+      Q.Read.find table ~params:key_params (Q.field (Q.column table "floor" S.int64))
+        ~where:(scoped table cluster_param timeline_param role_param endpoint_param)
+
+    let select_writer = Q.Adapter.read_statement (select (Q.table "fw_wal_floor_writer"))
+    let select_reader = select (Q.table "fw_wal_floor_reader")
+
+    let raise_floor =
+      let requested = Q.right key_params (Q.param S.int64) in
+      let at_key = scoped table (Q.left cluster_param) (Q.left timeline_param)
+          (Q.left role_param) (Q.left endpoint_param) in
+      Q.update table ~params:(S.pair key_params num) [Q.set floor requested]
+        ~where:(Q.and_ at_key (Q.compare_value floor Q.Lt requested))
+
+    let raise_checked session key requested =
+      let* affected = P.exec session raise_floor (key, requested) in
+      if affected > 1 then Error DB_error.Conflict
+      else
+        let* observed = P.find_opt session select_writer key in
+        match observed with
+        | Some observed when observed >= requested -> Ok observed
+        | _ -> Error DB_error.Invalid_data
+
+    let read ~stdenv (Reader config) key =
+      match read_authority ~stdenv config select_reader (binding key) with
+      | Ok (Some floor) when floor >= 0L -> Ok floor
+      | Ok (Some _) -> Error Invalid
+      | Ok None -> Error Missing
+      | Error failure -> Error (error failure)
+
+    let raise_to ~stdenv (Writer config) key ~requested =
+      if requested < 0L then Error Invalid
+      else
+        let result = P.with_connection ~stdenv config (fun session ->
+          P.transaction session (fun () -> raise_checked session (binding key) requested)) in
+        match result with
+        | Ok floor -> Ok floor
+        | Error DB_error.Invalid_data -> Error Missing
+        | Error failure -> Error (error failure)
+
+    let approve ~stdenv store key ~sql_role ~sql_generation ~generation ~receiver ~reconnect =
+      let* revoked_through = read ~stdenv store key in
+      match approve_primary ~sql_role ~sql_generation ~physical_role:key.role ~generation ~revoked_through with
+      | Ok primary -> Ok {store;key;policy=make ~primary ~pin:key.pin ~receiver ~reconnect}
+      | Error failure -> Error (Policy_refused failure)
+
+    let policy approval = approval.policy
+
+    let check_current ~stdenv approval =
+      let* revoked_through = read ~stdenv approval.store approval.key in
+      match check_primary approval.policy ~physical_role:approval.key.role
+              ~generation:approval.policy.primary.trust ~revoked_through with
+      | Ok () -> Ok ()
+      | Error _ -> Error (Policy_refused Revoked_generation)
+  end
+
+  type stop = Reconnect_exhausted | Peer_authentication_failed | Protocol_rejected
+    | Cluster_refused | Timeline_refused | Primary_policy_refused
+    | Receiver_policy_refused | Fresh_base_backup_required | Inspect_current_state
+  type decision = Retry of { delay_ms : int; attempt : attempt } | Stop of stop
+
+  let start policy =
+    let {retries;initial_ms;maximum_ms} = policy.reconnect in
+    {remaining=retries;delay=initial_ms;maximum=maximum_ms}
+
+  let after_clean_disconnect attempt =
+    if attempt.remaining = 0 then Stop Reconnect_exhausted
+    else
+      let next = {attempt with remaining=attempt.remaining - 1;
+                               delay=min attempt.maximum (2 * attempt.delay)} in
+      Retry {delay_ms=attempt.delay;attempt=next}
+
+  let after_failure attempt = function
+    | Transport_lost -> after_clean_disconnect attempt
+    | Peer_refused -> Stop Peer_authentication_failed
+    | Protocol_refused -> Stop Protocol_rejected
+    | Cluster_mismatch -> Stop Cluster_refused
+    | Timeline_mismatch -> Stop Timeline_refused
+    | Generation_refused -> Stop Primary_policy_refused
+    | Receiver_refused -> Stop Receiver_policy_refused
+    | Wal_removed -> Stop Fresh_base_backup_required
+    | Unknown -> Stop Inspect_current_state
+end
+
+module Private_pair = struct
+  type declaration = {
+    primary_host : string;
+    standby_host : string;
+    primary_address : string;
+    standby_address : string;
+    port : int;
+    system_identifier : string;
+    timeline : int64;
+    server_dns : string;
+    physical_role : string;
+    client_cn : string;
+    server_ca_spki : string;
+    sql_client_ca_spki : string;
+    wal_client_ca_spki : string;
+    authority : string;
+    floor_reader : string;
+    endpoint_key : string;
+    evidence : string;
+  }
+  type t = {input : declaration; digest : string}
+  type error =
+    | Invalid_endpoint | Invalid_identity | Invalid_credential | Invalid_authority
+    | Invalid_evidence | Approval_mismatch | Authority_reuse
+
+  let digit = function '0'..'9' -> true | _ -> false
+
+  let private_ipv4 address =
+    let octet text =
+      let length = String.length text in
+      if length = 0 || length > 3 || (length > 1 && text.[0] = '0')
+         || not (String.for_all digit text)
+      then None
+      else
+        let value = int_of_string text in
+        if value <= 255 then Some value else None in
+    if String.length address > 15 then false
+    else
+      match List.map octet (String.split_on_char '.' address) with
+      | [Some 10; Some _; Some _; Some _]
+      | [Some 192; Some 168; Some _; Some _] -> true
+      | [Some 172; Some second; Some _; Some _] -> second >= 16 && second <= 31
+      | _ -> false
+
+  let hex length text =
+    String.length text = length
+    && String.for_all (function '0'..'9' | 'a'..'f' -> true | _ -> false) text
+
+  let label_byte = function 'a'..'z' | '0'..'9' | '-' -> true | _ -> false
+
+  let label value =
+    let length = String.length value in
+    length > 0 && length <= 63 && value.[0] <> '-' && value.[length - 1] <> '-'
+    && String.for_all label_byte value
+
+  let dns name =
+    if String.length name > 253 then false
+    else
+      match List.rev (String.split_on_char '.' name) with
+      | last :: (_ :: _ as rest) ->
+        label last && String.exists (function 'a'..'z' -> true | _ -> false) last
+        && List.for_all label rest
+      | _ -> false
+
+  let valid_identity input =
+    match Wal_receiver.cluster_id input.system_identifier, Wal_receiver.timeline input.timeline with
+    | Ok _, Ok _ -> true
+    | _ -> false
+
+  let literal_hba_role role =
+    identifier role && not (List.mem role ["all"; "sameuser"; "samerole"; "samegroup"; "replication"])
+
+  let common_name name =
+    let length = String.length name in
+    length > 0 && length <= 63
+    && (match name.[0] with 'a'..'z' -> true | _ -> false)
+    && String.for_all (function 'a'..'z' | '0'..'9' | '_' | '-' -> true | _ -> false) name
+
+  let valid_credentials input =
+    let server = input.server_ca_spki and sql = input.sql_client_ca_spki
+    and wal = input.wal_client_ca_spki in
+    dns input.server_dns && literal_hba_role input.physical_role && common_name input.client_cn
+    && List.for_all (hex 96) [server; sql; wal]
+    && server <> sql && sql <> wal && wal <> server
+
+  let validate input =
+    if not (private_ipv4 input.primary_address && private_ipv4 input.standby_address)
+       || input.primary_address = input.standby_address || input.port < 1 || input.port > 65535
+    then Error Invalid_endpoint
+    else if not (valid_identity input) then Error Invalid_identity
+    else if not (valid_credentials input) then Error Invalid_credential
+    else if not (List.for_all identifier [input.authority; input.floor_reader; input.endpoint_key])
+            || input.physical_role = input.floor_reader then Error Invalid_authority
+    else if not (hex 32 input.primary_host && hex 32 input.standby_host && hex 96 input.evidence)
+            || input.primary_host = input.standby_host then Error Invalid_evidence
+    else Ok ()
+
+  let fingerprint input =
+    Result.map (fun () ->
+        String.concat "\000"
+          ["framework-postgres-private-pair-v1";
+           input.primary_host; input.standby_host; input.primary_address; input.standby_address;
+           string_of_int input.port; input.system_identifier; Int64.to_string input.timeline;
+           input.server_dns; input.physical_role; input.client_cn; input.server_ca_spki;
+           input.sql_client_ca_spki; input.wal_client_ca_spki;
+           input.authority; input.floor_reader; input.endpoint_key; input.evidence]
+        |> Digestif.SHA384.digest_string |> Digestif.SHA384.to_hex)
+      (validate input)
+
+  let approve ~expected input =
+    match fingerprint input with
+    | Error reason -> Error reason
+    | Ok digest -> if digest = expected then Ok {input;digest} else Error Approval_mismatch
+
+  let declaration enrollment = enrollment.input
+  let primary_socket enrollment ~address ~port =
+    address = enrollment.input.primary_address && port = enrollment.input.port
+  let standby_address enrollment ~address = address = enrollment.input.standby_address
+  let same_enrollment left right = left.input = right.input
+
+  let check_binding ~previous enrollment =
+    if previous.input.authority = enrollment.input.authority
+       && previous.input.endpoint_key = enrollment.input.endpoint_key
+       && not (same_enrollment previous enrollment) then Error Authority_reuse
+    else Ok ()
+
+  module Server_guard = struct
+    type staged = {snapshot : string; sha384 : string; enrollment_sha384 : string}
+
+    let project enrollment ~sql_role ~database ~client_cn =
+      let input = enrollment.input in
+      if not (literal_hba_role sql_role && literal_hba_role database && common_name client_cn)
+         || sql_role = input.physical_role || client_cn = input.client_cn
+      then Error Invalid_credential
+      else
+        let snapshot = String.concat "\n"
+            ["version=3";
+             "enrollment_sha384=" ^ enrollment.digest;
+             "primary_address=" ^ input.primary_address;
+             "primary_port=" ^ string_of_int input.port;
+             "standby_address=" ^ input.standby_address;
+             "server_dns=" ^ input.server_dns;
+             "server_ca_spki=" ^ input.server_ca_spki;
+             "sql_role=" ^ sql_role;
+             "sql_database=" ^ database;
+             "sql_client_cn=" ^ client_cn;
+             "sql_client_ca_spki=" ^ input.sql_client_ca_spki;
+             "wal_role=" ^ input.physical_role;
+             "wal_client_cn=" ^ input.client_cn;
+             "wal_client_ca_spki=" ^ input.wal_client_ca_spki;
+             ""] in
+        Ok {snapshot; sha384=Digestif.SHA384.(to_hex (digest_string snapshot));
+            enrollment_sha384=enrollment.digest}
+  end
+
+  module Binding_store = struct
+    module Q = Framework_db.Query
+    module S = Framework_db.Sql_type
+
+    type reader = Reader of string * P.runtime P.Config.t
+    type provisioner = Provisioner of string * P.runtime P.Config.t
+    type status = Inserted | Already_bound
+    type failure = Invalid | Forbidden | Missing | Conflict | Unavailable | Commit_unknown
+
+    let configuration ~login ~uri =
+      if not (identifier login) then Error Invalid
+      else
+        match P.Config.runtime ~max_connections:1 ~max_waiting:0
+                ~statement_timeout_ms:8000 ~lock_timeout_ms:6000 ~uri () with
+        | Ok config when P.Config.uses_login ~user:login config -> Ok config
+        | _ -> Error Invalid
+
+    let reader ~login ~uri = Result.map (fun config -> Reader (login, config)) (configuration ~login ~uri)
+    let provisioner ~login ~uri =
+      Result.map (fun config -> Provisioner (login, config)) (configuration ~login ~uri)
+
+    let table = Q.table "fw_private_pair_binding"
+    let key = S.text ~max_bytes:127 ()
+    let hash = S.text ~max_bytes:96 ()
+    let login = S.text ~max_bytes:63 ()
+    let key_column = Q.column table "binding_key" key
+    let hash_column = Q.column table "fingerprint" hash
+    let binding enrollment = enrollment.input.authority ^ "/" ^ enrollment.input.endpoint_key
+
+    let select name =
+      let table = Q.table name in
+      Q.Read.find table ~params:(S.scalar key) (Q.field (Q.column table "fingerprint" hash))
+        ~where:(Q.equal (Q.column table "binding_key" key) (Q.param key))
+
+    let select_reader = select "fw_private_pair_reader"
+    let select_provisioner = Q.Adapter.read_statement (select "fw_private_pair_provisioner")
+
+    let reserve =
+      let key_type = S.scalar key and hash_type = S.scalar hash in
+      Q.insert_if_absent table ~conflict:(Q.Key.unique key_column)
+        ~params:(S.pair key_type (S.pair hash_type (S.scalar login)))
+        [Q.set key_column (Q.left (Q.param key));
+         Q.set hash_column (Q.right key_type (Q.left (Q.param hash)));
+         Q.set (Q.column table "reader_login" login) (Q.right key_type (Q.right hash_type (Q.param login)))]
+        ~returning:(Q.field hash_column)
+
+    let ( let* ) = Result.bind
+
+    let establish ~stdenv (Provisioner (login, config)) enrollment =
+      if login = enrollment.input.floor_reader then Error Forbidden
+      else
+        match P.with_connection ~stdenv config (fun session ->
+            P.transaction_at P.Read_committed session (fun () ->
+                let key = binding enrollment in
+                let* inserted = P.find_opt session reserve (key, (enrollment.digest, enrollment.input.floor_reader)) in
+                match inserted with
+                | Some digest when digest = enrollment.digest -> Ok (Ok Inserted)
+                | Some _ -> Error DB_error.Invalid_data
+                | None ->
+                  let* existing = P.find_opt session select_provisioner key in
+                  Ok (if existing = Some enrollment.digest then Ok Already_bound else Error Conflict))) with
+        | Ok outcome -> outcome
+        | Error DB_error.Commit_unknown -> Error Commit_unknown
+        | Error _ -> Error Unavailable
+
+    let verify ~stdenv (Reader (login, config)) enrollment =
+      if login <> enrollment.input.floor_reader then Error Forbidden
+      else
+        match read_authority ~stdenv config select_reader (binding enrollment) with
+        | Ok (Some digest) when digest = enrollment.digest -> Ok ()
+        | Ok (Some _) -> Error Conflict
+        | Ok None -> Error Missing
+        | Error _ -> Error Unavailable
+  end
+
+  module Receiver_admission = struct
+    module W = Wal_receiver
+    module F = W.Floor_store
+
+    type failure =
+      | Invalid | Forbidden | Binding_missing | Binding_mismatch | Floor_missing | Revoked
+      | Unavailable | Expired | Consumed | Identity_mismatch
+
+    type policy = {
+      authority : P.runtime P.Config.t;
+      authority_current : unit -> bool;
+      enrollment : t;
+      floor_key : F.key;
+      generation : generation;
+      highest : int64 Atomic.t;
+      attempt_ms : int;
+    }
+    type attempt = {
+      policy : policy;
+      env : Eio_unix.Stdenv.base;
+      deadline : Mtime.t;
+      used : bool Atomic.t;
+    }
+
+    let prepare ~reader:(Binding_store.Reader (login, authority)) ~enrollment ~generation ~attempt_ms =
+      let {input;_} = enrollment in
+      if login <> input.floor_reader then Error Forbidden
+      else if attempt_ms < 100 || attempt_ms > 5000 then Error Invalid
+      else
+        (* The opaque enrollment already validates these fields. Reuse the
+           existing floor key constructor to enforce its own descriptor rules. *)
+        match W.cluster_id input.system_identifier, W.timeline input.timeline,
+              P.Config.pin_socket_directory authority with
+        | Ok cluster, Ok timeline, Some authority_current ->
+          let pin = W.identity ~cluster ~timeline in
+          Result.map (fun floor_key ->
+              {authority;authority_current;enrollment;floor_key;generation;highest=Atomic.make 0L;attempt_ms})
+            (Result.map_error (fun _ -> Invalid)
+               (F.key ~pin ~physical_role:input.physical_role ~endpoint_key:input.endpoint_key))
+        | _ -> Error Invalid
+
+    let staging_descriptor policy ~reader:(Binding_store.Reader (login, authority))
+        ~generation ~identity ~physical_role ~endpoint_key =
+      let input = policy.enrollment.input in
+      if login <> input.floor_reader || not (P.Config.same_database authority policy.authority)
+         || generation <> policy.generation || identity <> policy.floor_key.pin
+         || physical_role <> input.physical_role || endpoint_key <> input.endpoint_key
+      then Error Forbidden
+      else Ok (String.concat "\n" ["FWPQ-PRIVATE-STAGE-1";input.primary_address;
+          string_of_int input.port;input.standby_address;input.server_dns;input.client_cn;
+          input.server_ca_spki;input.wal_client_ca_spki;""])
+
+    let clock env = Eio.Stdenv.mono_clock env
+
+    let read attempt =
+      let policy = attempt.policy in
+      let monotonic = clock attempt.env in
+      let now = Eio.Time.Mono.now monotonic in
+      if Mtime.compare now attempt.deadline >= 0 then Error Expired
+      else if not (policy.authority_current ()) then Error Unavailable
+      else
+        let timeout = Eio.Time.Timeout.v monotonic (Mtime.span now attempt.deadline) in
+        let stdenv = (attempt.env :> Caqti_eio.stdenv) in
+        let source : P.Read_router.source = {
+          use = (fun callback -> P.with_connection ~stdenv policy.authority callback)
+        } in
+        let snapshot () =
+          P.Read_router.find_primary_pair source
+            Binding_store.select_reader (Binding_store.binding policy.enrollment)
+            F.select_reader (F.binding policy.floor_key) in
+        match Eio.Time.Timeout.run_exn timeout snapshot with
+        | exception Eio.Time.Timeout -> Error Expired
+        | _ when Mtime.compare (Eio.Time.Mono.now monotonic) attempt.deadline >= 0 -> Error Expired
+        | _ when not (policy.authority_current ()) -> Error Unavailable
+        | Error _ -> Error Unavailable
+        | Ok (None, _) -> Error Binding_missing
+        | Ok (Some observed, _) when observed <> policy.enrollment.digest -> Error Binding_mismatch
+        | Ok (Some _, None) -> Error Floor_missing
+        | Ok (Some _, Some floor) when floor >= 0L ->
+          Result.map_error (fun _ -> Revoked)
+            (W.observe_floor policy.highest ~sequence:policy.generation.sequence ~revoked_through:floor)
+        | Ok _ -> Error Unavailable
+
+    let before_connect ~env policy =
+      let now = Eio.Time.Mono.now (clock env) in
+      let budget = Mtime.Span.of_uint64_ns (Int64.mul (Int64.of_int policy.attempt_ms) 1_000_000L) in
+      match Mtime.add_span now budget with
+      | None -> Error Invalid
+      | Some deadline ->
+        let attempt = {policy;env;deadline;used=Atomic.make false} in
+        Result.map (fun () -> attempt) (read attempt)
+
+    let attempt_limit_ms policy = policy.attempt_ms
+
+    let check_current ~env policy = Result.map (fun _ -> ()) (before_connect ~env policy)
+
+    let after_identity attempt ~observed =
+      if not (Atomic.compare_and_set attempt.used false true) then Error Consumed
+      else
+        let pin = attempt.policy.floor_key.pin in
+        if pin <> observed then Error Identity_mismatch else read attempt
+  end
+end
+
+
+module Standby_reader = struct
+  type declaration = {
+    standby_host : string; app_host : string;
+    standby_address : string; app_address : string; port : int;
+    system_identifier : string; server_dns : string; server_ca_spki : string;
+    reader_role : string; database : string; reader_cn : string; reader_ca_spki : string;
+    evidence : string;
+  }
+  type approval = {input : declaration; digest : string}
+  type staged = {snapshot : string; sha384 : string; enrollment_sha384 : string}
+
+  let fingerprint input =
+    let module V = Private_pair in
+    if not (V.private_ipv4 input.standby_address && V.private_ipv4 input.app_address)
+       || input.standby_address = input.app_address || input.port < 1 || input.port > 65535
+       || Result.is_error (Wal_receiver.cluster_id input.system_identifier)
+       || not (V.dns input.server_dns && V.literal_hba_role input.reader_role && V.literal_hba_role input.database
+               && V.common_name input.reader_cn && V.hex 96 input.server_ca_spki && V.hex 96 input.reader_ca_spki
+               && input.server_ca_spki <> input.reader_ca_spki && V.hex 96 input.evidence
+               && V.hex 32 input.standby_host && V.hex 32 input.app_host && input.standby_host <> input.app_host)
+    then Error Invalid
+    else Ok Digestif.SHA384.(to_hex (digest_string (String.concat "\000"
+      ["framework-standby-reader-v1"; input.standby_host; input.app_host; input.standby_address;
+       input.app_address; string_of_int input.port; input.system_identifier; input.server_dns;
+       input.server_ca_spki; input.reader_role; input.database; input.reader_cn; input.reader_ca_spki; input.evidence])))
+
+  let approve ~expected input =
+    Result.bind (fingerprint input) (fun digest -> if digest = expected then Ok {input;digest} else Error Invalid)
+
+  let stage_server {input;digest} =
+    let snapshot = String.concat "\n"
+        ["version=5"; "enrollment_sha384=" ^ digest;
+         "standby_address=" ^ input.standby_address; "app_address=" ^ input.app_address;
+         "standby_port=" ^ string_of_int input.port; "system_identifier=" ^ input.system_identifier;
+         "server_dns=" ^ input.server_dns; "server_ca_spki=" ^ input.server_ca_spki;
+         "reader_role=" ^ input.reader_role; "reader_database=" ^ input.database;
+         "reader_cn=" ^ input.reader_cn; "reader_ca_spki=" ^ input.reader_ca_spki; ""] in
+    {snapshot;sha384=Digestif.SHA384.(to_hex (digest_string snapshot));enrollment_sha384=digest}
+
+  module Floor_store = struct
+    module Q = Framework_db.Query
+    module S = Framework_db.Sql_type
+
+    type authority_error = Invalid | Unavailable | Missing | Commit_unknown
+    type authority = {system_identifier : int64; database_oid : int64}
+    type connection = {
+      authority : authority;
+      config : P.runtime P.Config.t;
+      directory_current : unit -> bool;
+      login : string;
+    }
+    type reader = Reader of connection
+    type writer = Writer of connection
+
+    let authority ~system_identifier ~database_oid =
+      if database_oid <= 0L || database_oid > 0xffff_ffffL then Error Invalid
+      else match Wal_receiver.cluster_id system_identifier with
+      | Error _ -> Error Invalid
+      | Ok _ ->
+          (match Int64.of_string_opt ("0u" ^ system_identifier) with
+           | Some system_identifier -> Ok {system_identifier;database_oid}
+           | None -> Error Invalid)
+
+    let configure ~authority ~login ~uri =
+      if not (identifier login) then Error Invalid
+      else match P.Config.runtime ~max_connections:1 ~max_waiting:0 ~uri () with
+      | Ok config when P.Config.uses_login ~user:login config ->
+          (match P.Config.pin_socket_directory config with
+           | Some directory_current -> Ok {authority;config;directory_current;login}
+           | None -> Error Invalid)
+      | _ -> Error Invalid
+
+    let reader ~authority ~login ~uri = Result.map (fun c -> Reader c) (configure ~authority ~login ~uri)
+    let writer ~authority ~login ~uri = Result.map (fun c -> Writer c) (configure ~authority ~login ~uri)
+
+    let digest_type = S.text ~max_bytes:96 ()
+    let digest = S.scalar digest_type and number = S.scalar S.int64
+    let digest_matches table param =
+      Q.equal (Q.column table "enrollment_sha384" digest_type) param
+
+    let select table =
+      let system = Q.column table "system_identifier" S.int64 in
+      let database = Q.column table "database_oid" S.int64 in
+      let where = Q.and_ (digest_matches table (Q.left (Q.param digest_type)))
+        (Q.and_ (Q.equal system (Q.right digest (Q.left (Q.param S.int64))))
+          (Q.equal database (Q.right digest (Q.right number (Q.param S.int64))))) in
+      Q.Read.find table ~params:(S.pair digest (S.pair number number))
+        (Q.field (Q.column table "floor" S.int64)) ~where
+
+    let reader_query = select (Q.table "fw_v5_reader_floor_read")
+    let writer_query = Q.Adapter.read_statement (select (Q.table "fw_v5_reader_floor_raise"))
+    let update =
+      let table = Q.table "fw_v5_reader_floor" in
+      let floor = Q.column table "floor" S.int64 in
+      let requested = Q.right digest (Q.param S.int64) in
+      let where = Q.and_ (digest_matches table (Q.left (Q.param digest_type)))
+        (Q.compare_value floor Q.Lt requested) in
+      Q.update table ~params:(S.pair digest number) [Q.set floor requested] ~where
+
+    let key connection (profile : approval) =
+      profile.digest, (connection.authority.system_identifier, connection.authority.database_oid)
+
+    let permitted connection (profile : approval) = connection.login <> profile.input.reader_role
+
+    let read ~stdenv (Reader c) ~profile =
+      if not (permitted c profile) then Error Invalid
+      else if not (c.directory_current ()) then Error Unavailable
+      else
+        let timeout = Eio.Time.Timeout.seconds stdenv#mono_clock 4. in
+        match Eio.Time.Timeout.run_exn timeout (fun () ->
+          read_authority ~stdenv c.config reader_query (key c profile)) with
+        | _ when not (c.directory_current ()) -> Error Unavailable
+        | Ok (Some floor) when floor >= 0L -> Ok floor
+        | Ok (Some _) -> Error Invalid
+        | Ok None -> Error Missing
+        | Error _ | exception Eio.Time.Timeout -> Error Unavailable
+
+    let raise_to ~stdenv (Writer c) ~(profile : approval) ~requested =
+      let ( let* ) = Result.bind in
+      if requested < 0L || not (permitted c profile) then Error Invalid
+      else if not (c.directory_current ()) then Error Unavailable
+      else
+        let scoped = key c profile in
+        let confirm session = P.find_opt session writer_query scoped in
+        let result = P.with_connection ~stdenv c.config (fun session ->
+          P.transaction_at P.Read_committed session (fun () ->
+            let* proved = confirm session in
+            match proved with
+            | Some floor when floor >= 0L && c.directory_current () ->
+                let* affected = P.exec session update (profile.digest, requested) in
+                let* observed = confirm session in
+                (match observed with
+                 | Some floor when affected <= 1 && floor >= requested && c.directory_current () -> Ok floor
+                 | _ -> Error DB_error.Invalid_data)
+            | _ -> Error DB_error.Invalid_data)) in
+        match result with
+        | Error DB_error.Commit_unknown -> Error Commit_unknown
+        | Ok _ when not (c.directory_current ()) -> Error Commit_unknown
+        | Ok floor -> Ok floor
+        | Error DB_error.Invalid_data -> Error Missing
+        | Error _ -> Error Unavailable
+  end
+
+  type retained = {
+    floor_reader : Floor_store.reader;
+    profile : approval;
+    observation : Eio.Mutex.t;
+    mutable observed : int64;
+    mutable observers : int;
+    mutable failed : bool;
+  }
+  type t = Reader of operator * string * retained option
+
+  let with_scope env ~helper ~socket_parent ~profile ~revoked_through ~retained f =
+    let input = profile.input in
+    let standby_descriptor = String.concat "\n"
+        ["FWPQ-STANDBY-READER-1";input.standby_address;string_of_int input.port;input.app_address;
+         input.server_dns;input.reader_cn;input.server_ca_spki;input.reader_ca_spki;""] in
+    with_configured_operator ~standby_descriptor env ~helper ~socket_parent
+      ~role:input.reader_role ~database:input.database ~revoked_through (fun operator _ ->
+        f (Reader (operator,input.system_identifier,retained)))
+
+  let with_reader env ~helper ~socket_parent ~profile ~revoked_through f =
+    with_scope env ~helper ~socket_parent ~profile ~revoked_through ~retained:None f
+
+  let with_retained_reader env ~helper ~socket_parent ~profile ~floor_reader f =
+    if not (in_fiber ()) then Error Unavailable
+    else match Floor_store.read ~stdenv:(env :> Caqti_eio.stdenv) floor_reader ~profile with
+    | Error _ -> Error Unavailable
+    | Ok observed ->
+        let retained = Some {floor_reader;profile;observation=Eio.Mutex.create ();observed;observers=0;failed=false} in
+        with_scope env ~helper ~socket_parent ~profile ~revoked_through:observed ~retained f
+
+  let disable operator floor reason =
+    floor.failed <- true;
+    ignore (revoke operator ~through:Int64.max_int);
+    Error reason
+
+  let refresh operator retained =
+    if not (owner operator) then Error Unavailable
+    else match retained with
+    | None -> Ok ()
+    | Some floor when floor.failed -> Error Unavailable
+    | Some floor when floor.observers >= 4 -> Error Busy
+    | Some floor ->
+        floor.observers <- floor.observers + 1;
+        Fun.protect ~finally:(fun () -> floor.observers <- floor.observers - 1) (fun () ->
+          (* Compare observations in order. Cancellation during a read leaves
+             the last successfully witnessed floor in force. *)
+          Eio.Mutex.use_ro floor.observation (fun () ->
+            if floor.failed || not (owner operator) then Error Unavailable
+            else if operator.cleanup_failed then disable operator floor Cleanup_failed
+            else
+              let observed = Floor_store.read ~stdenv:(operator.env :> Caqti_eio.stdenv)
+                floor.floor_reader ~profile:floor.profile in
+              if floor.failed || not (owner operator) then Error Unavailable
+              else if operator.cleanup_failed then disable operator floor Cleanup_failed
+              else match observed with
+              | Ok observed when observed >= floor.observed ->
+                  floor.observed <- observed;
+                  if observed <= operator.revoked then Ok ()
+                  else (match revoke operator ~through:observed with
+                    | Ok () -> Ok ()
+                    | Error reason -> disable operator floor reason)
+              | Ok _ | Error _ -> disable operator floor Unavailable))
+
+  let activate (Reader (operator,_,retained)) generation =
+    let check () = refresh operator retained in
+    Result.bind (check ()) (fun () -> activate_checked operator generation ~before_publish:check)
+  let revoke (Reader (operator,_,retained)) ~through =
+    match revoke operator ~through, retained with
+    | Error Cleanup_failed, Some floor -> disable operator floor Cleanup_failed
+    | result, _ -> result
+
+  let source (Reader (operator,expected,retained)) : P.Read_router.source =
+    let ( let* ) = Result.bind in
+    let refresh () =
+      Result.map_error (function Busy -> DB_error.Busy | _ -> DB_error.Closed) (refresh operator retained) in
+    let admitted sequence =
+      if owner operator && sequence > operator.revoked then Ok () else Error DB_error.Closed in
+    {use=(fun f ->
+      let* () = refresh () in
+      use_generation operator (fun sequence session ->
+        let* () = admitted sequence in
+        let* () = P.Read_router.check_standby_system session ~expected in
+        let* () = (match retained with
+          | Some _ -> let* () = refresh () in admitted sequence
+          | None -> Ok ()) in
+        let result = f session in
+        let* () = refresh () in
+        let* () = admitted sequence in
+        result))}
+
+  let bind_tenant (Reader (operator,system_identifier,_) as standby) ~login_oid ~tenant_id layout =
+    if not (owner operator) then Error DB_error.Closed
+    else
+      P.Tenant_standby.bind_admitted ~source:(source standby) ~database:operator.database
+        ~system_identifier ~login:operator.role ~login_oid ~tenant_id layout
+
+  let find_opt standby query params = P.Read_router.find_standby_opt (source standby) query params
+  let collect standby query params = P.Read_router.collect_standby (source standby) query params
+  let read_router ~primary ~standby:(Reader (operator,_,_) as standby) =
+    if not (owner operator) then Error Unavailable
+    else Result.map_error (fun _ -> Invalid)
+        (P.Read_router.create_with_admitted_standby ~primary ~database:operator.database ~standby:(source standby))
+end

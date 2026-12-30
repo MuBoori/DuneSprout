@@ -1,0 +1,15 @@
+(executable
+ (name fixture_main)
+ (modules fixture fixture_main)
+ (libraries framework-console cmdliner))
+
+(rule
+ (alias authoring)
+ (action (run python3 -B %{dep:test_cli.py} %{exe:fixture_main.exe})))
+
+(test
+ (name test_limits)
+ (modules test_limits)
+ (libraries framework-console cmdliner))
+
+(alias (name runtest) (deps (alias authoring)))

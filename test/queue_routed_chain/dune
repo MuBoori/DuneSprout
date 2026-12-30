@@ -1,0 +1,28 @@
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+
+(executable
+ (name fixture)
+ (modules fixture route_ledger m20261204020000_create_queue_storage
+          m20261204020001_create_work_items)
+ (libraries chain_example framework-queue.chain_submission framework-core framework-db framework-migrate framework-queue.bootstrap
+            framework-queue.declaration framework-queue.lifecycle framework-queue.producer
+            framework-queue.storage framework-queue.worker framework-queue.maintenance framework-queue.discovery
+            eio_main caqti-eio yojson))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../discovery_schema.py (env_var QUEUE_ROUTED_CHAIN_FROZEN))
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree
+    python3 -B %{dep:test_routed_chain.py} %{exe:fixture.exe}
+    %{dep:../../config/postgresql/queue-grants.sql}
+    %{dep:../../config/postgresql/queue-chain-grants.sql}
+    %{dep:../../config/postgresql/queue-chain-cancel-grants.sql}
+    %{dep:../../config/postgresql/queue-routes-grants.sql}
+    %{dep:../../config/postgresql/queue-chain-routes-grants.sql}
+    %{dep:../../config/postgresql/queue-chain-routes-cancel-grants.sql}
+    %{dep:../../config/postgresql/queue-budget-cutover.sql}
+    %{dep:../../docs/queue/queue-lease-budgets-v3.schema.json}
+    %{dep:../../docs/inspect-output-v24.schema.json}
+    %{dep:../../config/postgresql/queue-trace-grants.sql})))

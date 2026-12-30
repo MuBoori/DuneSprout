@@ -1,0 +1,4 @@
+(library
+ (name pagination_links)
+ (public_name framework-kit.pagination_links)
+ (libraries framework-core framework-db framework-http))

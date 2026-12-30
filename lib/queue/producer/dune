@@ -1,0 +1,5 @@
+(library
+ (name queue_producer)
+ (public_name framework-queue.producer)
+ (private_modules queue_repository)
+ (libraries framework-queue.chain_submission framework-queue.batch_submission framework-queue.submission framework-queue.submission_internal framework-core eio framework-queue.storage framework-queue.bootstrap framework-queue.declaration framework-queue.lifecycle framework-db digestif))

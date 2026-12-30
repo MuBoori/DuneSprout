@@ -1,0 +1,6 @@
+(library
+ (name framework_outbound_internal)
+ (public_name framework-outbound.internal)
+ (modules endpoint registry address resolver request response_parser status_record error material scope response
+  policy client)
+ (libraries framework-core framework-core.lookalikes yojson eio eio.unix unix mtime cstruct))

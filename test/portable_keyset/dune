@@ -1,0 +1,9 @@
+(executable
+ (name server)
+ (modules server)
+ (libraries framework-kit.portable_keyset framework-db framework-core framework-http
+  framework-crypto framework-crypto.bootstrap framework-http.bootstrap framework-view caqti-eio eio eio.mock eio_main))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_wire.py} %{exe:server.exe})))

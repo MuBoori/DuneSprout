@@ -1,0 +1,10 @@
+(executable
+ (name check_driver)
+ (modules check_driver)
+ (libraries framework-policy))
+
+(rule
+ (alias runtest)
+ (deps (glob_files ../../lib/postgresql_driver/.framework_pg_driver.objs/byte/*.cmi))
+ (action (run %{exe:check_driver.exe} ../..
+   %{dep:../../lib/postgresql_driver/.framework_pg_driver.objs/byte/framework_pg_driver.cmt})))

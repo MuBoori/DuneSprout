@@ -1,0 +1,23 @@
+(copy_files ../../examples/queue/work_item_repository.ml)
+(copy_files ../../examples/queue_worker/demo_work_effect.ml)
+(copy_files ../../database/migrations/m20261204020000_create_queue_storage.ml)
+(copy_files ../../database/migrations/m20261204020001_create_work_items.ml)
+
+(executable
+ (name batch_fixture)
+ (modules batch_fixture work_item_repository demo_work_effect
+          m20261204020000_create_queue_storage m20261204020001_create_work_items)
+ (libraries batch_example framework-queue.batch_submission framework-core framework-db framework-migrate demo_work_tables framework-queue.declaration
+  framework-queue.lifecycle framework-queue.bootstrap framework-queue.storage framework-queue.producer
+  framework-queue.worker framework-queue.maintenance eio_main caqti-eio))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_job_batch.py}
+   %{exe:batch_fixture.exe} %{dep:../../config/postgresql/queue-grants.sql}
+   %{dep:../../config/postgresql/queue-batch-grants.sql}
+   %{dep:../../config/postgresql/queue-batch-cancel-grants.sql}
+   %{dep:../../config/postgresql/queue-batch-retire-grants.sql}
+   %{dep:../../config/postgresql/queue-trace-grants.sql})))

@@ -1,0 +1,7 @@
+(copy_files ../../scaffold_io/workspace_tree.ml)
+
+(library
+ (name package_scaffold)
+ (public_name framework-policy.package-scaffold)
+ (private_modules workspace_tree)
+ (libraries unix))

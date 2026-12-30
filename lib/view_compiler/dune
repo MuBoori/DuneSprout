@@ -1,0 +1,10 @@
+(executable
+ (name template_compile)
+ (public_name framework-view-compile)
+ (package framework-view-compiler)
+ (libraries yojson))
+
+(install
+ (section share)
+ (package framework-view-compiler)
+ (files (../../docs/view-compiler/template-inspect-v1.schema.json as template-inspect-v1.schema.json)))

@@ -1,0 +1,27 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries notice_plan notice_effects demo_report_plan demo_report_effects
+            framework-queue.declaration framework-queue.bootstrap framework-queue.worker
+            framework-queue.maintenance framework-db caqti-eio eio_main))
+
+(rule
+ (alias delivery)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_delivery.py} %{exe:fixture.exe}
+   %{exe:../notifications/migration_fixture.exe} %{exe:../../examples/demo/main.exe}
+   %{dep:../../config/postgresql/queue-grants.sql} %{dep:../../config/postgresql/event-grants.sql}
+   %{dep:../../config/postgresql/notification-grants.sql})))
+
+(alias (name runtest) (deps (alias delivery)))
+
+(rule
+ (alias authority)
+ (deps (glob_files ../../examples/notification_delivery/.notice_effects.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{dep:../../examples/notification_delivery/.notice_effects.objs/byte/notice_effects.cmi}
+   %{lib:framework-queue.worker:queue_worker.cmi} %{lib:framework-queue.bootstrap:queue_bootstrap.cmi}
+   %{lib:framework-queue.maintenance:queue_maintenance.cmi} %{lib:framework-db:framework_db.cmi})))
+
+(alias (name runtest) (deps (alias authority)))

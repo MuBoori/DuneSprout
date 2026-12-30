@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Operator audit installation, upgrade, key creation and chain verification v4",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["audit:install", "audit:key-init", "audit:upgrade", "audit:verify"]},
+    "ok": {"type": "boolean"},
+    "data": {},
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": [
+          "missing_configuration", "invalid_configuration", "invalid_environment", "production_guard",
+          "operation_failed", "audit_key_exists", "audit_store_exists", "audit_store_pin_mismatch",
+          "audit_install_failed", "audit_install_incomplete", "unsafe_migration_ledger", "commit_unknown",
+          "invalid_expected_head", "unsafe_database_role", "audit_unavailable", "audit_truncated",
+          "audit_gap", "audit_malformed", "audit_wrong_key", "audit_bad_signature", "audit_beyond_head",
+          "audit_head_mismatch", "audit_time_order", "audit_wrong_login", "audit_install_missing",
+          "audit_version_order", "grant_required", "grant_invalid", "grant_mismatch", "grant_expired",
+          "grant_exhausted", "grant_unavailable", "operator_key_reused", "audit_store_missing",
+          "audit_store_current", "audit_upgrade_failed", "audit_upgrade_incomplete",
+          "audit_store_unsupported", "audit_installation_mismatch", "audit_grant_use_mismatch"
+        ]},
+        "message": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {"required": ["error"], "not": {"required": ["data"]}, "properties": {"ok": {"const": false}}},
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "audit:key-init"},
+        "data": {
+          "type": "object", "required": ["status", "key_id", "public_key"], "additionalProperties": false,
+          "properties": {
+            "status": {"const": "created"},
+            "key_id": {"const": "framework-audit-1"},
+            "public_key": {"type": "string", "pattern": "^[A-Za-z0-9_-]{2603}$"}
+          }
+        }
+      }
+    },
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "audit:install"},
+        "data": {
+          "type": "object", "additionalProperties": false,
+          "required": ["status", "key_pin", "operator_key_pin", "installation", "environment", "migrations", "head"],
+          "properties": {
+            "status": {"enum": ["installed", "resumed"]},
+            "key_pin": {"type": "string", "pattern": "^[0-9a-f]{96}$"},
+            "operator_key_pin": {"type": "string", "pattern": "^[0-9a-f]{96}$"},
+            "installation": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            "environment": {"enum": ["production", "development", "test"]},
+            "migrations": {
+              "type": "array", "minItems": 1, "maxItems": 1024,
+              "items": {
+                "type": "object", "required": ["version", "name", "checksum"], "additionalProperties": false,
+                "properties": {
+                  "version": {"type": "string", "pattern": "^[0-9]{14}$"},
+                  "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$"},
+                  "checksum": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+                }
+              }
+            },
+            "head": {
+              "type": "object", "required": ["position", "capacity"], "additionalProperties": false,
+              "properties": {
+                "position": {"const": 1},
+                "capacity": {"type": "integer", "minimum": 1, "maximum": 1048576}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "audit:upgrade"},
+        "data": {
+          "type": "object", "additionalProperties": false,
+          "required": ["status", "operator_key_pin", "installation", "migrations", "head"],
+          "properties": {
+            "status": {"enum": ["upgraded", "resumed", "repaired"]},
+            "operator_key_pin": {"type": "string", "pattern": "^[0-9a-f]{96}$"},
+            "installation": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            "migrations": {
+              "type": "array", "minItems": 1, "maxItems": 1024,
+              "items": {
+                "type": "object", "required": ["version", "name", "checksum"], "additionalProperties": false,
+                "properties": {
+                  "version": {"type": "string", "pattern": "^[0-9]{14}$"},
+                  "name": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,62}$"},
+                  "checksum": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+                }
+              }
+            },
+            "head": {
+              "type": "object", "required": ["position", "capacity"], "additionalProperties": false,
+              "properties": {
+                "position": {"type": "integer", "minimum": 2, "maximum": 1048576},
+                "capacity": {"type": "integer", "minimum": 1, "maximum": 1048576}
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "audit:verify"},
+        "data": {
+          "type": "object", "required": ["verified", "head", "installation"], "additionalProperties": false,
+          "properties": {
+            "verified": {"type": "integer", "minimum": 1, "maximum": 1048576},
+            "installation": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            "head": {
+              "type": "object", "required": ["position", "capacity"], "additionalProperties": false,
+              "properties": {
+                "position": {"type": "integer", "minimum": 0, "maximum": 1048576},
+                "capacity": {"type": "integer", "minimum": 1, "maximum": 1048576}
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

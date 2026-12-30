@@ -1,0 +1,15 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Declared programs with typed arguments (outbound-02, partial)"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.20"}
+  "framework-core" {= version} "framework-audit" {= version}
+  "eio" {= "1.6"} "digestif" {= "1.4.2"} "yojson" {= "3.0.0"}
+  "eio_main" {with-test & = "1.6"} "alcotest" {with-test}
+]

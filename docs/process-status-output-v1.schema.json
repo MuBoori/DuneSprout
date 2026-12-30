@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Process program state v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "process:status"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ready"
+          },
+          {
+            "$ref": "#/$defs/disabled"
+          }
+        ]
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_configuration",
+            "operation_failed"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "program-name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z](?:[a-z0-9-]*[a-z0-9])?(?![\\s\\S])"
+    },
+    "ready": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "cleanup",
+            "address_space_limit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/program-name"
+            },
+            "cleanup": {
+              "const": "tree_clean"
+            },
+            "address_space_limit": {
+              "const": true
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "name",
+            "cleanup",
+            "address_space_limit"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "$ref": "#/$defs/program-name"
+            },
+            "cleanup": {
+              "const": "group_clean"
+            },
+            "address_space_limit": {
+              "const": false
+            }
+          }
+        }
+      ]
+    },
+    "disabled": {
+      "type": "object",
+      "required": [
+        "name",
+        "disabled"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/program-name"
+        },
+        "disabled": {
+          "enum": [
+            "not_configured",
+            "program_file_invalid",
+            "path_refused",
+            "not_native",
+            "name_refused",
+            "digest_mismatch",
+            "guard_refused",
+            "containment_unavailable",
+            "changed",
+            "cleanup_unconfirmed"
+          ]
+        }
+      }
+    }
+  }
+}

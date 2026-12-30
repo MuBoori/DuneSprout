@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private PostgreSQL standby approval JSON input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "standby_host",
+    "app_host",
+    "standby_address",
+    "app_address",
+    "port",
+    "system_identifier",
+    "server_dns",
+    "server_ca_spki",
+    "reader_role",
+    "database",
+    "reader_cn",
+    "reader_ca_spki",
+    "evidence",
+    "expected"
+  ],
+  "properties": {
+    "standby_host": {
+      "$ref": "#/$defs/hostId"
+    },
+    "app_host": {
+      "$ref": "#/$defs/hostId"
+    },
+    "standby_address": {
+      "$ref": "#/$defs/ipv4"
+    },
+    "app_address": {
+      "$ref": "#/$defs/ipv4"
+    },
+    "port": {
+      "$ref": "#/$defs/port"
+    },
+    "system_identifier": {
+      "$ref": "#/$defs/cluster"
+    },
+    "server_dns": {
+      "$ref": "#/$defs/dns"
+    },
+    "server_ca_spki": {
+      "$ref": "#/$defs/sha384"
+    },
+    "reader_role": {
+      "$ref": "#/$defs/identifier",
+      "not": {
+        "enum": [
+          "all",
+          "sameuser",
+          "samerole",
+          "samegroup",
+          "replication"
+        ]
+      }
+    },
+    "database": {
+      "$ref": "#/$defs/identifier",
+      "not": {
+        "enum": [
+          "all",
+          "sameuser",
+          "samerole",
+          "samegroup",
+          "replication"
+        ]
+      }
+    },
+    "reader_cn": {
+      "$ref": "#/$defs/commonName"
+    },
+    "reader_ca_spki": {
+      "$ref": "#/$defs/sha384"
+    },
+    "evidence": {
+      "$ref": "#/$defs/sha384",
+      "title": "SHA-384 fingerprint of the retained host, backup and credential evidence"
+    },
+    "expected": {
+      "$ref": "#/$defs/sha384",
+      "title": "SHA-384 fingerprint supplied by the independent operator approval record"
+    }
+  },
+  "$defs": {
+    "hostId": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "pattern": "^[a-f0-9]{32}(?![\\s\\S])"
+    },
+    "sha384": {
+      "type": "string",
+      "minLength": 96,
+      "maxLength": 96,
+      "pattern": "^[a-f0-9]{96}(?![\\s\\S])"
+    },
+    "ipv4": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 15,
+      "pattern": "^(?=10[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:[.](?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}(?![\\s\\S])"
+    },
+    "port": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])(?![\\s\\S])"
+    },
+    "cluster": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "pattern": "^[1-9][0-9]{0,19}(?![\\s\\S])"
+    },
+    "dns": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?![\\s\\S])"
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_]*(?![\\s\\S])"
+    },
+    "commonName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_-]*(?![\\s\\S])"
+    }
+  }
+}

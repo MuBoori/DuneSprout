@@ -1,0 +1,35 @@
+(copy_files ../../database/migrations/m20261206010000_create_signed_url_consumption.ml)
+
+(executable
+ (name store_fixture)
+ (modules store_fixture m20261206010000_create_signed_url_consumption m20261206010001_seed_fixture_slots
+  m20261206010002_seed_bench_slot)
+ (libraries framework-signed-url-once framework-signed-url-once.internal framework-db framework-migrate
+  framework-kit.demo_data caqti-eio unix eio eio_main))
+
+(rule
+ (alias signed_url_once)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B
+  %{dep:test_store.py} %{exe:store_fixture.exe} %{dep:../../config/postgresql/signed-url-once-grants.sql})))
+(alias (name runtest) (deps (alias signed_url_once)))
+
+(executable
+ (name wire_fixture)
+ (modules wire_fixture)
+ (libraries framework-signed-url framework-signed-url-once framework_core framework_http
+  framework_http_bootstrap framework_crypto framework_crypto_bootstrap framework-db caqti-eio unix eio eio_main))
+
+(rule
+ (alias signed_url_once_wire)
+ (deps ../test_account_catalog.py statements.py ../signed_url/wire_support.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_wire.py}
+  %{exe:store_fixture.exe} %{exe:wire_fixture.exe} %{dep:../../config/postgresql/signed-url-once-grants.sql})))
+(alias (name runtest) (deps (alias signed_url_once_wire)))
+
+(rule
+ (alias signed_url_once_commit)
+ (deps ../test_account_catalog.py ../account_commit_gate.py statements.py ../signed_url/wire_support.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_commit_unknown.py}
+  %{exe:store_fixture.exe} %{exe:wire_fixture.exe} %{dep:../../config/postgresql/signed-url-once-grants.sql})))
+(alias (name runtest) (deps (alias signed_url_once_commit)))

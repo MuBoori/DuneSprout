@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Framework concurrent index operations v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["migrate:index", "migrate:index-plans", "migrate:index-status", "migrate:index-recover"]},
+    "ok": {"type": "boolean"},
+    "data": {},
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "properties": {
+        "code": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}(?![\\s\\S])"},
+        "message": {"type": "string"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {"properties": {"ok": {"const": true}, "operation": {"const": "migrate:index-plans"},
+      "data": {"type": "array", "items": {"$ref": "#/$defs/plan"}, "maxItems": 1024}},
+      "required": ["data"], "not": {"required": ["error"]}},
+    {"properties": {"ok": {"const": true}, "operation": {"enum": ["migrate:index", "migrate:index-status", "migrate:index-recover"]},
+      "data": {"$ref": "#/$defs/report"}}, "required": ["data"], "not": {"required": ["error"]}},
+    {"properties": {"ok": {"const": false}}, "required": ["error"], "not": {"required": ["data"]}}
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "name": {"type": "string", "pattern": "^[a-z_][a-z0-9_]{0,62}(?![\\s\\S])"},
+    "checksum": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "statement": {"type": "string", "minLength": 1, "maxLength": 4096},
+    "plan": {
+      "type": "object",
+      "required": ["name", "checksum", "sql"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "checksum": {"$ref": "#/$defs/checksum"},
+        "sql": {"$ref": "#/$defs/statement"}
+      },
+      "additionalProperties": false
+    },
+    "report": {
+      "type": "object",
+      "required": ["name", "checksum", "sql", "state", "oid", "attempt"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "checksum": {"$ref": "#/$defs/checksum"},
+        "sql": {"$ref": "#/$defs/statement"},
+        "state": {"enum": ["ready", "occupied", "invalid", "observed", "unresolved", "applied", "changed"]},
+        "oid": {"oneOf": [{"const": null}, {"type": "string", "pattern": "^[1-9][0-9]{0,9}(?![\\s\\S])"}]},
+        "attempt": {"oneOf": [{"const": null}, {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])"}]}
+      },
+      "additionalProperties": false
+    }
+  }
+}

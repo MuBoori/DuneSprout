@@ -1,0 +1,14 @@
+(executable
+ (name consumer)
+ (modules consumer)
+ (libraries framework-core framework-db framework-queue.declaration framework-queue.bootstrap
+  framework-queue.worker framework-queue.dispatch caqti-eio eio eio_main))
+
+(rule
+ (alias worker)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_job_provider.py}
+  %{exe:consumer.exe} %{exe:../../examples/demo/main.exe}
+  %{dep:../../config/postgresql/queue-grants.sql})))
+
+(alias (name runtest) (deps (alias worker)))

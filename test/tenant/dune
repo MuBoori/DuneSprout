@@ -1,0 +1,10 @@
+(executable
+ (name tenant_fixture)
+ (modules tenant_fixture)
+ (libraries tenant_notes framework-core demo_data framework_migrate framework-db framework-kit.portable_keyset framework-crypto framework-crypto.bootstrap caqti-eio eio eio.unix eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_tenant.py}
+          %{exe:../../examples/demo/main.exe} %{exe:tenant_fixture.exe})))

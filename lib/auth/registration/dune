@@ -1,0 +1,5 @@
+(library
+ (name account_registration)
+ (public_name framework-auth.registration)
+ (modules account_registration)
+ (libraries framework-auth.model framework-auth.credentials framework-db framework-crypto framework-crypto.bootstrap base64))

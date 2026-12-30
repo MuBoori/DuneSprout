@@ -1,0 +1,11 @@
+(data_only_dirs frontend)
+
+; The policy gate requires exactly this OCAMLPARAM for its action. Dune does
+; not key compilations on an external OCAMLPARAM, so the tree fixes it.
+(env (_ (env-vars (OCAMLPARAM _))))
+
+(executable
+ (name main)
+ (modules main)
+ (link_deps routes/policy.checked)
+ (libraries starter_routes framework-view framework-http.bootstrap eio eio_main))

@@ -1,0 +1,35 @@
+; The reviewed per-connection PQ HTTPS client helper (outbound-01), its
+; digest module and provenance record, and the restricted startup and
+; bootstrap libraries (Task 6). Only the bootstrap names the digest module.
+(rule
+ (targets framework-pq-outbound-helper outbound_helper_digest.ml provenance-v1.json)
+ (deps (universe))
+ (action
+  (run python3 -B %{dep:native/build_helper.py}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --source %{dep:native/client.c}
+   --cert-policy %{dep:../db_pq/native/cert_policy.h}
+   -- %{cc})))
+
+(install
+ (package framework-outbound)
+ (section libexec)
+ (files framework-pq-outbound-helper))
+
+(install
+ (package framework-outbound)
+ (section share)
+ (files provenance-v1.json))
+
+(library
+ (name framework_outbound_startup)
+ (public_name framework-outbound.startup)
+ (modules framework_outbound_startup)
+ (libraries framework-core.custody framework-outbound.internal eio eio.unix unix yojson))
+
+(library
+ (name framework_outbound_bootstrap)
+ (public_name framework-outbound.bootstrap)
+ (modules framework_outbound_bootstrap outbound_helper_digest)
+ (private_modules outbound_helper_digest)
+ (libraries framework-core framework-outbound.internal framework-outbound.startup eio eio.unix))

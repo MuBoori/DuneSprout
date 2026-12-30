@@ -1,0 +1,10 @@
+type disposition = Accepted | Refused | Failed
+type step = { listener : string; version : int; disposition : disposition }
+type error = Invalid_payload | Busy | Closed | Full
+type report = (step list, error) result
+type 'a publisher = Publisher of ('a -> report)
+let issue f = Publisher f
+let publish (Publisher f) value = f value
+type 'a deferred_publisher = Deferred of ('a -> (unit, error) result)
+let issue_deferred stage = Deferred stage
+let defer (Deferred stage) value = stage value

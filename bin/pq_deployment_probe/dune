@@ -1,0 +1,16 @@
+(executable
+ (name main)
+ (public_name framework-pq-deployment-probe)
+ (package framework-db-pq)
+ (libraries framework-core framework-db framework-db-pq.operator caqti-eio eio eio_main mtime uri yojson))
+
+(install
+ (package framework-db-pq)
+ (section share)
+ (files deploy_fixture.sql deploy_fixture_v2.sql
+        (../../docs/pq-postgres-config-check-v1.schema.json as pq-postgres-config-check-v1.schema.json)
+        (../../docs/pq-postgres-private-pair-check-v1.schema.json as pq-postgres-private-pair-check-v1.schema.json)
+        (../../docs/pq-postgres-private-pair-input-v1.schema.json as pq-postgres-private-pair-input-v1.schema.json)
+        (../../docs/pq-postgres-deployment-result-v1.schema.json as pq-postgres-deployment-result-v1.schema.json)
+        (../../docs/pq-postgres-private-standby-input-v1.schema.json as pq-postgres-private-standby-input-v1.schema.json)
+        (../../docs/pq-postgres-private-standby-output-v1.schema.json as pq-postgres-private-standby-output-v1.schema.json)))

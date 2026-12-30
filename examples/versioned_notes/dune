@@ -1,0 +1,12 @@
+(copy_files database/migrations/m20261205010000_create_versioned_notes.ml)
+
+(library
+ (name versioned_notes)
+ (public_name framework-versioned-example)
+ (modules versioned_notes note_layout m20261205010000_create_versioned_notes)
+ (libraries framework-db framework-migrate))
+
+(install
+ (package framework-versioned-example)
+ (section doc)
+ (files (../../docs/versioned-models.md as versioned-models.md)))

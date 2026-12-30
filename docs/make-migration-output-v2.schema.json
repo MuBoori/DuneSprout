@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Migration source preview, creation and failure v2",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["make:migration", "make:migration:preview"]},
+    "ok": {"type": "boolean"},
+    "data": {
+      "type": "object",
+      "required": ["path", "version", "next_actions"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {"type": "string", "pattern": "^database/migrations/m[0-9]{14}_[a-z_][a-z0-9_]{0,62}\\.ml(?![\\s\\S])"},
+        "version": {"type": "string", "pattern": "^[0-9]{14}(?![\\s\\S])"},
+        "source": {"type": "string", "minLength": 1},
+        "next_actions": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": ["invalid_migration_name", "operation_failed"]},
+        "message": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "oneOf": [
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:migration:preview"}, "ok": {"const": true},
+                    "data": {"required": ["source"]}}},
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:migration"}, "ok": {"const": true},
+                    "data": {"not": {"required": ["source"]}}}},
+    {"required": ["error"], "not": {"required": ["data"]},
+     "properties": {"ok": {"const": false},
+                    "error": {"properties": {"code": {"const": "invalid_migration_name"}}}}},
+    {"required": ["error"], "not": {"required": ["data"]},
+     "properties": {"operation": {"const": "make:migration"}, "ok": {"const": false},
+                    "error": {"properties": {"code": {"const": "operation_failed"}}}}}
+  ]
+}

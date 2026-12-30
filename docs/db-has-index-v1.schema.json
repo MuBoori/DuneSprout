@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live PostgreSQL index presence v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "db:has-index"},
+    "ok": {"const": true},
+    "data": {
+      "type": "object",
+      "required": ["present"],
+      "additionalProperties": false,
+      "properties": {"present": {"type": "boolean"}}
+    }
+  }
+}

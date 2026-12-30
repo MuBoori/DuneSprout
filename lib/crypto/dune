@@ -1,0 +1,50 @@
+(library
+ (name framework_crypto_internal)
+ (public_name framework-crypto.internal)
+ (modules error purpose key_id worker native runtime token kem signing password encryption crypto_artifact)
+ (private_modules crypto_artifact)
+ (libraries eio base64 digestif unix)
+ (foreign_archives framework_crypto_internal_stubs)
+ (library_flags (%{read-strings:crypto_archive_link_flags})))
+
+(foreign_library
+ (archive_name framework_crypto_objects)
+ (language c)
+ (names native_support native_stubs pq_stubs password_stubs encryption_stubs)
+ (flags (:standard -Wall -Wextra (:include crypto_c_flags.sexp))))
+
+; Keep the ocamlmklib shell fragments separate from the OCaml archive flags.
+(rule
+ (targets libframework_crypto_internal_stubs%{ext_lib} dllframework_crypto_internal_stubs%{ext_dll})
+ (deps (:objects native_support%{ext_obj} native_stubs%{ext_obj} pq_stubs%{ext_obj} password_stubs%{ext_obj} encryption_stubs%{ext_obj}))
+ (action
+  (run %{ocaml_bin}/ocamlmklib -g -o framework_crypto_internal_stubs %{objects}
+   -args0 %{dep:crypto_stub_link_flags.args0})))
+
+(library
+ (name framework_crypto)
+ (public_name framework-crypto)
+ (modules framework_crypto)
+ (libraries framework_crypto_internal))
+
+(library
+ (name framework_crypto_bootstrap)
+ (public_name framework-crypto.bootstrap)
+ (modules framework_crypto_bootstrap)
+ (libraries eio framework_crypto framework_crypto_internal))
+
+(library
+ (name framework_crypto_persistence)
+ (public_name framework-crypto.persistence)
+ (modules framework_crypto_persistence)
+ (libraries framework_crypto framework_crypto_internal))
+
+(rule
+ (targets crypto_c_flags.sexp crypto_archive_link_flags crypto_stub_link_flags.args0
+          crypto_artifact.ml crypto_artifact.path argon2_artifact.path)
+ (deps (universe))
+ (action
+  (setenv FRAMEWORK_OPENSSL_PREFIX %{env:FRAMEWORK_OPENSSL_PREFIX=}
+   (setenv FRAMEWORK_ARGON2_PREFIX %{env:FRAMEWORK_ARGON2_PREFIX=}
+    (setenv PKG_CONFIG_PATH %{env:PKG_CONFIG_PATH=}
+     (run %{exe:../../config/crypto/discover.exe} -- %{cc}))))))

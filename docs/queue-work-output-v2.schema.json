@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bounded queue worker summary v2",
+  "type": "object",
+  "required": ["schema_version","operation","ok"],
+  "properties": {
+    "schema_version": {"const":1},
+    "operation": {"const":"queue:work"},
+    "ok": {"type":"boolean"},
+    "data": {},
+    "error": {}
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": ["data"],
+      "not": {"required":["error"]},
+      "properties": {
+        "ok": {"const":true},
+        "data": {
+          "type": "object",
+          "required": ["selected","succeeded","rejected","released","terminalized","lost","unknown","errors","failed","stop"],
+          "properties": {
+            "selected": {"type":"integer","minimum":0,"maximum":1000},
+            "succeeded": {"type":"integer","minimum":0,"maximum":1000},
+            "rejected": {"type":"integer","minimum":0,"maximum":1000},
+            "released": {"type":"integer","minimum":0,"maximum":1000},
+            "terminalized": {"type":"integer","minimum":0,"maximum":1000},
+            "lost": {"type":"integer","minimum":0},
+            "unknown": {"type":"integer","minimum":0},
+            "errors": {"type":"integer","minimum":0},
+            "failed": {"type":"integer","minimum":0,"maximum":1000},
+            "stop": {
+              "enum": [
+                "job_limit",
+                "time_limit",
+                "requested",
+                "database_error",
+                "repair_required",
+                "indeterminate",
+                "already_running",
+                "handler_failures"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "required": ["error"],
+      "not": {"required":["data"]},
+      "properties": {
+        "ok": {"const":false},
+        "error": {
+          "enum": [
+            {"code":"production_guard","message":"Queue operations require development or test"},
+            {"code":"invalid_environment","message":"Invalid framework environment"},
+            {"code":"missing_configuration","message":"Dedicated queue database configuration is required"},
+            {"code":"invalid_configuration","message":"Invalid local queue database configuration"},
+            {"code":"invalid_job_registry","message":"Invalid job registry"},
+            {"code":"invalid_limits","message":"Invalid worker limits"},
+            {"code":"indeterminate","message":"Worker outcome is indeterminate"}
+          ]
+        }
+      }
+    }
+  ]
+}

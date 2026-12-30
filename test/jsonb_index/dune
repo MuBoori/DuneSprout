@@ -1,0 +1,10 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-db framework-migrate caqti-eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_gin.py} %{exe:fixture.exe})))

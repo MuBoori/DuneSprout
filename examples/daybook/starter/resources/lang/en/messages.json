@@ -1,0 +1,22 @@
+{
+  "brand": "Daybook",
+  "footer": "Daybook / A daily practice",
+  "home": "Plan",
+  "home.title": "Plan your day",
+  "home.first": "Choose the one outcome that matters most.",
+  "home.second": "Write down the smallest step you can take.",
+  "home.third": "Reserve a distraction-free block on your calendar.",
+  "focus": "Focus",
+  "focus.title": "Find your rhythm",
+  "focus.first": "Silence notifications and clear your desk.",
+  "focus.second": "Set a timer and start your first step.",
+  "focus.third": "Park unrelated thoughts on paper for later.",
+  "review": "Review",
+  "review.title": "Close the loop",
+  "review.first": "Write one sentence about what you finished.",
+  "review.second": "Name anything that still needs attention.",
+  "review.third": "Leave yourself a first step for tomorrow.",
+  "language": "العربية",
+  "minutes#one": "{count,number} minute",
+  "minutes#other": "{count,number} minutes"
+}

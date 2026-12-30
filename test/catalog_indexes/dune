@@ -1,0 +1,8 @@
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-db caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:../with_postgres.py} %{exe:fixture.exe})))

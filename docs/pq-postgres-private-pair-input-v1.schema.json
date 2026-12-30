@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Offline PostgreSQL private-pair JSON input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "primary_host",
+    "standby_host",
+    "primary_address",
+    "standby_address",
+    "port",
+    "system_identifier",
+    "timeline",
+    "server_dns",
+    "physical_role",
+    "client_cn",
+    "server_ca_spki",
+    "sql_client_ca_spki",
+    "wal_client_ca_spki",
+    "authority",
+    "floor_reader",
+    "endpoint_key",
+    "evidence",
+    "expected"
+  ],
+  "properties": {
+    "primary_host": {
+      "$ref": "#/$defs/hostId"
+    },
+    "standby_host": {
+      "$ref": "#/$defs/hostId"
+    },
+    "primary_address": {
+      "$ref": "#/$defs/ipv4"
+    },
+    "standby_address": {
+      "$ref": "#/$defs/ipv4"
+    },
+    "port": {
+      "$ref": "#/$defs/port"
+    },
+    "system_identifier": {
+      "$ref": "#/$defs/cluster"
+    },
+    "timeline": {
+      "$ref": "#/$defs/timeline"
+    },
+    "server_dns": {
+      "$ref": "#/$defs/dns"
+    },
+    "physical_role": {
+      "$ref": "#/$defs/identifier",
+      "not": {
+        "enum": [
+          "all",
+          "sameuser",
+          "samerole",
+          "samegroup",
+          "replication"
+        ]
+      }
+    },
+    "client_cn": {
+      "$ref": "#/$defs/commonName"
+    },
+    "server_ca_spki": {
+      "$ref": "#/$defs/sha384"
+    },
+    "sql_client_ca_spki": {
+      "$ref": "#/$defs/sha384"
+    },
+    "wal_client_ca_spki": {
+      "$ref": "#/$defs/sha384"
+    },
+    "authority": {
+      "$ref": "#/$defs/identifier"
+    },
+    "floor_reader": {
+      "$ref": "#/$defs/identifier"
+    },
+    "endpoint_key": {
+      "$ref": "#/$defs/identifier"
+    },
+    "evidence": {
+      "$ref": "#/$defs/sha384",
+      "title": "SHA-384 fingerprint of the retained host, backup and credential evidence"
+    },
+    "expected": {
+      "$ref": "#/$defs/sha384",
+      "title": "SHA-384 fingerprint supplied by the independent operator approval record"
+    }
+  },
+  "$defs": {
+    "hostId": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 32,
+      "pattern": "^[a-f0-9]{32}(?![\\s\\S])"
+    },
+    "sha384": {
+      "type": "string",
+      "minLength": 96,
+      "maxLength": 96,
+      "pattern": "^[a-f0-9]{96}(?![\\s\\S])"
+    },
+    "ipv4": {
+      "type": "string",
+      "minLength": 7,
+      "maxLength": 15,
+      "pattern": "^(?=10[.]|172[.](?:1[6-9]|2[0-9]|3[01])[.]|192[.]168[.])(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:[.](?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}(?![\\s\\S])"
+    },
+    "port": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 5,
+      "pattern": "^(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])(?![\\s\\S])"
+    },
+    "cluster": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20,
+      "pattern": "^[1-9][0-9]{0,19}(?![\\s\\S])"
+    },
+    "timeline": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "pattern": "^[1-9][0-9]{0,9}(?![\\s\\S])"
+    },
+    "dns": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 253,
+      "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?[.])+(?=[a-z0-9-]*[a-z])[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?![\\s\\S])"
+    },
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_]*(?![\\s\\S])"
+    },
+    "commonName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z][a-z0-9_-]*(?![\\s\\S])"
+    }
+  }
+}

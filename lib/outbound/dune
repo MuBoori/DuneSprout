@@ -1,0 +1,5 @@
+(library
+ (name framework_outbound)
+ (public_name framework-outbound)
+ (modules framework_outbound)
+ (libraries framework-outbound.internal yojson))

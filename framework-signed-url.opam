@@ -1,0 +1,15 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Typed local signed URL admission using the framework ML-DSA-65 profile"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.23.1"}
+  "framework-core" {= version} "framework-http" {= version} "framework-crypto" {= version}
+  "base64" {= "3.5.2"}
+  "alcotest" {with-test} "eio" {with-test & = "1.6"} "eio_main" {with-test & = "1.6"}
+]

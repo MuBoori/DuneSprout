@@ -1,0 +1,9 @@
+(copy_files ../db_pq/native/wal_relay_digest.ml)
+
+(library
+ (name framework_wal_receiver_startup)
+ (public_name framework-db-pq-wal.startup)
+ (modules framework_wal_receiver_startup wal_relay_digest)
+ (private_modules wal_relay_digest)
+ (foreign_stubs (language c) (names wal_owner_native))
+ (libraries framework-db framework-db-pq.operator caqti-eio eio eio.unix cstruct digestif digestif.ocaml unix uri))

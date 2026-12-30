@@ -1,0 +1,19 @@
+(copy_files ../../database/migrations/m20261205020000_create_owner_notes.ml)
+(copy_files ../../examples/demo/{cli_output,route_report}.ml)
+
+(executable
+ (name fixture)
+ (modes exe byte_complete)
+ (modules fixture m20261205020000_create_owner_notes cli_output route_report)
+ (libraries owner_notes_app framework-auth.bootstrap framework-auth.browser framework-auth.service
+  framework-core framework-db framework-http framework-http.internal framework-http.bootstrap framework-rate-limit
+  framework-kit.demo_data framework-migrate caqti-eio eio eio_main yojson))
+
+(rule
+ (alias runtest)
+ (deps ../account_commit_gate.py ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:check.py}
+   %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe} %{exe:fixture.exe} %{exe:fixture.bc.exe}
+   %{dep:../../config/postgresql/owner-notes-grants.sql}
+   %{dep:../../config/postgresql/account-rate-limit-grants.sql}
+   %{dep:../../docs/routes-output-v14.schema.json})))

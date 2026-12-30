@@ -1,0 +1,26 @@
+(rule
+ (targets framework-pq-http-helper helper_digest.ml provenance-v1.json)
+ (deps (universe))
+ (action
+  (run python3 -B %{dep:native/build_helper.py}
+   --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
+   --source %{dep:native/server.c}
+   --cert-policy %{dep:../db_pq/native/cert_policy.h}
+   -- %{cc})))
+
+(library
+ (name framework_http_pq_bootstrap)
+ (public_name framework-http-pq.bootstrap)
+ (modules framework_http_pq_bootstrap helper_digest)
+ (private_modules helper_digest)
+ (libraries framework-core framework-http framework-http.internal eio eio.unix unix threads cstruct mtime digestif digestif.ocaml))
+
+(install
+ (package framework-http-pq)
+ (section libexec)
+ (files framework-pq-http-helper))
+
+(install
+ (package framework-http-pq)
+ (section share)
+ (files provenance-v1.json))

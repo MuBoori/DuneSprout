@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Operator grant key creation and issuance v1 (framework-grant)",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["grant:key-init", "grant:issue"]},
+    "ok": {"type": "boolean"},
+    "data": {},
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": [
+          "missing_configuration", "invalid_configuration", "invalid_grant_request", "invalid_output",
+          "grant_key_exists", "grant_file_exists", "operation_failed"
+        ]},
+        "message": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {"required": ["error"], "not": {"required": ["data"]}, "properties": {"ok": {"const": false}}},
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "grant:key-init"},
+        "data": {
+          "type": "object", "required": ["status", "key_id", "public_key"], "additionalProperties": false,
+          "properties": {
+            "status": {"const": "created"},
+            "key_id": {"const": "framework-operator-1"},
+            "public_key": {"type": "string", "pattern": "^[A-Za-z0-9_-]{2603}$"}
+          }
+        }
+      }
+    },
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "grant:issue"},
+        "data": {
+          "type": "object", "required": ["status", "text"], "additionalProperties": false,
+          "properties": {
+            "status": {"const": "preview"},
+            "text": {"type": "string", "minLength": 1, "maxLength": 16384,
+                     "pattern": "^framework\\.grant\\.v1\\nissuer=framework-operator-1\\n"}
+          }
+        }
+      }
+    },
+    {
+      "required": ["data"], "not": {"required": ["error"]},
+      "properties": {
+        "ok": {"const": true}, "operation": {"const": "grant:issue"},
+        "data": {
+          "type": "object",
+          "required": ["status", "grant", "issuer", "application", "version", "operation", "class",
+                       "not_before_ms", "expires_ms", "uses", "argc"],
+          "additionalProperties": false,
+          "properties": {
+            "status": {"const": "issued"},
+            "grant": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+            "issuer": {"const": "framework-operator-1"},
+            "application": {"type": "string", "pattern": "^[a-z][a-z0-9_-]{0,63}$"},
+            "version": {"type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z.+~_-]{0,63}$"},
+            "operation": {"type": "string", "pattern": "^[a-z][a-z0-9_:-]{0,63}$"},
+            "class": {"enum": ["read", "write", "migration", "external"]},
+            "not_before_ms": {"type": "integer", "minimum": 0, "maximum": 253402300799999},
+            "expires_ms": {"type": "integer", "minimum": 1, "maximum": 253402300799999},
+            "uses": {"type": "integer", "minimum": 1, "maximum": 1440},
+            "argc": {"type": "integer", "minimum": 0, "maximum": 32}
+          }
+        }
+      }
+    }
+  ]
+}

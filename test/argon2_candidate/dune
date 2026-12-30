@@ -1,0 +1,4 @@
+(executable
+ (name bench)
+ (modules bench)
+ (libraries framework-crypto framework-crypto.bootstrap framework-crypto.internal eio eio_main mtime.clock.os))

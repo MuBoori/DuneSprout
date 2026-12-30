@@ -1,0 +1,17 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Typed PostgreSQL queries, repositories and scoped transactions"
+version: "0.1.0~dev"
+license: "Apache-2.0 AND (LGPL-3.0-or-later WITH LGPL-3.0-linking-exception)"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.23.1"}
+  "framework-core" {= version}
+  "eio" {= "1.6"} "eio_main" {= "1.6"}
+  "caqti" {= "3.1.0"} "caqti-eio" {= "3.1.0"}
+  "postgresql" {= "5.4.0+framework1"} "uri" {= "4.4.0"} "ptime" {= "1.2.0"}
+  "alcotest" {with-test}
+]

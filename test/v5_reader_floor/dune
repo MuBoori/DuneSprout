@@ -1,0 +1,16 @@
+(executable
+ (name client)
+ (modules client)
+ (libraries framework-db-pq.operator caqti-eio eio eio_main))
+
+(rule
+ (alias v5_reader_floor)
+ (deps ../../lib/db_pq/v5_reader_floor/provision.sql ../authority_standby.py ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B
+    %{dep:qualify.py} %{exe:client.exe} %{dep:../../lib/db_pq/v5_reader_floor/schema.sql}
+    %{dep:../../lib/db_pq/native/framework-pq-transport-helper})))
+
+(alias
+ (name runtest)
+ (deps (alias v5_reader_floor)))

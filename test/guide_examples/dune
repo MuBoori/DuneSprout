@@ -1,0 +1,31 @@
+; The examples of docs/test-clients.md (outbound-03 Task 6). Each is compiled here and
+; runs, and test_guide.py checks that the guide holds the same text. The two
+; application modules are ordinary code: the policy checker accepts them, and refuses
+; the tests that name a double.
+(library
+ (name guide_application)
+ (wrapped false)
+ (modules billing thumbnail)
+ (libraries framework-outbound framework-process))
+
+(library
+ (name guide_declared)
+ (wrapped false)
+ (modules declared)
+ (libraries framework-process))
+
+(executables
+ (names test_calls test_runs test_submissions real_program fixture_thumbnail)
+ (modules test_calls test_runs test_submissions real_program fixture_thumbnail)
+ (libraries guide_application guide_declared framework-core framework-outbound framework-outbound.fake
+  framework-process framework-process.fake framework-process.startup framework-process.bootstrap
+  framework-testing.log framework-queue.testing framework-queue.bootstrap framework-queue.declaration
+  framework-queue.submission framework-queue.batch_submission framework-queue.chain_submission eio_main))
+
+(rule
+ (alias runtest)
+ (deps (glob_files *.ml) (glob_files .guide_application.objs/byte/*.cmt) (glob_files .test_calls.eobjs/byte/*.cmt))
+ (action
+  (run python3 -B %{dep:test_guide.py} %{dep:../../docs/test-clients.md} %{exe:../../bin/policy_main.exe}
+   %{dep:../../lib/process_guard/framework-process-guard} %{exe:test_calls.exe} %{exe:test_runs.exe}
+   %{exe:test_submissions.exe} %{exe:real_program.exe} %{exe:fixture_thumbnail.exe})))

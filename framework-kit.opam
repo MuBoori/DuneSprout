@@ -1,0 +1,23 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Default stack, typed-route demo and application generator"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.20"}
+  "framework-core" {= version} "framework-view" {= version}
+  "framework-http" {= version} "framework-policy" {= version}
+  "framework-db" {= version} "framework-migrate" {= version}
+  "framework-crypto" {= version} "framework-auth" {= version} "framework-queue" {= version} "framework-events" {= version} "framework-notifications" {= version}
+  "framework-audit" {= version} "framework-outbound" {= version} "framework-process" {= version}
+  "eio" {= "1.6"} "eio_main" {= "1.6"} "caqti-eio" {= "3.1.0"} "digestif" {= "1.4.2"}
+  "yojson" {= "3.0.0"} "base64" {= "3.5.2"} "cstruct" {= "6.3.0"}
+  "cmdliner" {>= "2.1"} "alcotest" {with-test}
+  "ocamlfind" {with-test}
+  "opam-audit" {with-test & = "0.0.2"}
+  "cohttp-eio" {with-test & = "6.3.0"}
+]

@@ -1,0 +1,17 @@
+{
+  "openssl": {
+    "version": "3.5.10",
+    "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+    "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03"
+  },
+  "postgresql": {
+    "version": "15.20",
+    "url": "https://ftp.postgresql.org/pub/source/v15.20/postgresql-15.20.tar.bz2",
+    "sha256": "30e65cbbb771a39b553ed2df7e65622e65647aed55dbc19bd0fe853ff0a08442"
+  },
+  "argon2": {
+    "version": "20190702",
+    "url": "https://github.com/P-H-C/phc-winner-argon2/archive/20190702.tar.gz",
+    "sha256": "daf972a89577f8772602bf2eb38b6a3dd3d922bf5724d45e7f9589b5e830442c"
+  }
+}

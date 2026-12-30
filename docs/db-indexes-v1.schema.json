@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Live PostgreSQL index page v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok", "data"],
+  "additionalProperties": false,
+  "$defs": {
+    "catalog_name": {"type": "string", "minLength": 1, "maxLength": 63}
+  },
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"const": "db:indexes"},
+    "ok": {"const": true},
+    "data": {
+      "type": "object",
+      "required": ["schema", "table", "indexes", "next_after"],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {"const": "public"},
+        "table": {"type": "string", "maxLength": 63, "pattern": "^[a-z_][a-z0-9_]*(?![\\s\\S])"},
+        "next_after": {"oneOf": [{"const": null}, {"$ref": "#/$defs/catalog_name"}]},
+        "indexes": {
+          "type": "array", "minItems": 0, "maxItems": 64,
+          "items": {
+            "type": "object",
+            "required": ["name", "unique", "primary"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"$ref": "#/$defs/catalog_name"},
+              "unique": {"type": "boolean"},
+              "primary": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

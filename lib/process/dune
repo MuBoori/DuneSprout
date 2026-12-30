@@ -1,0 +1,5 @@
+(library
+ (name framework_process)
+ (public_name framework-process)
+ (modules framework_process)
+ (libraries framework-process.internal yojson))

@@ -1,0 +1,10 @@
+{
+  "home.title": "خطّط ليومك",
+  "welcome": "{total,number} مهام، {name}",
+  "minutes#zero": "صفر",
+  "minutes#one": "دقيقة",
+  "minutes#two": "دقيقتان",
+  "minutes#few": "{count,number} دقائق",
+  "minutes#many": "{count,number} دقيقة",
+  "minutes#other": "{count,number} دقيقة"
+}

@@ -1,0 +1,19 @@
+(rule (target observed_main.ml)
+ (action (with-stdout-to %{target} (cat %{dep:main_prefix.inc} %{dep:../../examples/demo/main.ml}))))
+(rule (target account_bootstrap.ml)
+ (action (with-stdout-to %{target} (cat %{dep:bootstrap_prefix.inc} %{dep:../../lib/auth/bootstrap/account_bootstrap.ml}))))
+(copy_files ../../lib/auth/bootstrap/account_bootstrap.mli)
+(rule (target framework_http_bootstrap.ml)
+ (action (with-stdout-to %{target} (cat %{dep:http_prefix.inc} %{dep:../../lib/http/framework_http_bootstrap.ml}))))
+(copy_files ../../lib/http/framework_http_bootstrap.mli)
+(executable
+ (name observed_main)
+ (modules observed_main events workspace_probe account_bootstrap framework_http_bootstrap)
+ (libraries http_worker_turns demo_cli demo_data notice_browser demo_application_jobs demo_report_plan notice_plan framework-events.plan framework-events.bootstrap account_browser account_service admission framework_db framework_crypto
+            framework_crypto_internal framework_crypto_bootstrap framework_core framework_view framework_http framework_http_internal cmdliner cohttp caqti-eio eio eio.unix eio_main mtime cstruct digestif unix)
+ (foreign_stubs
+  (language c)
+  (names account_workspace_probe)
+  (include_dirs ../../lib/crypto)
+  (extra_deps ../test_crypto_password_native.c ../../lib/crypto/password_stubs.c)
+  (flags (:standard (:include ../../lib/crypto/crypto_c_flags.sexp)))))

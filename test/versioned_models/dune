@@ -1,0 +1,12 @@
+(test (name test_versioned) (modules test_versioned) (libraries framework-db))
+
+(executable
+ (name fixture)
+ (modules fixture)
+ (libraries framework-versioned-example framework-db framework-migrate framework-events
+            framework-events.bootstrap framework-events.after-commit caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_lifecycle.py} %{exe:fixture.exe})))

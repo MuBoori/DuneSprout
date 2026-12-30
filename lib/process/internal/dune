@@ -1,0 +1,5 @@
+(library
+ (name framework_process_internal)
+ (public_name framework-process.internal)
+ (modules error refused_names args program registry manifest installation scope frame record runner)
+ (libraries framework-core framework-core.lookalikes yojson eio eio.unix mtime cstruct unix))

@@ -1,0 +1,104 @@
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+from unittest.mock import patch
+
+
+def reject(script, *args, reason):
+    result = subprocess.run(
+        [sys.executable, script, *args], capture_output=True, text=True, timeout=10,
+    )
+    if result.returncode != 1 or reason not in result.stderr:
+        raise SystemExit(f"Expected provisioning rejection for {reason}: {result.stderr}")
+
+
+with tempfile.TemporaryDirectory(prefix="framework-provision-native-") as directory:
+    base = Path(directory)
+    workspace = base / "workspace"
+    scripts_dir = workspace / "scripts"
+    config_dir = workspace / "config"
+    native_dir = workspace / ".postgres"
+    outside = base / "outside"
+    for path in (scripts_dir, config_dir, native_dir, outside):
+        path.mkdir(parents=True, exist_ok=True)
+
+    script = scripts_dir / "provision_native.py"
+    shutil.copyfile(sys.argv[1], script)
+    manifest = config_dir / "native-dependencies.json"
+    shutil.copyfile(sys.argv[2], manifest)
+    version = json.loads(manifest.read_text())["openssl"]["version"]
+    (native_dir / f"openssl-{version}.tar.gz").write_bytes(b"corrupt archive")
+    reject(script, "--check-sources", reason="checksum mismatch")
+
+    archive = native_dir / "phc-winner-argon2-20190702.tar.gz"
+    archive.write_bytes(b"corrupt archive")
+    for name in ("openssl", "install"):
+        (native_dir / name).mkdir()
+        (native_dir / name / "sentinel").write_text(name)
+    reject(
+        script, "--argon2-only", "--source-dir", native_dir,
+        reason=f"checksum mismatch for {archive.name}",
+    )
+    if (native_dir / "argon2").exists() or any(
+        (native_dir / name / "sentinel").read_text() != name for name in ("openssl", "install")
+    ):
+        raise SystemExit("Argon2-only provisioning disturbed existing prefixes.")
+    (native_dir / "argon2").symlink_to(outside, target_is_directory=True)
+    reject(
+        script, "--argon2-only", "--source-dir", native_dir,
+        reason="refusing to replace existing prefix",
+    )
+
+    redirected = native_dir / "redirect"
+    redirected.symlink_to(outside, target_is_directory=True)
+    reject(
+        script, "--destination", redirected / "nested", "--source-dir", native_dir,
+        reason="outside the workspace native root",
+    )
+    if any(outside.iterdir()):
+        raise SystemExit("Provisioning wrote outside the authorized native root.")
+
+    # Match the pinned Makefile's relative install variables without requiring
+    # a downloaded archive for this focused installer regression.
+    state = base / "stage"
+    source = state / "source"
+    staged = state / "image" / "argon2"
+    source.mkdir(parents=True)
+    (source / "Makefile").write_text("""
+all:
+	printf '%s\\n' "$(BINARY_REL)" "$(INCLUDE_REL)" "$(PKGCONFIG_REL)" > layout
+install:
+	mkdir -p $(DESTDIR)$(PREFIX)/lib
+	mkdir -p $(DESTDIR)$(PREFIX)/$(BINARY_REL) $(DESTDIR)$(PREFIX)/$(INCLUDE_REL)
+	mkdir -p $(DESTDIR)$(PREFIX)/$(PKGCONFIG_REL)/pkgconfig
+	cp layout $(DESTDIR)$(PREFIX)/$(BINARY_REL)/layout
+	touch $(DESTDIR)$(PREFIX)/$(INCLUDE_REL)/argon2.h
+	printf '\\nprefix=%s\\n' "$(PREFIX)" > $(DESTDIR)$(PREFIX)/$(PKGCONFIG_REL)/pkgconfig/libargon2.pc
+""")
+    sentinel = outside / "sentinel"
+    sentinel.write_text("owned marker")
+    build = runpy.run_path(str(script))["build_argon2"]
+    overrides = {
+        "BINARY_REL": "../../../outside/bin",
+        "INCLUDE_REL": "../../../outside/include",
+        "PKGCONFIG_REL": "../../../outside/lib",
+    }
+    try:
+        with patch.dict(os.environ, overrides):
+            build(source, staged, SimpleNamespace(version="20190702"), 1)
+    finally:
+        if list(outside.iterdir()) != [sentinel] or sentinel.read_text() != "owned marker":
+            raise SystemExit("Inherited Make layout escaped Argon2 staging into the disposable sentinel directory.")
+    if (staged / "bin" / "layout").read_text().splitlines() != ["bin", "include", "lib"]:
+        raise SystemExit("Argon2 Make build did not pin the install layout.")
+    if not (staged / "include" / "argon2.h").is_file():
+        raise SystemExit("Argon2 header was not staged under its fixed include directory.")
+
+print("Verified native provisioning rejects corrupt archives, existing prefixes and symlink ancestors.")
+print("Verified Argon2 build and install use the fixed staging layout despite inherited overrides.")

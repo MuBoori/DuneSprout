@@ -1,0 +1,5 @@
+(executable
+ (name lang_compile)
+ (public_name framework-lang-compile)
+ (package framework-core)
+ (libraries framework-core))

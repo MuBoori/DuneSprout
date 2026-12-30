@@ -1,0 +1,21 @@
+(library
+ (name framework_schedule)
+ (public_name framework-schedule)
+ (modules framework_schedule schedule_zone_data)
+ (private_modules schedule_zone_data)
+ (libraries framework-queue.declaration ptime digestif yojson))
+
+(library
+ (name framework_schedule_postgres)
+ (public_name framework-schedule.postgres)
+ (modules framework_schedule_postgres)
+ (libraries framework-schedule framework-db framework-queue.bootstrap framework-queue.producer digestif))
+
+(install
+ (package framework-schedule)
+ (section doc)
+ (files (../../docs/scheduling.md as scheduling.md)
+        (../../docs/schedule/schedule-catalog-v2.schema.json as schedule-catalog-v2.schema.json)
+        (../../docs/schedule/schedule-catalog-v3.schema.json as schedule-catalog-v3.schema.json)
+        (../../docs/schedule/schedule-catalog-v4.schema.json as schedule-catalog-v4.schema.json)
+        tzdata-LICENSE))

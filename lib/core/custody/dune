@@ -1,0 +1,7 @@
+; Optional, like request_context: framework-core itself needs neither unix nor
+; digestif, so the library exists only where digestif is installed (a depopt).
+(library
+ (name framework_custody)
+ (public_name framework-core.custody)
+ (optional)
+ (libraries unix digestif digestif.ocaml))

@@ -1,0 +1,15 @@
+(library
+ (name demo_event_tables)
+ (modules demo_event_tables)
+ (libraries framework-db))
+
+(library
+ (name demo_event_evidence)
+ (modules demo_event_evidence)
+ (libraries demo_event_tables framework-db))
+
+(library
+ (name demo_event_store)
+ (modules demo_event_store)
+ (libraries demo_event_tables framework-db framework-queue.storage framework-queue.declaration
+  framework-queue.lifecycle framework-queue.producer))

@@ -1,0 +1,3 @@
+(library
+ (name provider)
+ (libraries framework-core framework-http framework-http.internal))

@@ -1,0 +1,5 @@
+(library
+ (name framework_db)
+ (public_name framework-db)
+ (private_modules cursor_value)
+ (libraries framework-core uri caqti caqti-eio caqti-eio.unix framework_pg_driver eio eio_main unix))

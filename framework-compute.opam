@@ -1,0 +1,15 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Optional scoped multicore pool for reviewed typed compute kernels"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: [
+  "ocaml" {= "5.5.2"} "dune" {>= "3.20"}
+  "eio" {= "1.6"} "eio_main" {with-test & = "1.6"}
+  "framework-policy" {with-test & = version}
+  "mtime" {with-test & = "2.2.0"}
+]

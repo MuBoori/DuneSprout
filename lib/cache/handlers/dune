@@ -1,0 +1,5 @@
+(library
+ (name framework_cache_handlers)
+ (public_name framework-cache-handlers)
+ (libraries framework-cache framework-cache.scoped framework-http
+  framework-queue.bootstrap framework-queue.declaration eio))

@@ -1,0 +1,4 @@
+(library
+ (name queue_dispatch)
+ (public_name framework-queue.dispatch)
+ (libraries framework-db framework-queue.worker framework-queue.bootstrap framework-queue.lifecycle eio mtime))

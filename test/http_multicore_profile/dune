@@ -1,0 +1,22 @@
+(copy_files ../http_scaling/handlers.ml)
+
+(executable
+ (name profile)
+ (modules profile handlers)
+ (libraries framework_http_bootstrap framework_http framework_core eio eio_main yojson))
+
+(rule
+ (alias allocation)
+ (action (run python3 -B %{dep:drive.py} %{exe:profile.exe} --requests 768)))
+(alias (name runtest) (deps (alias allocation)))
+
+(rule (target account_listener.ml)
+ (action (with-stdout-to %{target}
+  (cat %{dep:account_prefix.inc} %{dep:../../examples/demo/main.ml}))))
+
+(executable
+ (name account_listener)
+ (modules account_listener)
+ (libraries demo_cli demo_data notice_browser demo_application_jobs demo_report_plan notice_plan
+  framework-events.plan framework-events.bootstrap framework_http_bootstrap account_bootstrap
+  framework_db caqti-eio cmdliner eio eio_main unix))

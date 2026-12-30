@@ -1,0 +1,7 @@
+; Restricted, for tests only (policy root Framework_outbound_fake): the real
+; call engine on a helper that is played in this process. It needs neither the
+; native helper nor the startup library.
+(library
+ (name framework_outbound_fake)
+ (public_name framework-outbound.fake)
+ (libraries framework-core framework-core.scripted framework-outbound.internal eio eio.unix))

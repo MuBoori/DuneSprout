@@ -1,0 +1,13 @@
+; outbound-02 Task 1: the shared custody checks, called directly.
+(test
+ (name test_custody)
+ (modules test_custody)
+ (libraries framework-core.custody alcotest unix))
+
+(rule
+ (alias authority)
+ (deps (glob_files ../../lib/core/.framework_core.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-core:framework_core.cmi} %{lib:framework-core.custody:framework_custody.cmi}
+   %{lib:unix:unix.cmi})))
+(alias (name runtest) (deps (alias authority)))

@@ -1,0 +1,190 @@
+name: Framework checks
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Audit pinned OpenSSL and PostgreSQL sources
+        if: runner.os == 'Linux'
+        run: |
+          python3 -B test/test_openssl_advisories.py
+          python3 -B test/test_postgresql_advisories.py
+          python3 -B scripts/openssl_advisories.py
+          python3 -B scripts/postgresql_advisories.py
+      - name: Native build prerequisites (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v pkg-config >/dev/null || ! pkg-config --exists gmp; then
+            sudo apt-get update
+            sudo apt-get install --yes pkg-config libgmp-dev
+          fi
+      - name: Native build prerequisites (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          command -v pkg-config >/dev/null || brew install pkgconf
+          pkg-config --exists gmp || brew install gmp
+      - name: Build qualified native dependencies
+        run: |
+          python3 scripts/provision_native.py
+          native="$GITHUB_WORKSPACE/.postgres"
+          {
+            printf 'FRAMEWORK_OPENSSL_PREFIX=%s/openssl\n' "$native"
+            printf 'FRAMEWORK_ARGON2_PREFIX=%s/argon2\n' "$native"
+            printf 'PG_BINDIR=%s/install/bin\n' "$native"
+            printf 'PKG_CONFIG_PATH=%s/install/lib/pkgconfig:%s/openssl/lib/pkgconfig\n' "$native" "$native"
+          } >> "$GITHUB_ENV"
+          printf '%s/install/bin\n' "$native" >> "$GITHUB_PATH"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            printf 'LD_LIBRARY_PATH=%s/install/lib%s\n' "$native" "${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+          fi
+      - name: Inventory provisioned native files
+        run: |
+          python3 -B scripts/native_sbom.py > "$RUNNER_TEMP/framework-native.cdx.json"
+          python3 -B test/test_native_sbom.py scripts/native_sbom.py
+      - uses: ocaml/setup-ocaml@ff66428f72b64472e749b22e0ad4dded4b2ddca6 # v3
+        with:
+          ocaml-compiler: 5.5.2
+          cache: false
+          opam-pin: false
+      - run: opam repository add framework-local ./config/opam-repository --this-switch --rank=1
+      - run: opam install . --deps-only --with-test --yes --no-depexts
+      - name: Audit the installed switch and the upstream binding version
+        run: |
+          opam switch export "$RUNNER_TEMP/framework-audit.export"
+          python3 scripts/opam_audit_upstream_export.py \
+            "$RUNNER_TEMP/framework-audit.export" "$RUNNER_TEMP/framework-upstream-audit.export"
+          audit_failed=0
+          opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-audit.export" || audit_failed=1
+          opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-upstream-audit.export" || audit_failed=1
+          exit "$audit_failed"
+      - name: Verify installed mutual PQ HTTP transport and PostgreSQL quotas
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/http_pq/check_installed.py --profile release --openssl-prefix "$FRAMEWORK_OPENSSL_PREFIX"
+          opam exec -- dune build --profile release @test/http_pq/qualification @test/pq_rate_limit/qualification
+      - run: opam exec -- dune build @all
+      - name: Resolve generated starter package dependencies
+        run: |
+          flags=()
+          if [ "$RUNNER_OS" = "macOS" ]; then flags+=(--locked); fi
+          opam exec -- python3 -B test/application_skeleton/check_package_pins.py \
+            --generator _build/default/bin/framework_new.exe "${flags[@]}"
+      - run: opam exec -- dune runtest --force
+      - name: Native discovery and package paths
+        run: opam exec -- python3 test/test_crypto_discovery.py "$FRAMEWORK_ARGON2_PREFIX"
+      - name: Standalone C crypto vectors and wrapper checks under ASan and UBSan
+        env:
+          ASAN_OPTIONS: ${{ runner.os == 'Linux' && 'detect_leaks=1:halt_on_error=1' || 'detect_leaks=0:halt_on_error=1' }}
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          opam exec -- python3 test/test_crypto_pq_vectors.py test/test_crypto_pq_vectors.c \
+            _build/default/lib/crypto/crypto_artifact.path --sanitize
+      - run: opam exec -- dune build --profile release @all
+      - run: opam exec -- dune runtest --profile release --force
+      - name: Generate, register and exercise a migration on disposable PostgreSQL
+        run: opam exec -- python3 -B test/agent_workflow/test_workflow.py --profile release
+      - name: Generate and exercise a least-privilege PostgreSQL repository
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- python3 -B test/repository_scaffold/test_installed.py --profile release
+      - name: Installed default starter and typed configuration on Linux
+        if: runner.os == 'Linux'
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/application_skeleton/test_generator.py --profile dev
+          opam exec -- python3 -B test/application_skeleton/test_generator.py --profile release
+      - name: Installed compiler for typed templates in the ordinary starter
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/view_compiler/check_installed.py --profile release
+          opam exec -- python3 -B test/application_skeleton/test_templates.py --profile release
+      - name: Installed scoped feature flags
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/flags/check_installed.py --profile release
+          opam exec -- python3 -B test/flags/check_discovery_installed.py --profile release
+          opam exec -- python3 -B test/flags/check_discovery_installed.py --profile release --authenticated
+      - name: Installed generated starter with named queue discovery
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- python3 -B test/queue_routes/check_discovery_installed.py --profile release
+      - name: Installed starter online index registration and recovery
+        run: opam exec -- python3 -B test/application_skeleton/test_online_indexes.py --profile release
+      - name: Installed PostgreSQL private-pair enrollment and WAL and SQL reader revocation floors
+        run: opam exec -- python3 -B test/pq_postgres/check_operator_install.py --profile release --private-pair-binding --floor-store
+      - name: Installed native and bytecode read-after-write fences on physical PostgreSQL
+        run: opam exec -- python3 -B test/replica/check_fence_install.py --profile release
+      - name: Installed native and bytecode listeners share verified account quotas
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- python3 -B test/account_rate_limit/check_installed.py --profile release
+      - name: Installed view extension compatibility across framework source revisions
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/package_scaffold/test_compatibility_provenance.py
+          opam exec -- python3 -B test/package_scaffold/check_compatibility.py
+      - name: Installed bounded compute and reviewed kernel composition
+        run: opam exec -- python3 -B test/compute/check_install.py --profile release
+      - name: Installed command authoring, interruption and prompts on generated applications
+        run: |
+          opam exec -- python3 -B test/console_authoring/check_installed.py --profile release
+          opam exec -- python3 -B test/console_eio/check_installed.py --profile release
+          EIO_BACKEND=posix opam exec -- python3 -B test/console_prompts/check_installed.py --profile release
+      - name: Installed event publishers, request isolation and PostgreSQL after-commit delivery
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 test/events/check_installed.py --profile dev
+          opam exec -- python3 test/events/check_installed.py --profile release --with-postgres
+      - name: Installed single-use signed links on owned PostgreSQL and ordinary-code policy checks
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/signed_url_once/check_installed.py --profile dev
+          opam exec -- python3 -B test/signed_url_once/check_installed.py --profile release
+      - name: Installed audit chain and store consumer
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/audit/check_installed.py --profile dev
+          opam exec -- python3 -B test/audit/check_installed.py --profile release
+      - name: Installed notification consumers and issuance boundaries
+        run: |
+          opam exec -- python3 test/notifications_install/check_installed.py --profile dev
+          opam exec -- python3 test/notifications_install/check_installed.py --profile release
+      - name: Installed queue consumers and ordinary-code policy checks
+        run: |
+          opam exec -- python3 test/queue/check_installed.py --profile dev
+          opam exec -- python3 -B test/queue/check_routing_upgrade.py --profile release
+      - name: Installed Kit HTTP, queue and event command checks in independent build directories
+        run: |
+          export DUNE_BUILD_DIR="$RUNNER_TEMP/http-consumer-caller"
+          mkdir "$DUNE_BUILD_DIR"
+          printf '%s\n' caller > "$DUNE_BUILD_DIR/marker"
+          for profile in dev release; do
+            opam exec -- python3 test/test_http_consumer.py --profile "$profile"
+            opam exec -- python3 -B test/multicore_notes/check_installed.py --profile "$profile"
+            test "$(ls -A "$DUNE_BUILD_DIR")" = marker
+            test "$(cat "$DUNE_BUILD_DIR/marker")" = caller
+          done
+      - run: opam exec -- dune exec framework-demo -- routes

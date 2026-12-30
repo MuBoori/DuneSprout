@@ -1,0 +1,27 @@
+(rule
+ (alias runtest)
+ (deps forge_claim.ml ordinary_store.ml ordinary_public.ml
+       (glob_files ../../../lib/signed_url/.framework_signed_url.objs/byte/*.cmi)
+       (glob_files ../../../lib/signed_url/internal/.framework_signed_url_internal.objs/byte/*.cmi)
+       (glob_files ../../../lib/signed_url_once/.framework_signed_url_once.objs/byte/*.cmi)
+       (glob_files ../../../lib/signed_url_once/internal/.framework_signed_url_once_internal.objs/byte/*.cmi)
+       (glob_files ../../../lib/core/.framework_core.objs/byte/*.cmi)
+       (glob_files ../../../lib/http/.framework_http.objs/byte/*.cmi)
+       (glob_files ../../../lib/http/.framework_http_internal.objs/byte/*.cmi)
+       (glob_files ../../../lib/crypto/.framework_crypto.objs/byte/*.cmi)
+       (glob_files ../../../lib/crypto/.framework_crypto_internal.objs/byte/*.cmi)
+       (glob_files ../../../lib/db/.framework_db.objs/byte/*.cmi)
+       (glob_files ../../../lib/migrate/.framework_migrate.objs/byte/*.cmi))
+ (action
+  (run python3 -B %{dep:run.py} %{ocamlc} %{exe:../../../bin/policy_main.exe}
+    %{dep:../../../lib/signed_url/.framework_signed_url.objs/byte/framework_signed_url.cmi}
+    %{dep:../../../lib/signed_url/internal/.framework_signed_url_internal.objs/byte/framework_signed_url_internal.cmi}
+    %{dep:../../../lib/signed_url_once/.framework_signed_url_once.objs/byte/framework_signed_url_once.cmi}
+    %{dep:../../../lib/signed_url_once/internal/.framework_signed_url_once_internal.objs/byte/framework_signed_url_once_internal.cmi}
+    %{dep:../../../lib/core/.framework_core.objs/byte/framework_core.cmi}
+    %{dep:../../../lib/http/.framework_http.objs/byte/framework_http.cmi}
+    %{dep:../../../lib/http/.framework_http_internal.objs/byte/framework_http_internal.cmi}
+    %{dep:../../../lib/crypto/.framework_crypto.objs/byte/framework_crypto.cmi}
+    %{dep:../../../lib/crypto/.framework_crypto_internal.objs/byte/framework_crypto_internal.cmi}
+    %{dep:../../../lib/db/.framework_db.objs/byte/framework_db.cmi}
+    %{dep:../../../lib/migrate/.framework_migrate.objs/byte/framework_migrate.cmi})))

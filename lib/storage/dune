@@ -1,0 +1,27 @@
+(library
+ (name framework_storage_internal)
+ (public_name framework-storage.internal)
+ (modules framework_storage_internal))
+
+(library
+ (name framework_storage)
+ (public_name framework-storage)
+ (modules framework_storage)
+ (libraries framework-storage.internal))
+
+(library
+ (name framework_storage_delete)
+ (public_name framework-storage.delete)
+ (modules framework_storage_delete)
+ (libraries framework-storage framework-storage.internal))
+
+(library
+ (name framework_storage_bootstrap)
+ (public_name framework-storage.bootstrap)
+ (modules framework_storage_bootstrap storage_engine)
+ (private_modules storage_engine)
+ (libraries framework-storage framework-storage.delete framework-storage.internal unix eio eio.unix)
+ (foreign_stubs
+  (language c)
+  (names storage_posix)
+  (flags (:standard -std=c11 -Wall -Wextra -Werror))))

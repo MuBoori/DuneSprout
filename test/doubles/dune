@@ -1,0 +1,70 @@
+; What the tests here share: a bound in real time that holds whatever Eio and the
+; engines do, and the count of descriptors.
+(library
+ (name doubles_bound)
+ (modules bound descriptors)
+ (wrapped false)
+ (libraries unix))
+
+(test
+ (name test_descriptors)
+ (modules test_descriptors)
+ (libraries doubles_bound threads.posix unix alcotest))
+
+; outbound-03 Task 2: the virtual clock and the process manager that starts nothing.
+(test
+ (name test_scripted)
+ (modules test_scripted)
+ (libraries doubles_bound framework-core.scripted eio eio.unix eio_main cstruct mtime unix alcotest))
+
+; The same under both engines, with minimal steps.
+(test
+ (name test_engines)
+ (modules test_engines)
+ (libraries doubles_bound framework-core framework-core.scripted framework-outbound.internal framework-process.internal
+  eio eio.unix eio_main cstruct mtime unix alcotest))
+
+; outbound-03 Task 3: the double of the outbound client.
+(test
+ (name test_outbound_fake)
+ (modules test_outbound_fake)
+ (deps ../../lib/outbound_pq/native/client.c ../../lib/outbound/fake/framework_outbound_fake.ml)
+ (libraries doubles_bound framework-core framework-outbound.internal framework-outbound.fake
+  framework-outbound.startup eio eio.unix eio_main unix alcotest))
+
+; outbound-03 Task 4: the double of the process runner.
+(test
+ (name test_process_fake)
+ (modules test_process_fake)
+ (deps ../../lib/process_guard/native/guard.c ../../lib/process/fake/framework_process_fake.ml)
+ (libraries doubles_bound framework-process framework-process.internal framework-process.fake eio eio.unix
+  eio_main unix alcotest))
+
+; outbound-03 Task 6: what keeps a double out of production.
+(rule
+ (alias authority)
+ (deps (glob_files ../../lib/core/.framework_core.objs/byte/*.cmi)
+       (glob_files ../../lib/outbound/internal/.framework_outbound_internal.objs/byte/*.cmi)
+       (glob_files ../../lib/process/internal/.framework_process_internal.objs/byte/*.cmi))
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-core:framework_core.cmi} %{lib:framework-outbound:framework_outbound.cmi}
+   %{lib:framework-process:framework_process.cmi} %{lib:framework-core.scripted:framework_scripted.cmi}
+   %{lib:framework-outbound.fake:framework_outbound_fake.cmi} %{lib:framework-process.fake:framework_process_fake.cmi}
+   %{lib:framework-outbound.internal:framework_outbound_internal.cmi}
+   %{lib:framework-process.internal:framework_process_internal.cmi}
+   %{lib:eio:eio.cmi} %{lib:eio.unix:eio_unix.cmi} %{lib:unix:unix.cmi})))
+; Every executable outside test/. The test fails when one is missing here.
+(rule
+ (alias authority)
+ (deps (universe))
+ (action (run python3 -B %{dep:test_linkage.py} %{exe:test_outbound_fake.exe} %{exe:test_process_fake.exe} --
+   %{exe:../../bin/demo_boundary_check.exe} %{exe:../../bin/embed_schemas.exe} %{exe:../../bin/framework_grant.exe}
+   %{exe:../../bin/framework_new.exe} %{exe:../../bin/gen_app_auth_sources.exe} %{exe:../../bin/policy_main.exe}
+   %{exe:../../bin/pq_deployment_probe/main.exe} %{exe:../../bin/wal_receiver_startup/main.exe}
+   %{exe:../../config/crypto/discover.exe} %{exe:../../examples/account_flash/main.exe}
+   %{exe:../../examples/assets_starter/main.exe} %{exe:../../examples/compute/main.exe}
+   %{exe:../../examples/crypto/crypto_example.exe} %{exe:../../examples/demo/main.exe}
+   %{exe:../../examples/fixture_seeds/main.exe} %{exe:../../examples/process_program/framework_demo_program.exe}
+   %{exe:../../examples/public_rate_limit/main.exe} %{exe:../../examples/schedule_operator/main.exe}
+   %{exe:../../lang/lang_compile.exe} %{exe:../../lib/view_compiler/template_compile.exe})))
+(alias (name runtest) (deps (alias authority)))

@@ -1,0 +1,29 @@
+name: Pull request checks
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-install-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  install:
+    name: Clean Linux install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Build and verify the tracked candidate in a fresh x86-64 container
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/framework.tar"
+          git archive --format=tar HEAD > "$archive"
+          git rev-parse HEAD
+          sha256sum "$archive"
+          docker build --platform linux/amd64 --no-cache --progress=plain \
+            --file scripts/ci/linux.Dockerfile - < "$archive"

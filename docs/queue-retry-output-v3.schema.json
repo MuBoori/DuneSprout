@@ -1,0 +1,204 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Framework retry lineage operations v3",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "enum": [
+        "queue:retry",
+        "queue:retry-status",
+        "queue:forget-retry"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "$ref": "#/$defs/data"
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "production_guard",
+            "audit_unavailable",
+            "invalid_environment",
+            "invalid_input",
+            "missing_configuration",
+            "invalid_configuration",
+            "not_eligible",
+            "not_retired",
+            "conflict",
+            "full",
+            "lineage_full",
+            "indeterminate",
+            "commit_unknown",
+            "unavailable",
+            "grant_invalid"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "operation": {
+          "const": "queue:retry"
+        },
+        "data": {
+          "properties": {
+            "status": {
+              "const": "recorded"
+            }
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "operation": {
+          "const": "queue:retry-status"
+        },
+        "data": {
+          "properties": {
+            "status": {
+              "enum": [
+                "not_observed",
+                "recorded"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "operation": {
+          "const": "queue:forget-retry"
+        },
+        "data": {
+          "properties": {
+            "status": {
+              "enum": [
+                "not_observed",
+                "forgotten"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "job-id": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,18}(?![\\s\\S])"
+    },
+    "data": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "not_observed"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "status",
+            "source_job_id",
+            "target_job_id"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "recorded",
+                "forgotten"
+              ]
+            },
+            "source_job_id": {
+              "$ref": "#/$defs/job-id"
+            },
+            "target_job_id": {
+              "$ref": "#/$defs/job-id"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,35 @@
+(install
+ (section share)
+ (package framework-queue)
+ (files
+  (../../docs/queue/queue-lease-budgets-v1.schema.json as queue-lease-budgets-v1.schema.json)
+  (../../docs/queue/queue-lease-budgets-v2.schema.json as queue-lease-budgets-v2.schema.json)
+  (../../docs/queue/queue-lease-budgets-v3.schema.json as queue-lease-budgets-v3.schema.json)
+  (../../docs/queue/queue-lease-budgets-v4.schema.json as queue-lease-budgets-v4.schema.json)
+  (../../docs/queue/queue-named-routing-v1.schema.json as queue-named-routing-v1.schema.json)
+  queue-trace-grants.sql queue-budget-cutover.sql queue-routes-grants.sql queue-unique-grants.sql queue-unique-retry-grants.sql
+  queue-chain-grants.sql queue-chain-cancel-grants.sql queue-chain-routes-grants.sql queue-chain-routes-cancel-grants.sql
+  queue-batch-grants.sql queue-batch-cancel-grants.sql queue-batch-routes-grants.sql queue-batch-routes-cancel-grants.sql queue-batch-retire-grants.sql
+  (queue-grants.sql as examples/queue-grants.sql)
+  (queue-retry-grants.sql as examples/queue-retry-grants.sql)))
+
+(install
+ (section share)
+ (package framework-db)
+ (files read-fence-observer.sql))
+
+(install
+ (section share)
+ (package framework-rate-limit)
+ (files public-rate-limit-grants.sql account-rate-limit-grants.sql tenant-rate-limit-grants.sql
+        (../../docs/rate-limit.md as operator.md)))
+
+(install
+ (section share)
+ (package framework-signed-url-once)
+ (files signed-url-once-grants.sql))
+
+(install
+ (section share)
+ (package framework-audit)
+ (files audit-grants.sql))

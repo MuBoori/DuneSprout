@@ -1,0 +1,17 @@
+(library
+ (name framework_compute_internal)
+ (public_name framework-compute.internal)
+ (modules framework_compute_internal)
+ (libraries eio))
+
+(library
+ (name framework_compute)
+ (public_name framework-compute)
+ (modules framework_compute)
+ (libraries framework-compute.internal))
+
+(library
+ (name framework_compute_bootstrap)
+ (public_name framework-compute.bootstrap)
+ (modules framework_compute_bootstrap)
+ (libraries framework-compute framework-compute.internal eio))

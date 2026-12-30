@@ -1,0 +1,10 @@
+opam-version: "2.0"
+homepage: "https://github.com/MuBoori/DuneSprout"
+bug-reports: "https://github.com/MuBoori/DuneSprout/issues"
+synopsis: "Compiled safe HTML views for the OCaml web framework"
+version: "0.1.0~dev"
+license: "Apache-2.0"
+maintainer: "Framework contributors"
+authors: ["Framework contributors"]
+build: [["dune" "build" "-p" name "-j" jobs]]
+depends: ["ocaml" {= "5.5.2"} "dune" {>= "3.20"} "framework-core" {= version} "tyxml" {= "5.0.0"}]

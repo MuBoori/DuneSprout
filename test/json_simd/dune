@@ -1,0 +1,22 @@
+(executable
+ (name scanner)
+ (modules scanner)
+ (modes native byte)
+ (libraries framework-core))
+(rule
+ (alias runtest)
+ (deps ../../lib/core/dllframework_core_stubs.so)
+ (action (progn
+  (run %{exe:scanner.exe})
+  (setenv CAML_LD_LIBRARY_PATH ../../lib/core (run %{exe:scanner.bc})))))
+
+(rule
+ (alias runtest)
+ (deps qualify.py guard.c ../../lib/core/json_scan.h)
+ (action (run python3 %{dep:qualify.py}
+   --header %{dep:../../lib/core/json_scan.h} --guard %{dep:guard.c})))
+
+(rule
+ (alias runtest)
+ (deps test_qualify.py qualify.py guard.c ../../lib/core/json_scan.h)
+ (action (run python3 %{dep:test_qualify.py} %{dep:../../lib/core/json_scan.h})))

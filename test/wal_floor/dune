@@ -1,0 +1,22 @@
+(executable
+ (name client)
+ (modules client)
+ (libraries framework-db-pq.operator caqti-eio eio eio_main))
+
+(rule
+ (alias wal_floor)
+ (deps reader-view.sql writer-view.sql ../authority_standby.py ../test_account_catalog.py ../account_commit_gate.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B
+    %{dep:qualify.py} %{exe:client.exe} %{dep:schema.sql})))
+
+(alias
+ (name runtest)
+ (deps (alias wal_floor)))
+
+(install
+ (package framework-db-pq)
+ (section share)
+ (files (schema.sql as wal-floor/schema.sql)
+        (reader-view.sql as wal-floor/reader-view.sql)
+        (writer-view.sql as wal-floor/writer-view.sql)))

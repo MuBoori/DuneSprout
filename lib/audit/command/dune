@@ -1,0 +1,5 @@
+(library
+ (name framework_audit_command)
+ (public_name framework-audit.command)
+ (libraries framework_audit framework-audit.postgres framework-audit.grant framework_core framework_crypto framework-crypto.bootstrap
+  framework-db framework-migrate framework-console-eio base64 cstruct yojson eio eio_main caqti-eio unix))

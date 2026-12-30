@@ -1,0 +1,19 @@
+module I = Framework_signed_url_internal
+type error = I.error = Refused
+type origin = I.origin
+type 'p issuer = 'p I.issuer
+type 'p verifier = 'p I.verifier
+type ('p,'i) endpoint = ('p,'i) I.endpoint
+type ('p,'i) once_endpoint = ('p,'i) I.once_endpoint
+let loopback_origin = I.loopback_origin
+let issuer = I.issuer
+let verifier = I.verifier
+let get = I.get
+let numeric_get = I.numeric_get
+let slug_get = I.slug_get
+let issue = I.issue
+let route = I.route
+let once_get = I.once_get
+let once_numeric_get = I.once_numeric_get
+let once_slug_get = I.once_slug_get
+let issue_once = I.issue_once

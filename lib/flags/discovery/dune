@@ -1,0 +1,4 @@
+(library
+ (name flag_discovery)
+ (public_name framework-flags.discovery)
+ (libraries framework-flags.bootstrap framework-flags.internal yojson))

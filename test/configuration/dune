@@ -1,0 +1,4 @@
+(test
+ (name test_configuration)
+ (modules test_configuration)
+ (libraries framework-core))

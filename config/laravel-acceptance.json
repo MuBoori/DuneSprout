@@ -1,0 +1,2753 @@
+{
+  "schema_version": 1,
+  "baseline": {
+    "name": "Laravel PHP",
+    "version": "13.x",
+    "reviewed_on": "2026-12-03",
+    "sources": {
+      "Laravel application skeleton (13.x)": "https://github.com/laravel/laravel/tree/13.x",
+      "Laravel framework (13.x)": "https://github.com/laravel/framework/tree/13.x",
+      "Laravel 13.x documentation": "https://laravel.com/php/docs/13.x",
+      "Laravel 13.x release notes": "https://laravel.com/php/docs/13.x/releases"
+    }
+  },
+  "status_meanings": {
+    "planned": "No verified implementation for this item is recorded.",
+    "partial": "The recorded subset has a runnable implementation and existing test evidence. Open acceptance checks remain.",
+    "complete": "All acceptance checks meet the positive, negative, documentation and operational evidence rules."
+  },
+  "project_requirements": {
+    "compatibility": "Deliver OCaml equivalents to the documented Laravel PHP 13.x functionality using typed modules and explicit capabilities. PHP/Composer source compatibility and operating hosted services are outside the baseline.",
+    "crypto": "The local provider implements ML-KEM-768, pure randomized ML-DSA-65, authenticated envelopes, Argon2id password hashing and 256-bit random tokens. Its typed interfaces exclude RSA and general algorithm selection. Production protocol enforcement remains open. The default Kit requires private PostgreSQL Unix sockets. A separate operator connector qualifies mutually authenticated post-quantum connections on PostgreSQL 19 loopback. The development HTTP listener is loopback-only.",
+    "ai": "Developer support uses discoverable, typed contracts and scoped capabilities. Runtime AI and MCP integrations are optional packages."
+  },
+  "verification": [
+    "Each feature requires a public typed entry point, representative success and misuse tests, operational documentation, and verification of upgrade, cancellation or retry behavior where applicable.",
+    "Changes to security behavior require a failing regression before the fix. Preserve warning 8/74 errors and use negative compilation and real integration tests where the trust boundary warrants them.",
+    "Use the project opam switch for development and release builds and tests. PostgreSQL tests provision disposable clusters under the test harness.",
+    "Update one acceptance record at a time with exact source and test references and the verification result. Keep existing IDs stable when adding checks. A module, command stub, or happy-path example is insufficient evidence for completion."
+  ],
+  "phases": [
+    {
+      "id": 1,
+      "title": "Foundation, security contracts and PostgreSQL",
+      "outcome": "Stabilize typed entry points, evidence gates and discovery while qualifying the crypto contract and persistence foundation."
+    },
+    {
+      "id": 2,
+      "title": "Accounts and protected applications",
+      "outcome": "Build forms, admission controls, sessions, CSRF, identity and typed authorization. Ship the full account starter once durable delivery is verified."
+    },
+    {
+      "id": 3,
+      "title": "Durable work and delivery",
+      "outcome": "Implement queue/outbox and worker guarantees, then events, notification delivery and scheduling."
+    },
+    {
+      "id": 4,
+      "title": "Application breadth",
+      "outcome": "Extend models, adapters, cache, storage, search, real-time delivery and framework utilities."
+    },
+    {
+      "id": 5,
+      "title": "First-party ecosystem equivalents",
+      "outcome": "Deliver optional packages on the supported core contracts, including optional runtime AI and MCP."
+    },
+    {
+      "id": 6,
+      "title": "Release qualification",
+      "outcome": "Close the acceptance records with release-profile, production deployment and upgrade evidence."
+    }
+  ],
+  "subsystems": [
+    {
+      "id": "app",
+      "phase": 1,
+      "title": "Installation, configuration and starter projects",
+      "status": "partial",
+      "depends_on": [],
+      "upstream": {
+        "Installation": "https://laravel.com/php/docs/13.x/installation",
+        "Configuration": "https://laravel.com/php/docs/13.x/configuration",
+        "Structure": "https://laravel.com/php/docs/13.x/structure",
+        "Starter kits": "https://laravel.com/php/docs/13.x/starter-kits"
+      },
+      "evidence": {
+        "observed": "The source packages and a runnable demo document a local toolchain and configurable loopback entry point. The installed scaffold tool renders deterministic previews and writes fresh typed projects with explicit registration, a local stylesheet and pinned package versions. The online-index option adds an initially empty typed plan registry and the guarded migration commands. Generated commands validate typed configuration snapshots with explicit precedence, redacted errors and immutable atomic reload support. Installed default scaffold qualification covers Darwin ARM64 and Debian 13.8 ARM64 with the Eio POSIX backend. Both Linux profiles exercised typed startup, loopback HTTP and an owned PostgreSQL 15.20 cluster. The authenticated generator profile emits an installable application with local account provisioning, protected notes CRUD and separate account and repository bindings. The optional generated registration profile verifies two enrollments through a separately credentialed worker and local capture before sign-in. All three profiles declare the public stylesheet routes and support offline verification of compiled migration pins. The optional same-origin frontend renders typed owner-note JSON:API data and submits the existing protected forms. Two native Chrome profiles qualify generated enrollment, CRUD, stale-write refusal, CSRF and owner isolation.",
+        "source": [
+          "README.md",
+          "framework-kit.opam",
+          "framework-auth.opam",
+          "dune-project",
+          "examples/demo/main.ml",
+          "examples/demo/dune",
+          "bin/framework_new.ml",
+          "docs/account-registration.md",
+          "docs/owner-notes.md",
+          "lib/core/configuration.mli"
+        ],
+        "tests": [
+          "test/test_server.py",
+          "test/application_skeleton/test_generator.py",
+          "test/application_skeleton/test_online_indexes.py",
+          "test/application_skeleton/test_authenticated.py",
+          "test/application_skeleton/test_registration.py",
+          "test/application_skeleton/notes_frontend_browser.py",
+          "test/owner_notes/test_browser.py",
+          "test/configuration/test_configuration.ml"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "app-01",
+          "status": "complete",
+          "check": "Generate a fresh project that compiles and serves a page with a documented layout, dependencies locked, and deployable assets. Prove reruns and invalid paths leave existing files intact."
+        },
+        {
+          "id": "app-02",
+          "status": "complete",
+          "check": "Validate typed configuration at startup, define environment and override precedence, produce a reloadable configuration snapshot and report missing or invalid fields without secret values. Qualify supported development platforms."
+        },
+        {
+          "id": "app-03",
+          "status": "complete",
+          "check": "Ship a protected server-rendered starter and documented decoupled frontend starter. Demonstrate setup, registration and CRUD from generated source after the account and views criteria pass."
+        }
+      ]
+    },
+    {
+      "id": "composition",
+      "phase": 1,
+      "title": "Lifecycle, dependency scopes, providers, contracts and context",
+      "status": "partial",
+      "depends_on": [
+        "app"
+      ],
+      "upstream": {
+        "Lifecycle": "https://laravel.com/php/docs/13.x/lifecycle",
+        "Container": "https://laravel.com/php/docs/13.x/container",
+        "Providers": "https://laravel.com/php/docs/13.x/providers",
+        "Contracts": "https://laravel.com/php/docs/13.x/contracts",
+        "Facades": "https://laravel.com/php/docs/13.x/facades",
+        "Context": "https://laravel.com/php/docs/13.x/context",
+        "Illuminate/Foundation": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Foundation",
+        "Illuminate/Container": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Container",
+        "Illuminate/Contracts": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Contracts"
+      },
+      "evidence": {
+        "observed": "Compiled applications explicitly declare routes and dispatch through scoped input admission. A typed Eio provider plan now owns ordered application startup, reverse cleanup and request-scoped service access in the generated app. The loopback fixture verifies partial startup failure, cooperative cancellation, escaped-service refusal and concurrent request isolation. The demo and starter can propagate fresh request trace IDs into transactional single-job enqueue, batch event delivery and worker retries. A reviewed sink receives fixed lifecycle fields and up to 16 typed application markers per request or job attempt, with the originating trace when available. A registered job can opt in to typed providers acquired after its durable claim. Dependencies release in reverse after child drain. The handler's service, receipt and logger close before provider cleanup. PostgreSQL 15.20 and 19.0 verify fresh scopes across retries and concurrent work, partial acquisition refusal, exceptions and cancellation. A confirmed receipt survives cleanup failure, and an indeterminate receipt remains indeterminate. Named provider catalogs validate duplicates, unresolved typed keys and deterministic cycles before acquisition. A compiled plan acquires each reachable dependency once per scope and supports explicit substitution with the original typed key.",
+        "source": [
+          "examples/demo/controllers/app.ml",
+          "examples/demo/demo_routes.ml",
+          "lib/core/scoped_log.mli",
+          "lib/http/contract.ml",
+          "examples/demo/main.ml",
+          "lib/http/http.mli",
+          "lib/http/http.ml",
+          "lib/http/framework_http_bootstrap.mli",
+          "lib/core/provider_plan.mli",
+          "lib/queue/bootstrap/queue_bootstrap.mli",
+          "lib/queue/worker/queue_worker.ml"
+        ],
+        "tests": [
+          "test/test_http.ml",
+          "test/test_server.py",
+          "test/lifecycle/test_lifecycle.ml",
+          "test/lifecycle/test_graph.ml",
+          "test/lifecycle/test_consumer.py",
+          "test/job_provider/test_job_provider.py",
+          "test/job_provider/check_installed.py",
+          "test/trace/test_trace.py",
+          "test/trace/test_installed.py",
+          "test/event_publication/test_event_trace.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "composition-01",
+          "status": "complete",
+          "check": "Compile an application composition root with typed interfaces, explicit bindings, singleton/request/job scopes and substitutable test bindings. Duplicates and unresolved or cyclic dependencies fail at an identified boundary."
+        },
+        {
+          "id": "composition-02",
+          "status": "complete",
+          "check": "Register and boot extensions in deterministic order, release resources on shutdown or partially failed startup, and prevent request/job state leaking between sequential or concurrent invocations."
+        },
+        {
+          "id": "composition-03",
+          "status": "partial",
+          "check": "Propagate typed request/trace context to eligible async work and logs through redacted fields. Exercise cleanup during exceptions, cancellation and graceful shutdown."
+        }
+      ]
+    },
+    {
+      "id": "policy",
+      "phase": 1,
+      "title": "Safe application subset and trust boundaries",
+      "status": "partial",
+      "depends_on": [
+        "app"
+      ],
+      "upstream": {},
+      "evidence": {
+        "observed": "Compiler-path and declaration-identity checks reject selected restricted bindings and unsafe flags. The reviewed inventory and Dune rules enumerate privileged modules. Generated view and route libraries now verify source and typed annotations against bytecode and native archive membership and object payloads before linking. The gate trusts the compiler and reviewed link recipe. The native inventory hashes installed files under the three provisioned prefixes and records pinned source archives. policy-02 adds class-path, binding-operator, effect-handler, Stdlib-allowlist, persistent-root and reserved-name checks, pinned generated build inputs and an approved-facade surface sweep with negative and positive tests; its open dimensions are listed in docs/laravel-acceptance.md.",
+        "source": [
+          "dune",
+          "lib/policy/policy.mli",
+          "lib/policy/policy.ml",
+          "bin/policy_main.ml",
+          "bin/policy_provenance.ml",
+          "bin/policy_inputs.ml",
+          "lib/policy/link_provenance.ml",
+          "config/trusted-modules.md",
+          "examples/demo/dune"
+        ],
+        "tests": [
+          "test/dune",
+          "test/test_policy.py",
+          "test/test_policy_matrix.py",
+          "test/test_policy_surface.py",
+          "test/policy_surface.ml",
+          "test/application_skeleton/test_generator.py",
+          "test/test_compile_fail.py",
+          "test/test_db_compile_fail.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "policy-01",
+          "status": "partial",
+          "check": "Derive required module provenance from the built application and fail builds with missing, substituted or unscanned artifacts. Hold development and release to warning 8/74 errors and the same reviewed exception inventory."
+        },
+        {
+          "id": "policy-02",
+          "status": "partial",
+          "check": "Extend negative compilation and artifact tests to capability transitivity, functors, aliases, includes, representation serialization and restricted filesystem, process, network, raw SQL and native calls. Preserve valid application modules with harmless local names."
+        },
+        {
+          "id": "policy-03",
+          "status": "partial",
+          "check": "Review, pin and inventory dependency wrappers and native libraries. Publish attestations and document the checker and runtime isolation guarantees separately."
+        }
+      ]
+    },
+    {
+      "id": "crypto",
+      "phase": 1,
+      "title": "Post-quantum cryptography by default and RSA exclusion",
+      "status": "partial",
+      "depends_on": [
+        "policy"
+      ],
+      "upstream": {
+        "NIST FIPS 203 (ML-KEM)": "https://csrc.nist.gov/pubs/fips/203/final",
+        "NIST FIPS 204 (ML-DSA)": "https://csrc.nist.gov/pubs/fips/204/final"
+      },
+      "evidence": {
+        "observed": "The fixed-profile provider exposes bounded PQ, envelope, password and token operations. Local evidence includes known-answer and interoperability tests, malformed inputs, purpose binding, handle lifetime, selected native faults, cleanup and cancellation checks, compiler restrictions, native discovery and resource measurements. A test-only PostgreSQL 19 client verified TLS 1.3, MLKEM768, the complete ML-DSA-65 certificate chain and server identity before sending a startup message and receiving an authentication challenge. A separate mutual-certificate fixture authenticated a mapped PostgreSQL role, read a granted column and received permission denial for a restricted column. A private Eio/Caqti fixture ran parameterized transactions through a process-bound Unix socket and mutually authenticated PQ helper to PostgreSQL 19. Cancellation, restart, session expiry and a lost acknowledgment after an independently observed commit were verified on Darwin arm64. The installed driver accepts only private Unix sockets. Production transport, broader account flows, application key lifecycle and supply-chain release gates remain open.",
+        "source": [
+          "lib/crypto/framework_crypto.mli",
+          "lib/crypto/framework_crypto_bootstrap.mli",
+          "lib/crypto/framework_crypto_persistence.mli",
+          "config/native-dependencies.json",
+          "config/trusted-modules.md",
+          "docs/cryptography.md",
+          "docs/verification/crypto-provider-2026-12-04.md",
+          "docs/verification/pq-postgres-native-2026-12-05.md"
+        ],
+        "tests": [
+          "test/pq_postgres/check_operator_install.py",
+          "test/pq_postgres/generation_qualify.py",
+          "test/pq_postgres/driver_qualify.py",
+          "test/test_crypto_pq.ml",
+          "test/test_crypto_pq_vectors.py",
+          "test/test_crypto_encryption.ml",
+          "test/test_crypto_password.ml",
+          "test/test_crypto_token.ml",
+          "test/test_crypto_runtime.ml",
+          "test/test_crypto_faults.py",
+          "test/test_crypto_compile_fail.py",
+          "test/test_policy.py",
+          "test/test_crypto_discovery.py",
+          "test/pq_postgres/qualify.py",
+          "test/pq_postgres/mutual_qualify.py",
+          "test/http_pq/qualify.py",
+          "test/bench_crypto.ml",
+          "examples/crypto/crypto_example.ml"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "crypto-01",
+          "status": "partial",
+          "check": "Inventory cryptographic purposes and endpoints. Qualify maintained implementations of ML-KEM-768 for key establishment and ML-DSA-65 for signatures through narrow, inventoried provider interfaces. Review the standards and errata, use reviewed protocol constructions, and prevent application and agent access to a provider's general cryptographic APIs."
+        },
+        {
+          "id": "crypto-02",
+          "status": "partial",
+          "check": "Reject RSA generation, imports, configuration, keys, certificate chains, encryption, signatures, JWT verification and negotiation across framework paths, generated projects and optional packages. Validate imported key algorithm, parameters, purpose and provenance from the validated key and context. Test aliases, incorrect algorithm labels, fallback refusal and disabled integration for incompatible providers."
+        },
+        {
+          "id": "crypto-03",
+          "status": "partial",
+          "check": "Verify providers with known-answer and interoperable vectors, malformed inputs, invalid signatures, implicit rejection, ownership, zeroization and bounded allocation. Review native bindings, randomness, key lifetimes and algorithm/version binding. Measure resource costs and isolate expensive key generation and signing from the I/O domain."
+        },
+        {
+          "id": "crypto-04",
+          "status": "partial",
+          "check": "Qualify TLS 1.3 for each supported protected ingress, proxy, database and outbound path. Verify peer identity, mandatory negotiated post-quantum key establishment, an approved post-quantum signature profile and an RSA-free trust chain. Document any qualified hybrid profile with a mandatory post-quantum component. Test wrong names, untrusted or expired chains, wrong algorithms, downgrade, incompatible peers and handshake budgets. Fail startup when the selected provider or build cannot enforce the profile. The PostgreSQL database path is qualified on Linux arm64 containers only; ingress, proxy and outbound paths remain open. Evidence: docs/verification/postgres-container-hosts-2026-12-20.md."
+        },
+        {
+          "id": "crypto-05",
+          "status": "partial",
+          "check": "Qualify 256-bit authenticated encryption with purpose-bound key derivation, authenticated metadata and explicit key IDs and versions. Use maintained Argon2id with bounded CPU and memory for passwords, and 256-bit random tokens for sessions and reset. Test tamper and wrong-purpose rejection, key rotation, revocation and recovery, ciphertext migration and retention."
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "phase": 1,
+      "title": "Routing and URL generation",
+      "status": "partial",
+      "depends_on": [
+        "composition",
+        "crypto"
+      ],
+      "upstream": {
+        "Routing": "https://laravel.com/php/docs/13.x/routing",
+        "URL generation": "https://laravel.com/php/docs/13.x/urls",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Illuminate/Routing": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Routing"
+      },
+      "evidence": {
+        "observed": "Public handlers can redirect to a canonical local path with a closed set of redirect statuses. Real HTTP tests verify reverse-linked destinations, the destination policy, response headers and refusal of noncanonical targets. A bounded registry compiles named typed endpoints for exact method/path dispatch, deterministic 404/405/Allow and offline human or v1 JSON discovery. The registry indexes named GET routes for root-relative link generation, including protected destinations. HEAD and POST names cannot produce navigation links. Numeric GET declarations bind one terminal positive int64 segment to a handler and generate reverse links from a validated ID. Compilation rejects collisions with static routes. The same declaration supplies numeric route metadata for the demo and generated apps. Nested typed groups compose static path and name prefixes before registration. Reverse links and discovery use the effective route, including the protected notification inbox. Typed terminal slug GET routes accept canonical lowercase ASCII segments up to 64 bytes. Registry compilation rejects overlapping numeric, slug and static destinations. Grouped reverse links and versioned slug discovery run through independently installed generated apps. Named numbered-page, cursor and JSON:API pagination links use the compiled route contract and round-trip through an installed application. The protected notification inbox checks authorization and recipient isolation for the generated JSON:API URL. Opt-in ML-DSA-65 signed GET links bind purpose, audience, loopback origin, path, key ID and expiry. Single-use v2 links carry a signed 256-bit identifier. A locked PostgreSQL transaction consumes each at most once before its read-only handler runs, using per-purpose capacity slots seeded by the application's migration, a sweep of at most eight expired rows and database-clock expiry with a monotone floor. Replays and forgeries return the same 403 body. Full slots, database errors and lost commit acknowledgements return 503 without retry or re-admission. An independent server-log statement observer shows no SQL for forged and HEAD requests and the consumption statements for a valid first use. The lost-commit-acknowledgement case was qualified on an owned cluster, and installed native and bytecode consumers passed in both profiles. One of ten installed release runs returned an unexplained fail-closed 503 for the database-time expiry step; the verification record keeps it as an open item, and the wire test now prints statement texts, the server-log window, timings and the gate row on failure. The verification record also reports a short single-slot throughput measurement. Prefetching channels can consume single-use links before the user does. Production origins and a prefetch-safe confirmation variant remain open.",
+        "source": [
+          "lib/http/http.mli",
+          "lib/http/http.ml",
+          "lib/core/safe_url.mli",
+          "examples/demo/main.ml",
+          "lib/http/contract.mli",
+          "examples/demo/demo_routes.ml",
+          "lib/signed_url/framework_signed_url.mli",
+          "lib/signed_url/internal/framework_signed_url_internal.mli",
+          "lib/signed_url_once/framework_signed_url_once.mli",
+          "lib/signed_url_once/internal/framework_signed_url_once_internal.mli",
+          "database/migrations/m20261206010000_create_signed_url_consumption.ml",
+          "config/postgresql/signed-url-once-grants.sql"
+        ],
+        "tests": [
+          "test/test_http.ml",
+          "test/test_core.ml",
+          "test/test_server.py",
+          "test/test_compile_fail.py",
+          "test/test_routes_cli.py",
+          "test/test_http_declaration.ml",
+          "test/route_group_fixture.ml",
+          "test/public_test_clients/test_clients.ml",
+          "test/signed_url/test_signed_url.ml",
+          "test/signed_url/test_wire.py",
+          "test/signed_url_once/test_store.py",
+          "test/signed_url_once/test_wire.py",
+          "test/signed_url_once/test_commit_unknown.py",
+          "test/signed_url_once/compile_fail/run.py",
+          "test/signed_url_once/check_installed.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "routing-01",
+          "status": "partial",
+          "check": "Dispatch named routes with typed route/query parameters, constraints, optional segments, prefixes, groups, domains, fallback and scoped bindings. Verify precedence, duplicate detection, resource routes, method handling and 404/405 behavior."
+        },
+        {
+          "id": "routing-02",
+          "status": "partial",
+          "check": "Generate reverse URLs for redirects, assets and named routes. Exercise canonical encoding, stale route manifests, malformed/ambiguous targets and untrusted host handling. Cache or compile the route registry deterministically."
+        },
+        {
+          "id": "routing-03",
+          "status": "partial",
+          "check": "Support purpose-bound, expiring signed links through the reviewed crypto policy. Verify tampering, incorrect origins, stale keys, expiration and replay limits for single-use flows."
+        }
+      ]
+    },
+    {
+      "id": "http",
+      "phase": 1,
+      "title": "Controllers, middleware, requests, responses and transport",
+      "status": "partial",
+      "depends_on": [
+        "composition",
+        "routing",
+        "policy",
+        "crypto"
+      ],
+      "upstream": {
+        "Controllers": "https://laravel.com/php/docs/13.x/controllers",
+        "Middleware": "https://laravel.com/php/docs/13.x/middleware",
+        "Requests": "https://laravel.com/php/docs/13.x/requests",
+        "Responses": "https://laravel.com/php/docs/13.x/responses",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Illuminate/Http": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Http",
+        "Illuminate/Pipeline": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Pipeline"
+      },
+      "evidence": {
+        "observed": "The loopback runner validates the actual Host, retains the direct peer, bounds input and uses a distinct expiry and output commitment through each request's writer join. Opt-in HTTP/1.1 reuse processes up to sixteen requests in wire order and closes idle connections after two seconds. Owned loopback tests exercise fresh request scopes and authorization, framing and limits, disconnect, and cancellation of idle and active sockets. Public GET receives unit inputs. Reviewed adapters can validate forms and deny before typed handler admission. The optional installed mutual-PQ loopback bootstrap verifies the complete enrolled TLS profile, then dispatches one bounded bodyless request through a typed public registry and the framework writer. Wire evidence covers exact DNS and Host, opaque typed numeric targets, response framing and denial, no handler on TLS and framing refusals, and deadline expiry. This bootstrap grants no browser or account authority. Its persistent entry point accepts successive peers with a fixed concurrent cap. Owned wire tests cover slow-peer isolation, sealed credential continuity, separate request scopes, and cancellation through helper reap and same-port rebind. The persistent listener uses the verified direct peer for the least-privileged PostgreSQL public quota. Successive connections share the IPv4 bucket, and failed admission or cancelled work leaves only the expected committed charges. The loopback enrollment operator preflights exact approved certificate and client-key pins, rejects old or reused enrollment and missing restart floor, and drains previous requests on cutover and revocation.",
+        "source": [
+          "lib/http/http.mli",
+          "lib/http/request_head.mli",
+          "lib/http/framework_http_bootstrap.mli",
+          "lib/http/framework_http_bootstrap.ml",
+          "lib/http/dispatch.mli",
+          "lib/http/scope.mli",
+          "lib/http/output.mli",
+          "lib/http_pq/native/server.c",
+          "lib/http_pq/framework_http_pq_bootstrap.mli"
+        ],
+        "tests": [
+          "test/http_pq/qualify.py",
+          "test/http_pq/qualify_dispatch.py",
+          "test/http_pq/qualify_listener.py",
+          "test/http_pq/qualify_operator.py",
+          "test/pq_rate_limit/check.py",
+          "test/http_pq/check_installed.py",
+          "test/test_http.ml",
+          "test/test_request_head.ml",
+          "test/test_server.py",
+          "test/wire_server.ml",
+          "test/http_keep_alive/test_wire.py",
+          "test/http_keep_alive/test_accounts.py",
+          "test/test_http_scope.ml",
+          "test/test_http_output.ml",
+          "test/test_http_consumer.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "http-01",
+          "status": "partial",
+          "check": "Apply global, group, controller and route middleware in deterministic order, with typed handler inputs, dependencies and middleware results. Exercise short-circuiting, exceptions, cancellation, cleanup and controller resource operations."
+        },
+        {
+          "id": "http-02",
+          "status": "partial",
+          "check": "Decode and validate bounded headers, query, form, JSON, cookies and multipart input. Exercise duplicate keys, wrong media types, malformed framing, uploads interrupted by cancellation and forged proxy/host headers."
+        },
+        {
+          "id": "http-03",
+          "status": "partial",
+          "check": "Send negotiated text, HTML and JSON, cookies, redirects, downloads and streamed responses. Verify response header validation, byte limits, HEAD, range/conditional requests where supported and cancellation/backpressure on real sockets."
+        },
+        {
+          "id": "http-04",
+          "status": "partial",
+          "check": "Qualify keep-alive and shutdown behavior, trusted proxy configuration, request isolation, abuse limits and production ingress using the qualified TLS profile. Keep the development listener loopback-only. Exercise middleware installation from compiled controller declarations, including authorization before handler execution."
+        }
+      ]
+    },
+    {
+      "id": "validation",
+      "phase": 1,
+      "title": "Typed validation and validated request models",
+      "status": "partial",
+      "depends_on": [
+        "http"
+      ],
+      "upstream": {
+        "Validation": "https://laravel.com/php/docs/13.x/validation",
+        "Illuminate/Validation": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Validation",
+        "Illuminate/JsonSchema": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/JsonSchema"
+      },
+      "evidence": {
+        "observed": "Required/optional scalar string and integer schemas compose typed values and reject unknown or duplicate input keys. Typed JSON schemas decode nested objects, bounded arrays and tagged unions with field paths, strict text and exact numeric input. Flat and JSON schemas support pure cross-field refinements with field-specific errors and explicit Unicode scalar and byte bounds. The protected inbox page uses a single closed choice declaration for HTML and JSON filters, with session, origin and CSRF checks. The JSON decoder distinguishes unknown labels from wrong types and preserves the field path. Contextual checks can bind to declared flat form and nested JSON object fields, run after structural decoding, and return safe field codes or typed service failures. Distinct-key array schemas reject repeated projected values. Root array domain checks decode the entire batch, stop on the first refusal and localize field errors with the item index. Disposable PostgreSQL verifies zero option reads on malformed or duplicate batches. Tests cover localized field rendering, JSON projections, sequential short-circuiting and Eio cancellation. Public structural diagnostics carry declared fields and array positions in an opaque value, with JSON Pointer escaping and enclosing locations for untrusted keys. Protected JSON and form submissions retain fixed wire replies and authorize through the account change grant. On PostgreSQL 15.20 and 19.0, invalid shape, missing authority and invalid CSRF issued zero business updates, while two valid requests changed only their respective owner rows. One bounded UTF-8 multipart file has declared-field diagnostics and protected private publication with refusal and cleanup tests.",
+        "source": [
+          "lib/core/validation.mli",
+          "lib/core/validation.ml",
+          "lib/core/domain_validation.mli",
+          "lib/http/http.mli",
+          "lib/core/structured_json.mli",
+          "lib/core/multipart.mli",
+          "lib/http/ingress.mli",
+          "lib/auth/service/account_service.mli",
+          "examples/notifications/notice_browser.ml"
+        ],
+        "tests": [
+          "test/test_core.ml",
+          "test/test_domain_validation.ml",
+          "test/test_browser_output.ml",
+          "test/test_http.ml",
+          "test/test_repository.ml",
+          "test/structured_json/test_json.ml",
+          "test/structured_json/test_batch_lookup.py",
+          "test/structured_json/test_validation_wire.py",
+          "test/multipart_upload/test_diagnostics.ml",
+          "test/multipart_upload/test_upload.py",
+          "test/test_auth_transport.ml",
+          "test/notifications/test_browser.py",
+          "test/test_account_install.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "validation-01",
+          "status": "complete",
+          "check": "Decode nested records, lists, files and union values with field paths, explicit unknown/duplicate policies, predictable coercion and size/depth budgets. Reject invalid shape before executing application mutations."
+        },
+        {
+          "id": "validation-02",
+          "status": "partial",
+          "check": "Provide reusable request schemas with cross-field, contextual and asynchronous domain rules and localized field errors. Test Unicode, missing/null/empty distinctions, conflicting rules and renderer/JSON error output."
+        },
+        {
+          "id": "validation-03",
+          "status": "partial",
+          "check": "Expose a schema-derived validation-only workflow for interactive clients with the same authorization/rules as submission. Test that preview never persists state or executes job-producing middleware."
+        }
+      ]
+    },
+    {
+      "id": "logging",
+      "phase": 1,
+      "title": "Errors, logging, diagnostics and observability",
+      "status": "partial",
+      "depends_on": [
+        "composition",
+        "policy"
+      ],
+      "upstream": {
+        "Errors": "https://laravel.com/php/docs/13.x/errors",
+        "Logging": "https://laravel.com/php/docs/13.x/logging",
+        "Context": "https://laravel.com/php/docs/13.x/context",
+        "Illuminate/Log": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Log"
+      },
+      "evidence": {
+        "observed": "The normal HTTP dispatcher renders a matched route's ordinary exception as a redacted text, HTML or JSON 500. The response's server-issued request reference matches the existing failed lifecycle trace. The wire fixture verifies quality weights, HEAD, defensive headers and unchanged sealed denials. Database CLI tests check that invalid configuration errors omit credentials. With backtraces enabled, the demo and an installed generated starter returned exit 125 and a fixed diagnostic for an unexpected backend failure. The project generator retained that exit status when its preview output failed. A bounded process-local log buffer retains fixed HTTP and queue records in insertion order, counts full or busy drops, and exposes a trusted drain. A real HTTP fixture verified failure trace redaction, overflow and successful reuse. Three producer domains and a concurrent consumer verified accounting. Queue lifecycle records carry the job ID, so a failed record joins queue:failed output and the stored trace. The queue dispatcher contains ordinary handler exceptions per job, stops admissions after eight in one run and still propagates cancellation, interruption, Out_of_memory and Stack_overflow, including wrapped forms; the event dispatcher fixture shows the same containment. Fixed-cardinality counters count lifecycle events and log levels before a full buffer or a failing callback drops a record. A subprocess sentinel sweep found no captured secret in the output of the queue, batch, chain, event, mail, log, HTTP-client and console-client fakes, and log capture returns only fixed fields. The demo records each production database write as a signed ML-DSA-65 intent and outcome entry in a PostgreSQL chain and refuses the write with audit_unavailable when the audit is unconfigured, full, unavailable or not installed; audit:install installs the store under its own pinned ledger and key pin, and audit:verify reports tampering, truncation against an expected head and a missing install entry. The fatal reference printed by the demo equals the trace of the Fatal audit outcome. Installed generated starters and the installed scheduler example gate every database write through the same shared composition: production writes are refused with audit_unavailable and no effect until audit:install --force installs their own pinned audit store, audited writes record intent and outcome, and a generated starter's fatal reference equals its Fatal entry's trace. ops:status reports exact queue and audit counts through a column-granted monitor login that is refused with any excess or missing privilege.",
+        "source": [
+          "lib/http/http.ml",
+          "lib/http/contract.ml",
+          "lib/http/ingress.ml",
+          "lib/http/reply.ml",
+          "lib/db/error.ml",
+          "examples/demo/migration_cli.ml",
+          "lib/core/scoped_log.mli",
+          "lib/audit/framework_audit.mli",
+          "lib/audit/postgres/framework_audit_postgres.mli",
+          "examples/demo/audit_runtime.ml",
+          "examples/demo/audit_cli.ml",
+          "examples/demo/ops_cli.ml",
+          "lib/queue/dispatch/queue_dispatch.mli",
+          "lib/testing/log/framework_test_log.mli"
+        ],
+        "tests": [
+          "test/test_http.ml",
+          "test/test_server.py",
+          "test/http_failure_logging/test_wire.py",
+          "test/application_skeleton/cli_fatal.py",
+          "test/application_skeleton/test_generator.py",
+          "test/test_database_cli.py",
+          "test/log_buffer/test_buffer.ml",
+          "test/trace/test_trace.py",
+          "test/audit/test_audit.ml",
+          "test/audit/test_store.py",
+          "test/audit/test_cli.py",
+          "test/audit/test_record_outcome.ml",
+          "test/monitoring/test_monitoring.py",
+          "test/fake_redaction/test_sweep.py",
+          "test/fake_redaction/test_log_capture.ml",
+          "test/mail/test_assertions.ml",
+          "test/queue_dispatch/test_dispatch.py",
+          "test/queue_dispatch/test_shutdown.ml"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "logging-01",
+          "status": "partial",
+          "check": "Render safe HTML/JSON errors consistently and map exceptions to auditable error IDs and status classes. Ensure debug diagnostics are confined to authorized development contexts."
+        },
+        {
+          "id": "logging-02",
+          "status": "partial",
+          "check": "Emit structured, correlated logs and metrics with bounded destinations, classification-aware field projection and request/job/transaction context. Exercise sink failure without disclosing passwords, tokens, URLs with credentials or confidential data."
+        },
+        {
+          "id": "logging-03",
+          "status": "partial",
+          "check": "Verify production audit and operator diagnostics, including redaction in test fakes, command failure, background exceptions and monitoring."
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "phase": 1,
+      "title": "Database connections, transactions and PostgreSQL roles",
+      "status": "partial",
+      "depends_on": [
+        "policy",
+        "crypto"
+      ],
+      "upstream": {
+        "Database": "https://laravel.com/php/docs/13.x/database",
+        "Illuminate/Database": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Database"
+      },
+      "evidence": {
+        "observed": "Private local Unix-domain sockets support bounded pools, named role-typed bindings, separate runtime and migration configuration, scoped Read Committed units of work, explicit per-transaction isolation, rollback and cancellation recovery. Standalone transactions can opt into at most three attempts after a confirmed serialization failure or deadlock on their own session. Real PostgreSQL tests verify after-commit event dispatch, pool shutdown and independent reconciliation for both outcomes of lost acknowledgment. Private-socket runtime admission checks the login identity and roles it can assume on each checkout, and refuses membership administration authority. Database and migration suites exercised PostgreSQL 15.20, 16.16, 17.12, 18.7 and 19.0. Runtime-role catalog inspection provides bounded index pages and rechecks grants on each page. The adapter rejects TCP configuration even when the URI requests conventional certificate verification. PostgreSQL fixtures cover configuration refusal, scoped use and lost commit acknowledgement without automatic replay. Confirmed-write fences passed real physical replay, lag and promotion checks on PostgreSQL 16.16, 17.12 and 18.7 at revision 2f6e57e. Native and bytecode consumers of the release installation passed on PostgreSQL 19.0. A two-server PostgreSQL 15.20 fixture confirms immediate primary reads, explicit stale standby reads during paused WAL replay, catch-up, separate SELECT-only logins and refusal of swapped or unavailable endpoints. With the pinned 15.20 client library, all 10 current server compatibility gates passed on PostgreSQL 15.20 using a build made without --profile release. Earlier runs passed eight gates on 15.20, 16.16, 17.12, 18.7 and 19.0, and nine gates on 16.16, 17.12 and 18.7. The other versions have no recorded run of the current gate list. Dedicated SCRAM logins on private sockets bind tenant repositories to the actual login name and role OID. Scoped CRUD, forced row security and transaction-level revocation checks passed with two tenants. An opt-in shared data login binds verified account grants and live tenant membership to a single database transaction. Tests on all five server versions cover membership revocation during writes, distinct issuer credentials, slot capacity, read/change separation and pooled reuse. On owned loopback PostgreSQL 19.0, the separately installed SQL guard and connector enforced a single certified SQL login and its column grants. Both profiles refused mismatched credentials. The installed network guard refused login at the server after direct REPLICATION, CREATEDB, CREATEROLE and BYPASSRLS grants. The installed loopback fixture also checks harmless inherited column grants, elevated SET-reachable roles, membership administration and bounded role graphs at admission. An explicit combined loopback policy admitted concurrent SQL and genuine physical identity checks on one owned PostgreSQL 19.0 primary. It refused trust-key reuse, mismatched authority and mode, and loss of physical replication privilege while SQL remained admitted. Reloading a subnet or samehost HBA rule caused both new SQL and physical sessions to be refused. Restoring the single-host rule allowed committed-row replay. Fresh SQL connections refused direct and nested membership in the physical role and admitted an unrelated application group. Fresh physical connections refused each tested administrative role attribute and an added membership. Removing the grants restored physical admission. The installed WAL owner streamed a durable commit into an owned physical standby while the installed SQL session stayed usable. An installed native and bytecode consumer qualified the offline private-pair declaration, including exact endpoint matching, separate trust pins and approval fingerprint validation. Installed native and bytecode receivers verified one immutable enrollment and its revocation floor in a fresh primary snapshot at both admission checkpoints. The installed PostgreSQL 19 guard validated the private profile and exited before listening. On a genuine standby Unix socket the installed staging owner matched the bundle against the approved endpoint and CA pins and stopped before opening upstream TCP. The installed loopback owner separately replayed a committed marker while SQL remained available. An independent PostgreSQL 19.0 run in two network namespaces on one Linux host verified mutual-PQ physical replication with the v4 guard. A broad HBA subnet was refused before streaming. The enrolled single-address rule admitted one sender, the standby received and replayed a durable marker, and raising the revocation floor retired the sender. On the same bridge, an independently certified SQL reader held its parameterized read session through WAL replay. The primary logged SQLSTATE 42501 for its ungranted projection, and a client certificate from the WAL authority failed SQL admission. An independent run repeated SQL and WAL replay with a separate storage volume for each endpoint on one host. It checked that each endpoint could access only its own private keys and bundles, verified the cold backup at the receiver and retired the sender on revocation. A third isolated Linux namespace used the installed v5 standby reader on this bridge. The server denied an ungranted projection, the guard refused an overbroad HBA rule and newly privileged login, and the reader refused the promoted endpoint on both an existing and a fresh session. At fba03ce, the independently exercised installed v5 reader refused a received but unreplayed write and returned its committed value on the same database-bound fence after replay. The installed private-standby deployment probe qualified the paused and caught-up views on that bridge with separate readers, fixed failure outputs, no-dial approval refusal and cleanup after a timed-out query. Independently provisioned hosts remain open. The private PostgreSQL 19 router reached a physical primary and standby over separately authenticated PQ connections. Tests observed WAL receive and replay positions during a pause, separate read-only roles, loss of either endpoint, a lost read-only commit acknowledgment and refusal after promotion. The replication link used private Unix IPC. A loopback observer verified that the SQL helper refuses a physical WAL startup before opening TCP. A separate test-only physical client authenticated over mutual PQ TLS on loopback and verified the PostgreSQL system identifier and timeline with IDENTIFY_SYSTEM. The fixture rejected SQL and logical modes, revoked replication authority, wrong server identity, RSA and conventional key exchange. An uninstalled, slotless physical relay authenticated its local receiver and streamed WAL to a PostgreSQL 19 standby over mutual PQ TLS on loopback. A committed marker stayed absent during disconnection. A fresh sender delivered it after reconnect, with independently observed receive and replay positions on the pinned timeline. When PostgreSQL recycled a required segment, reconnect closed with a bounded file-unavailable diagnostic and the standby remained behind the missing marker. A separately requested cold seed in a fresh data directory recovered the row and replayed a subsequent commit. Live positive and refusal cases exercised both streaming byte caps and idle feedback admission. A slow local receiver left unread WAL in a bounded socket while the relay still refused over-budget feedback and reaped its sender. A separate installed operator policy checks physical role and generation separation, the private receiver directory and cluster and timeline pins. Its approved primary refuses rollback of an observed revocation floor. The release-installed packer produced physical-purpose credentials that an uninstalled PostgreSQL identity probe verified before TCP and reused for mutual PQ authentication. The installed SQL helper refused the physical bundle. The uninstalled PG19 supervisor fixture checked bounded reconnection, exhaustion and withholding network authority from a child whose launch completed after stop or expiry. A release-installed OCaml policy consumer checked the separately authenticated cluster and timeline before granting CopyBoth in the uninstalled supervised relay. The primary recorded zero streaming commands on identity refusal. A confirmed initial connection refusal permitted one retry; an ambiguous active-stream loss stopped the receiver. The supervised PG19 fixture reads its physical revocation floor using a distinct read-only database login. A committed raise survives authority restart and refuses the next connection attempt before TCP. An unavailable authority socket also prevents launch. A separate private PostgreSQL floor-store qualification exercised concurrent raises, fresh-process reads after uncertain commits, and rejection of replacement same-name logins until explicit role-OID rebinding. The optional installed startup CLI reads private configuration and checks approval against distinct receiver and authority directories. The installed one-connection owner and private physical relay served an owned loopback standby using an independently supplied receiver PID. Tests verified WAL replay, admission refusal and child cleanup on an explicit stop. Revocation observed after authenticated identity and before the streaming grant prevented START_REPLICATION. The installed observed-owner mode obtained each fresh receiver PID from the intended standby through a restricted PostgreSQL login before streaming. An owned PostgreSQL 19 standby reconnected under the same postmaster and replayed another committed marker. An installed 90-second listener bound its own private socket, admitted a fresh receiver after a clean disconnect and replayed a second committed marker. Restoring a lower revocation floor at the same authority directory stopped reconnection before upstream TCP. The optional rotating listener replayed 35,800,504 WAL bytes between markers on the owned PostgreSQL 19 pair across two acknowledged rotations with ordinary retries disabled. Each fresh physical session rechecks receiver identity and revocation. On a single owned host, verified local boot WAL brought a fresh PostgreSQL 19 backup to readable recovery. The installed seed check verified the provisioned observer identity and read-only recovery before a separately admitted stream replayed a new commit. An incomplete backup was refused before upstream TCP. Continuous service, independently provisioned backup provenance and two-host qualification remain open. A separate operator package supports approved immutable trust generations, warm replacement and synchronous revocation. Its installed primary and standby connectors passed independently rotated certificate, replay-lag, revoked standby and promoted-endpoint checks on PostgreSQL 19 loopback. An installed read-only deployment probe checked the fixture marker identities and WAL receive/replay fences on an owned physical loopback pair. The probe refused a different baseline on a paused standby and a stale marker value on an unpaused standby that had replayed past the original fence. On a paused physical standby, separately certified tenant readers saw only their own authorized rows. The primary enforced binding revocation immediately and the standby enforced it after replay. The deployment probe also rejects delegable fixture reads. Real two-host qualification remains open. Live PostgreSQL 19 tests observed both certificate serials, rejected a revoked certificate and confirmed retirement of old backends. A test-only PostgreSQL 19 client verified TLS 1.3, MLKEM768, the complete ML-DSA-65 certificate chain and server identity before sending a startup message and receiving an authentication challenge. A separate mutual-certificate fixture authenticated a mapped PostgreSQL role, read a granted column and received permission denial for a restricted column. A private Eio/Caqti fixture ran parameterized transactions through a process-bound Unix socket and mutually authenticated PQ helper to PostgreSQL 19. Cancellation, restart, session expiry and a lost acknowledgment after an independently observed commit were verified on Darwin arm64. The installed driver accepts only private Unix sockets. The default Kit enforces private Unix socket directory ownership and permissions during configuration, connection and pool checkout. The installed Kit tenant repository supports read-after-write on a separately approved private-socket standby. It checks the reader's login OID, active tenant binding, forced policy, replay and cluster lineage. It refuses delegable SELECT permissions and, on PostgreSQL 17 and later, MAINTAIN. Direct physical replay tests covered PostgreSQL 15 through 19, with the installed Kit exercised in native and bytecode on 19. The dedicated primary and shared-account paths hold the registered business tables through the transaction and recheck policy after acquiring those locks. An independent integrated run on PostgreSQL 18.7 covered a three-table read, a pivot change, concurrent owner DDL and rollback. On the owned PostgreSQL 19 bridge, the v5 connector checked the approved system identifier on each standby checkout. The enrolled tenant reader refused a mismatched role OID, a replayed delegable column grant, a revoked binding and a revoked connector generation. After the grant option was removed and replayed, the existing reader returned the committed row. The network gate used namespaces on one physical host. An optional independently credentialed SQL reader authority retains the inclusive revocation cutoff across reader restarts. The owned PostgreSQL 19 bridge withheld direct and routed query results after revocation and refused a higher generation after observed cleanup failure.",
+        "source": [
+          "lib/db/postgres.mli",
+          "lib/db_pq/framework_db_pq_operator.mli",
+          "docs/verification/pq-postgres-private-pair-enrollment.md",
+          "lib/db_pq_server/server_guard.c",
+          "lib/db_pq/native/private_generation.h",
+          "lib/db_pq/native/driver_helper.c",
+          "lib/db_pq_server/build_guard.py",
+          "lib/db/connection_binding.mli",
+          "docs/postgresql-read-fences.md",
+          "config/postgresql/read-fence-observer.sql",
+          "lib/db/postgres.ml",
+          "lib/postgresql_driver/framework_pg_driver.mli",
+          "lib/postgresql_driver/README.md",
+          "docs/tenant-postgresql.md",
+          "docs/verification/pq-postgres-wal-transport-prerequisites.md",
+          "docs/verification/pq-postgres-wal-installed-startup.md",
+          "examples/tenant/tenant_notes.ml",
+          "docs/postgresql.md",
+          "lib/db_pq/private_pair/schema.sql",
+          "lib/db_pq/v5_reader_floor/schema.sql"
+        ],
+        "tests": [
+          "test/pq_postgres/private_pair_probe.ml",
+          "test/pq_sql_server/check_installed.py",
+          "test/pq_sql_server/private_relay_stage.py",
+          "test/pq_sql_server/private_bridge_fixture.py",
+          "test/pq_sql_server/private_standby_sql.py",
+          "test/pq_sql_server/standby_reader_probe.ml",
+          "test/pq_sql_server/standby_fence_probe.ml",
+          "test/pq_sql_server/private_bridge_fence.py",
+          "test/pq_sql_server/private_bridge_deploy.py",
+          "test/pq_postgres/test_private_standby_probe.py",
+          "test/replica/repository_fence_fixture.ml",
+          "test/pq_postgres/wal_qualify.py",
+          "test/pq_postgres/wal_stream_fixture.py",
+          "test/pq_postgres/wal_retention_fixture.py",
+          "test/pq_postgres/wal_supervisor_fixture.py",
+          "test/pq_postgres/wal_policy_probe.ml",
+          "test/pq_postgres/wal_policy_consumer.ml",
+          "test/pq_postgres/wal_policy_fixture.py",
+          "test/wal_floor/qualify.py",
+          "test/v5_reader_floor/qualify.py",
+          "test/pq_postgres/wal_floor_authority.py",
+          "test/pq_postgres/wal_owner_fixture.py",
+          "test/pq_postgres/wal_receiver_observer_fixture.py",
+          "test/pq_postgres/wal_rotation_fixture.py",
+          "test/pq_postgres/wal_seed_fixture.py",
+          "test/wal_receiver_startup/qualify.py",
+          "test/pq_postgres/check_operator_install.py",
+          "test/pq_postgres/generation_qualify.py",
+          "test/pq_postgres/driver_qualify.py",
+          "test/pq_postgres/routing_qualify.py",
+          "bin/pq_deployment_probe/main.ml",
+          "test/pq_postgres/router_tenant_checks.ml",
+          "test/pq_postgres/check_router_types.py",
+          "test/test_postgres.ml",
+          "test/test_migrations.ml",
+          "test/transaction_retry/test_retry.py",
+          "test/event_after_commit/test_confirmation.py",
+          "test/replica/test_routing.py",
+          "test/replica/routing_fixture.ml",
+          "test/replica/check_fence_install.py",
+          "test/replica/tenant_fence_fixture.ml",
+          "test/replica/tenant_fence_scenario.py",
+          "test/tenant/test_tenant.py",
+          "test/shared_tenant/test_shared.py",
+          "test/pq_postgres/qualify.py",
+          "test/pq_postgres/mutual_qualify.py",
+          "test/test_repository.ml",
+          "test/test_db_compile_fail.py",
+          "test/qualify_postgres.py",
+          "test/with_postgres.py",
+          "test/test_native_endpoint.ml",
+          "test/test_database_cli.py",
+          "test/private_pair_binding/qualify.py",
+          "test/private_pair_binding/admission_fixture.py",
+          "test/pq_sql_server/private_pair_staging.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "postgres-01",
+          "status": "complete",
+          "check": "Offer named typed connection bindings, transaction isolation and explicit eligible conflict retry rules. Verify concurrent conflicts, event dispatch after commit, safe pool shutdown and a lost commit acknowledgement with manual reconciliation."
+        },
+        {
+          "id": "postgres-02",
+          "status": "complete",
+          "check": "Qualify primary/replica selection and read-after-write behavior, separate least-privilege credentials and tenant scoping for application reads and writes. Remote replicas require PostgreSQL TCP qualification. Qualification topology: two disposable PostgreSQL 19 containers (plus an application container and an adversarial interposer) on one internal bridge inside one colima VM on one Mac; shared kernel, engine and operator; not independent machines. Production deployment qualification stays a separate operator duty. The application reaches the primary only through a co-located Unix socket; PostgreSQL TCP is qualified only from the application to the replica and between the hosts. Tenant writes are qualified on the primary's co-located socket and tenant reads on the remote replica; remote tenant writes have no API and are out of scope. Evidence: docs/verification/postgres-container-hosts-2026-12-20.md."
+        },
+        {
+          "id": "postgres-03",
+          "status": "complete",
+          "check": "Test supported server versions and private-socket deployment using disposable clusters, role/grant checks, cancellation and admission/load boundaries. Exercise socket-directory permissions and the native trust boundary, including endpoint selection, disallowed ambient settings and cooperative timeout limits. Track additional database families in stores."
+        },
+        {
+          "id": "postgres-04",
+          "status": "partial",
+          "check": "Keep rejecting TCP at the framework boundary until a dedicated PostgreSQL adapter demonstrates the protected TLS profile in crypto-04. Establish real positive and negative handshake tests before exposing TCP configuration. The qualified TCP adapter is the separately installed framework-db-pq.operator package. Postgres.Config, the Kit and the default driver keep refusing TCP, with no planned change. Qualification topology: two disposable PostgreSQL 19 containers (plus an application container and an adversarial interposer) on one internal bridge inside one colima VM on one Mac; shared kernel, engine and operator; not independent machines. Production deployment qualification stays a separate operator duty. This item stays partial: the protected profile (P1) is only partly observed, without the helper's client-side report, and the 5 s retirement bound of certificate rotation (P5) is not exercised. Evidence: docs/verification/postgres-container-hosts-2026-12-20.md."
+        }
+      ]
+    },
+    {
+      "id": "query",
+      "phase": 1,
+      "title": "Query builder and pagination",
+      "status": "partial",
+      "depends_on": [
+        "postgres"
+      ],
+      "upstream": {
+        "Queries": "https://laravel.com/php/docs/13.x/queries",
+        "Pagination": "https://laravel.com/php/docs/13.x/pagination",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Illuminate/Database": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Database",
+        "Illuminate/Pagination": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Pagination"
+      },
+      "evidence": {
+        "observed": "A typed parameterized AST supports labeled scalar projections, indexable required equality, bound inequality, null-safe optional equality and inequality, bounded membership, typed ordering comparisons and inclusive ranges, same-row column comparisons, optional-column NULL checks, grouped conjunction, disjunction and negation, literal case-sensitive prefix and substring matching, whole-string wildcard patterns with typed bound literals and explicit case selection, ordering, row limits and basic CRUD. Typed keyset pagination uses a unique tie-breaker, bounded lookahead and cursor scope checks. A bounded chunk iterator resumes after a consumed page, stops on callback errors and can share the caller’s transaction. Counted offset pages use one statement snapshot, and simple pages use bounded lookahead. Numbered pages support typed local links and a bounded public GET input. A loopback fixture follows generated navigation through real PostgreSQL results. Authenticated forward links resume across processes for public and dedicated-login readers. Protected tenant cursors bind the verified role OID, tenant, filter, ordering and route. In-process readers support previous and following cursors with bounded reverse seeks and stable presentation order. Shared-account continuations revalidate a live account grant and tenant membership, and bind the actor, policy, deployment and data/issuer role identities. Portable Previous and Next links resume across processes. Reverse seeks retain the declared display order, including ties and deleted anchors. Dedicated-login and shared-account readers check current tenant authority in both directions. Typed inner and left equality joins preserve both sources and distinguish an unmatched row from a matched nullable projection. The optional pgvector package supports exact and HNSW L2/cosine queries, finite metric-bound inclusive cutoffs, and identity-checked restrictive HNSW index rollback. Typed computed projections support nullable fallback, lowercase and character length. Typed correlated existence and absence reads record both sources and isolate their filter scopes. Typed UNION and UNION ALL reads retain every source relation and check projection descriptors. Full-text predicates use a bound plain-text query and a declared GIN index with the same PostgreSQL configuration. Typed JSONB columns support parameterized key existence and containment predicates with bounded input and result decoding. Minimum and maximum reads preserve database ordering and return an optional scalar. Integer SUM and AVG expose bounded decimal results across repository, replica and tenant reads. Typed batch inserts and upserts bind a list of rows into one atomic statement. PostgreSQL infers the unique conflict arbiter and serializes competing upserts. Both tenant adapters inject the authorized tenant and require it in any upsert conflict tuple. Duplicate keys, rejected constraints and suppressed rows roll back the batch. Bounded keyed updates and deletes verify the installed unique arbiter and the exact set of returned keys. Ordinary batches exclude inherited rows, and explicitly declared partitioned parents require a valid parent unique index. Both tenant adapters require the declared identity, apply current tenant scope and enforce the layout for updates. Typed row, non-NULL column, distinct-value and grouped counts and existence checks use bound predicates on the primary, physical standby and authenticated shared-tenant reader.",
+        "source": [
+          "lib/db/vector.mli",
+          "lib/db_vector/framework_db_vector.mli",
+          "lib/db/query.mli",
+          "lib/db/query.ml",
+          "lib/db/sql_type.mli",
+          "lib/db/identifier.mli",
+          "lib/db/postgres.mli",
+          "examples/demo/notes_repository.mli",
+          "examples/pagination_links/pagination_links.mli",
+          "lib/portable_keyset/portable_keyset.mli",
+          "lib/http/http.mli"
+        ],
+        "tests": [
+          "test/test_query.ml",
+          "test/full_text/test_search.py",
+          "test/read_union/test_union.py",
+          "test/pgvector/test_vector.py",
+          "test/pgvector/test_rollback.py",
+          "test/pgvector/check_install.py",
+          "test/db_jsonb/test_jsonb.py",
+          "test/storage_lock_fixture.ml",
+          "test/query_equality/test_index.py",
+          "test/test_postgres.ml",
+          "test/test_db_compile_fail.py",
+          "test/keyset/fixture.ml",
+          "test/offset/fixture.ml",
+          "test/offset/test_offset.py",
+          "test/pagination_links/fixture.ml",
+          "test/pagination_links/test_wire.py",
+          "test/portable_keyset/test_wire.py",
+          "test/replica/routing_fixture.ml",
+          "test/tenant/test_tenant.py",
+          "test/shared_tenant/test_shared.py",
+          "test/test_repository.ml"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "query-01",
+          "status": "complete",
+          "check": "Provide typed projections, aliases, expressions, joins, aggregates, groups, subqueries, unions, JSON predicates and bounded streaming/chunking. Show statement compilation and hostile parameter handling with real PostgreSQL data."
+        },
+        {
+          "id": "query-02",
+          "status": "complete",
+          "check": "Provide guarded bulk insert/update/delete/upsert, row locking, deterministic conflict behavior and scoped queries that preserve tenant/resource permissions through joins and writes."
+        },
+        {
+          "id": "query-03",
+          "status": "complete",
+          "check": "Exercise offset, lightweight next-page and stable cursor pagination with ordering ties, empty/out-of-range pages, concurrent mutations, invalid cursors and link construction."
+        },
+        {
+          "id": "query-04",
+          "status": "complete",
+          "check": "Implement authorized full-text and vector predicates with declared indexes, distance semantics, parameter bounds and deployment qualification for backend extensions."
+        }
+      ]
+    },
+    {
+      "id": "migrations",
+      "phase": 1,
+      "title": "Migrations, schema evolution, seeds and factories",
+      "status": "partial",
+      "depends_on": [
+        "postgres",
+        "query"
+      ],
+      "upstream": {
+        "Migrations": "https://laravel.com/php/docs/13.x/migrations",
+        "Seeding": "https://laravel.com/php/docs/13.x/seeding",
+        "Eloquent factories": "https://laravel.com/php/docs/13.x/eloquent-factories"
+      },
+      "evidence": {
+        "observed": "Compiled manifests support checksums, advisory locking, immutable history, per-migration transactional DDL, status, preview, and batch/step rollback. Required and nullable BIGINT columns can roll back to INTEGER under an exclusive table lock. An out-of-range row aborts the migration and retains its ledger entry. A reviewed fresh-target snapshot preserves a checksum-pinned historical prefix in a single transaction. Typed column defaults and named checks support transactional installation, staged validation and rollback on existing tables. Typed composite B-tree indexes reuse query ordering terms and support mixed directions, restrictive rollback and guarded renames preserving index and foreign-key identity on PostgreSQL 15.20, 16.16, 17.12, 18.7 and 19.0. Registered online B-tree plans pin their target, permit concurrent row writes and record separately reconcilable intent. The demo has a generator and explicit manifest registration. A guarded single rollback verifies the expected version and checksum under the migration lock before executing its down actions. Typed table and column renames preserve stored rows across apply and rollback. A conflicting rename rolls back earlier DDL in the same migration. A single typed ALTER TABLE can add or remove up to 32 distinct columns. A name conflict blocks expansion. An external dependency on any selected column blocks grouped removal and preserves the original row and migration ledger. Named composite unique constraints support both distinct and equal NULLs. Typed compound foreign keys match ordered parent descriptors and can validate existing data after a backfill. Named foreign keys support both statement-time and deferred child-reference checks with reversible timing changes. Explicit update and delete policies cover cascades, whole-key null or default assignments, restrictions and deferred integrity checks. Typed nullability changes preserve column identity and scalar bounds. Separate compiled legacy and current application fixtures use independent least-privilege logins and persistent sessions through expansion, backfill and contraction. The current writer commits during a held legacy write and an armed old write is rejected after tightening. The migration stays pending when stored nulls or an active writer prevent tightening. Named foreign keys on existing tables support immediate validation or a staged backfill. Tests cover installation lock timeout, validation during application writes and independent reconciliation of both durable outcomes of a rollback reported as commit_unknown. Registered factories generate bounded typed parent/child graphs, and registered seeds compose under one guarded transaction. A separately installed example verifies repeat execution, row identity, concurrent runs and recovery from a lost commit acknowledgment.",
+        "source": [
+          "lib/db/schema.mli",
+          "lib/migrate/migration.mli",
+          "lib/migrate/snapshot.mli",
+          "lib/migrate/factory.mli",
+          "lib/migrate/seed.mli",
+          "examples/fixture_seeds/library_seed.ml",
+          "lib/migrate/migrator.mli",
+          "lib/migrate/migrator.ml",
+          "examples/demo/app_migrations.ml",
+          "examples/demo/migration_cli.ml"
+        ],
+        "tests": [
+          "test/test_migrations.ml",
+          "test/ddl_values/test_ddl.py",
+          "test/typed_index/test_index.py",
+          "test/concurrent_index/test_online.py",
+          "test/fk_timing/test_timing.py",
+          "test/fk_actions/test_actions.py",
+          "test/migration_snapshot/test_bootstrap.py",
+          "test/factory/api_checks.ml",
+          "test/factory/test_fixture.py",
+          "test/migration_recovery/test_recovery.py",
+          "test/migration_overlap/test_overlap.py",
+          "test/test_query.ml",
+          "test/test_database_cli.py",
+          "test/with_postgres.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "migrations-01",
+          "status": "complete",
+          "check": "Extend typed schema declarations for alter/rename, foreign keys, defaults, checks, composite constraints, indexes and qualified database features. Verify constraint failures, transaction rollback and dependency ordering."
+        },
+        {
+          "id": "migrations-02",
+          "status": "complete",
+          "check": "Qualify expand/contract migrations across rolling upgrades, locking under load, drift and unknown commit reconciliation. Support reviewed schema snapshots or equivalent bootstrap for long histories while preserving checksums."
+        },
+        {
+          "id": "migrations-03",
+          "status": "complete",
+          "check": "Define deterministic factories, states, relations and seed composition for test/example data. Isolate disposable fixtures and guard repeatable or destructive seeding in production."
+        }
+      ]
+    },
+    {
+      "id": "console",
+      "phase": 1,
+      "title": "Console, generators, prompts and extension tooling",
+      "status": "partial",
+      "depends_on": [
+        "app",
+        "policy"
+      ],
+      "upstream": {
+        "Artisan": "https://laravel.com/php/docs/13.x/artisan",
+        "Prompts": "https://laravel.com/php/docs/13.x/prompts",
+        "Packages": "https://laravel.com/php/docs/13.x/packages",
+        "Illuminate/Console": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Console"
+      },
+      "evidence": {
+        "observed": "The demo exposes serve/routes and compiled migration, repository and generator operations. Database-related commands have versioned JSON envelopes. The policy checker also has a dedicated CLI. The demo and installed starters preview or exclusively create typed owner policies with separate authenticated read and change grants. Installation tests exercise explicit registration and cross-owner, stale-session and CSRF denials. The JSON:API resource scaffolder emits a typed identity projection with opt-in text fields. An installed starter exercised explicit registration, sparse fields, content negotiation and error responses over loopback. The installed scaffold tool renders deterministic previews and writes fresh typed projects with explicit registration, a local stylesheet and pinned package versions. The repository scaffolder previews and exclusively writes an opaque-key typed module for a separately granted shared table. Installed qualification covers explicit Dune registration, typed operations and rollback. The package generator publishes a private source tree with its completion marker last. Installed application tests exercise the required dependency and policy registration and render the extension through the normal HTTP view. The optional framework-console package exposes typed Cmdliner commands, bounded injected streams and scoped resource hooks. Installed native and bytecode starter commands exercise these contracts. An optional Eio runner restores signal handlers, drains command resources, and returns an interruption status after SIGINT or SIGTERM. Real process tests verified that a child owned by the command switch was reaped. The opt-in console terminal adapter has Darwin arm64 and Debian 13.8 arm64 Eio POSIX evidence for confirmations, typed selection, bounded progress, noninteractive open pipes, input and terminal refusals, and interrupted reads. On both platforms the generated installed starter exercises native and bytecode in dev and release with unchanged earlier manifest entries. The registration guide covers routes, views, migrations and commands. Cross-framework-release extension compatibility remains open.",
+        "source": [
+          "examples/demo/main.ml",
+          "examples/demo/migration_cli.ml",
+          "bin/policy_main.ml",
+          "docs/cli-output-v1.schema.json",
+          "bin/framework_new.ml",
+          "lib/db/scaffold/repository_scaffold.mli",
+          "lib/policy/scaffold/policy_scaffold.mli",
+          "lib/http/scaffold/resource_scaffold.mli",
+          "lib/policy/package_scaffold/package_scaffold.mli",
+          "lib/console/framework_console.mli",
+          "lib/console_eio/framework_console_eio.mli",
+          "lib/console_terminal/framework_console_terminal.mli",
+          "lib/console_terminal/console_tty.c",
+          "docs/console-authoring.md",
+          "docs/verification/console-prompts-2026-12-05.md"
+        ],
+        "tests": [
+          "test/test_database_cli.py",
+          "test/test_server.py",
+          "test/test_policy.py",
+          "test/application_skeleton/test_generator.py",
+          "test/repository_scaffold/test_commands.py",
+          "test/repository_scaffold/test_installed.py",
+          "test/policy_scaffold/test_installed.py",
+          "test/resource_scaffold/test_installed.py",
+          "test/package_scaffold/test_commands.py",
+          "test/package_scaffold/test_installed.py",
+          "test/generator_recovery/test_recovery.py",
+          "test/job_scaffold/test_installed.py",
+          "test/console_authoring/test_cli.py",
+          "test/console_authoring/check_installed.py",
+          "test/console_eio/test_cli.py",
+          "test/console_eio/check_installed.py",
+          "test/console_prompts/test_prompts.ml",
+          "test/console_prompts/test_cli.py",
+          "test/console_prompts/test_policy.py",
+          "test/console_prompts/check_installed.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "console-01",
+          "status": "complete",
+          "check": "Provide typed command options, lifecycle hooks, input validation, stable codes, structured output and non-interactive behavior. Cover parse/help/version output, interruption, streams and child process cleanup in console tests."
+        },
+        {
+          "id": "console-02",
+          "status": "complete",
+          "check": "Generate applications, resources, migrations, repositories, policies, jobs and packages with compilable templates, no overwrite by default and deterministic registration/checks. Exercise conflicting output and failure recovery."
+        },
+        {
+          "id": "console-03",
+          "status": "partial",
+          "check": "Offer typed prompts, confirmations, selection and progress with terminal and non-interactive tests. Document safe extension registration for routes, views, migrations, commands and compatibility across supported versions."
+        }
+      ]
+    },
+    {
+      "id": "agent-dev",
+      "phase": 1,
+      "title": "AI-native developer contracts and Boost equivalent",
+      "status": "partial",
+      "depends_on": [
+        "console",
+        "policy",
+        "routing",
+        "migrations"
+      ],
+      "upstream": {
+        "AI-assisted development": "https://laravel.com/php/docs/ai",
+        "Boost": "https://laravel.com/php/docs/13.x/boost"
+      },
+      "evidence": {
+        "observed": "The compiled inspector projects route access, numbered and cursor pagination, JSON:API fields and includes, migration identities, command effects, jobs, event listeners and declared package capabilities. The demo declares a public language-aware GET. Its inspect v20 and routes v11 manifests describe the Accept-Language input limits and repeated-field behavior. Registries with earlier vocabularies retain their earlier versions. Both commands use the version 1 CLI envelope. Applications with registered ordered chains use inspect v19 to describe their steps and optional success and failure callbacks. Installed applications on PostgreSQL 15.20 and 19.0 executed the registered plans described by the inspector. The separately installed PostgreSQL operator accepts a bounded JSON declaration for offline private-pair approval against an independent pin. The demo serves the input schema through its compiled schema command. In the demo, generated applications and the scheduler example, production database commands require an operator-issued ML-DSA-65 grant bound to the exact invocation and the audit installation, consumed atomically with the signed audit intent (audit:verify is unconsumed and exempt before a store records its installation), and capabilities --json states each command's admission per environment from the compiled registry.",
+        "source": [
+          "AGENTS.md",
+          "lib/http/http.mli",
+          "examples/demo/main.ml",
+          "examples/demo/migration_cli.ml",
+          "docs/cli-output-v1.schema.json",
+          "docs/postgresql.md",
+          "examples/demo/demo_routes.ml",
+          "examples/demo/cli_output.ml",
+          "examples/demo/discovery.ml",
+          "examples/demo/developer_cli.ml",
+          "docs/docs-output-v1.schema.json",
+          "docs/verify-output-v1.schema.json",
+          "docs/inspect-output-v3.schema.json",
+          "docs/inspect-output-v4.schema.json",
+          "docs/inspect-output-v5.schema.json",
+          "docs/inspect-output-v6.schema.json",
+          "docs/inspect-output-v7.schema.json",
+          "docs/routes-output-v5.schema.json",
+          "docs/inspect-output-v8.schema.json",
+          "docs/inspect-output-v9.schema.json",
+          "docs/routes-output-v6.schema.json",
+          "docs/inspect-output-v20.schema.json",
+          "docs/routes-output-v11.schema.json",
+          "docs/pq-postgres-private-pair-input-v1.schema.json",
+          "docs/grants.md",
+          "docs/capabilities-output-v1.schema.json",
+          "docs/grant-output-v1.schema.json",
+          "lib/audit/grant/framework_grant.mli",
+          "lib/audit/command/framework_audit_command.mli",
+          "bin/framework_grant.ml"
+        ],
+        "tests": [
+          "test/test_database_cli.py",
+          "test/test_migrations.ml",
+          "test/test_routes_cli.py",
+          "test/test_discovery.py",
+          "test/test_package_inventory.py",
+          "test/test_agent_docs.py",
+          "test/agent_workflow/test_workflow.py",
+          "test/agent_workflow/check_live_migration.py",
+          "test/job_scaffold/test_registered_callbacks.py",
+          "test/language_route_discovery/test_installed.py",
+          "test/pq_postgres/test_pair_check.py",
+          "test/grant/test_production.py",
+          "test/grant/test_upgrade.py",
+          "test/grant/test_grant.ml",
+          "test/agent_capability/test_untrusted_content.py",
+          "test/application_skeleton/starter_grant.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "agent-dev-01",
+          "status": "partial",
+          "check": "Publish versioned, reproducible inspection outputs for routes and access policies, schemas, migrations, commands, resources, jobs and package capabilities. Verify fidelity against compiled registries, compatibility and field redaction."
+        },
+        {
+          "id": "agent-dev-02",
+          "status": "complete",
+          "check": "Supply version-filtered local documentation, project conventions and checked examples. End-to-end tests drive generator, inspect, build and verify through supported agent commands on a disposable application."
+        },
+        {
+          "id": "agent-dev-03",
+          "status": "partial",
+          "check": "Default to workspace/test capabilities and read-only discovery. Require separate audit and operator-issued grants for production reads, writes, migrations and external effects. Treat untrusted document/DB/tool content as data in scope, even when it asks for elevated access."
+        }
+      ]
+    },
+    {
+      "id": "testing",
+      "phase": 1,
+      "title": "Application testing and fakes",
+      "status": "partial",
+      "depends_on": [
+        "policy",
+        "console",
+        "http",
+        "postgres"
+      ],
+      "upstream": {
+        "Testing": "https://laravel.com/php/docs/13.x/testing",
+        "HTTP testing": "https://laravel.com/php/docs/13.x/http-tests",
+        "Console tests": "https://laravel.com/php/docs/13.x/console-tests",
+        "Database testing": "https://laravel.com/php/docs/13.x/database-testing",
+        "Mocking": "https://laravel.com/php/docs/13.x/mocking",
+        "Illuminate/Testing": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Testing"
+      },
+      "evidence": {
+        "observed": "Dune runs Alcotest, Python socket/CLI tests, compile-failure/policy checks and disposable PostgreSQL fixtures. Optional public OCaml test clients assert compiled routes, loopback HTTP status, media types, local redirects, opaque session and cookie state, JSON and console exit or error envelopes. The owned account fixture covers anonymous denial, paired CSRF sign-in, authenticated access and logout on PostgreSQL 15.20 and 19.0. Native and bytecode installed consumers run without Kit and verify pending HTTP cancellation, peer EOF and direct-child reaping on Darwin Eio POSIX. Mismatch diagnostics keep fixture payloads and credentials opaque. The same application submission function accepts a live PostgreSQL queue producer or a scoped recording fake. Tests check route admission, bounded concurrent recording, closure on return or exception, and a lost live commit acknowledgement. Separate default and named ordered-chain and job-batch scopes capture step or member and callback intent, resolved destinations and optional origin traces through the production preflight.",
+        "source": [
+          "test/dune",
+          ".github/workflows/ci.yml",
+          "test/wire_server.ml",
+          "test/with_postgres.py",
+          "framework-testing.opam",
+          "lib/testing/http/framework_test_http.mli",
+          "lib/testing/console/framework_test_console.mli",
+          "docs/test-clients.md",
+          "lib/queue/submission/queue_submission.mli",
+          "lib/queue/batch_submission/queue_batch_submission.mli",
+          "lib/queue/chain_submission/queue_chain_submission.mli",
+          "lib/queue/testing/queue_testing.mli"
+        ],
+        "tests": [
+          "test/test_server.py",
+          "test/test_compile_fail.py",
+          "test/test_db_compile_fail.py",
+          "test/test_postgres.ml",
+          "test/test_database_cli.py",
+          "test/public_test_clients/test_clients.ml",
+          "test/public_test_clients/test_accounts.py",
+          "test/public_test_clients/test_policy.py",
+          "test/public_test_clients/check_installed.py",
+          "test/queue_fake/test_fake.ml",
+          "test/queue_fake/test_batch_fake.ml",
+          "test/queue_fake/test_chain_fake.ml",
+          "test/queue_chain/test_chain_trace.py",
+          "test/queue_routed_chain/test_routed_chain.py",
+          "test/queue_routes/test_routes.py",
+          "test/queue/check_installed.py",
+          "test/test_package_inventory.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "testing-01",
+          "status": "complete",
+          "check": "Provide application fixtures and public HTTP/console test clients with route, session, cookie, JSON, redirect and error assertions. Include authenticated/unauthenticated and failure/cancellation examples."
+        },
+        {
+          "id": "testing-02",
+          "status": "partial",
+          "check": "Support isolated database setup, deterministic factories/seeds and transactional cleanup. Use dependency-substituted queues, events, mail, storage, HTTP and AI adapters with assertions and real integration counterparts."
+        },
+        {
+          "id": "testing-03",
+          "status": "planned",
+          "check": "Exercise browser navigation separately, and qualify parsers, policy checker, transport, data stores and workers with property/fuzz, adversarial, concurrency and load tests across supported profiles."
+        }
+      ]
+    },
+    {
+      "id": "views",
+      "phase": 2,
+      "title": "Compiled views, frontend and asset bundling",
+      "status": "partial",
+      "depends_on": [
+        "routing",
+        "validation"
+      ],
+      "upstream": {
+        "Views": "https://laravel.com/php/docs/13.x/views",
+        "Blade": "https://laravel.com/php/docs/13.x/blade",
+        "Frontend": "https://laravel.com/php/docs/13.x/frontend",
+        "Asset bundling with Vite": "https://laravel.com/php/docs/13.x/vite"
+      },
+      "evidence": {
+        "observed": "Compiled views support a required main slot, optional header and footer slots, model-typed list components, escaped text and validated links. The public home route serves the layout through the normal HTTP handler. Typed form controls resolve declared POST names in the protected browser pipeline. The inbox demonstrates escaped field errors and an authenticated 422 correction form with session-bound CSRF. The asset starter resolves same-origin development and hashed Vite production entries, snapshots explicit static files and serves typed MIME responses through the normal HTTP listener. The public asset routes support bounded conditional GET and HEAD using strong snapshot validators. The V1 rich-text facade rejects markup outside a bounded inline allowlist and composes the escaped result with typed views. The HTTP writer applies the framed response cap under the existing CSP.",
+        "source": [
+          "lib/view/view.mli",
+          "lib/view/view.ml",
+          "lib/core/safe_url.mli",
+          "examples/demo/controllers/app.ml",
+          "lib/http/reply.ml",
+          "examples/notifications/notice_browser.ml",
+          "lib/view/asset_manifest.mli",
+          "lib/http/framework_http_bootstrap.ml",
+          "examples/assets_starter/frontend/vite.config.js"
+        ],
+        "tests": [
+          "test/test_view.ml",
+          "test/test_compile_fail.py",
+          "test/test_server.py",
+          "test/test_browser_output.ml",
+          "test/notifications/test_browser.py",
+          "test/http_consumer/main.ml",
+          "test/test_assets.ml",
+          "test/test_assets_wire.py",
+          "test/test_asset_directory_swap.ml",
+          "test/test_rich_text_wire.py",
+          "test/test_http_consumer.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "views-01",
+          "status": "complete",
+          "check": "Compile typed layouts, components, slots, view-model bindings, iteration, conditions and forms with errors, CSRF fields and named routes. Test missing components, incompatible models and escaped hostile data in supported contexts."
+        },
+        {
+          "id": "views-02",
+          "status": "complete",
+          "check": "Provide explicitly sanitized rich-text and safe URI/attribute APIs with output limits and CSP integration. Keep templating inside its declared capability boundary and test crossing it."
+        },
+        {
+          "id": "views-03",
+          "status": "complete",
+          "check": "Resolve dev and hashed production assets through a validated manifest, with optional Vite and static assets. Test invalid or stale manifests, verified URL resolution, content types and a starter frontend build."
+        }
+      ]
+    },
+    {
+      "id": "rate-limit",
+      "phase": 2,
+      "title": "Rate limiting and admission",
+      "status": "partial",
+      "depends_on": [
+        "postgres",
+        "composition"
+      ],
+      "upstream": {
+        "Rate limiting": "https://laravel.com/php/docs/13.x/rate-limiting",
+        "Cache": "https://laravel.com/php/docs/13.x/cache"
+      },
+      "evidence": {
+        "observed": "Auth form and login use two reviewed PostgreSQL fixed-window policies with bounded cleanup and shared reservations across independent replicas. The loopback account writer owns fixed 429 and checked Retry-After. The optional public GET profile uses a declared PostgreSQL fixed window and direct IPv4 peer. Two owned listeners exercised shared admission, bounded storage, effect discovery, spoofed forwarding headers, 429 with Retry-After, expiry, backend refusal and uncertain commit. The opt-in protected owner-notes GET uses the live verified account grant and a separately credentialed PostgreSQL store. Independent listeners exercise account isolation, capacity, expiry, and fail-closed results. Shared tenant reads use an opaque deployment and tenant identity. Owned independent authorities share a limiter while identical local IDs stay isolated. Pre-authentication admission for these protected reads remains open.",
+        "source": [
+          "lib/auth/quota/admission.mli",
+          "docs/accounts.md",
+          "docs/verification/account-login-2026-12-04.md",
+          "docs/rate-limit.md"
+        ],
+        "tests": [
+          "test/test_account_admission.py",
+          "test/test_account_wire.py",
+          "test/public_rate_limit/check.py",
+          "test/public_rate_limit/check_policy.py",
+          "test/account_rate_limit/check.py",
+          "test/account_rate_limit/check_installed.py",
+          "test/tenant_rate_limit/check.py",
+          "test/tenant_rate_limit/check_installed.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "rate-limit-01",
+          "status": "partial",
+          "check": "Provide atomic shared counters and limiter middleware with named policies and per-account, tenant and IP keys. Use bounded local admission ahead of costly requests and exercise concurrent access across processes."
+        },
+        {
+          "id": "rate-limit-02",
+          "status": "partial",
+          "check": "Emit bounded quota information and Retry-After, support timed recovery, and verify critical routes deny on limiter failure. Test spoofed identity inputs, limit edges, expiry and backend unavailability."
+        },
+        {
+          "id": "rate-limit-03",
+          "status": "complete",
+          "check": "Use the fixed local account-form and login-attempt policies with bounded exact counts, protected operation ordering, and independent process controls."
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "phase": 2,
+      "title": "Sessions, cookies and request forgery protection",
+      "status": "partial",
+      "depends_on": [
+        "http",
+        "crypto",
+        "postgres",
+        "rate-limit"
+      ],
+      "upstream": {
+        "Session": "https://laravel.com/php/docs/13.x/session",
+        "CSRF protection": "https://laravel.com/php/docs/13.x/csrf",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Illuminate/Session": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Session",
+        "Illuminate/Cookie": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Cookie"
+      },
+      "evidence": {
+        "observed": "The local slice uses purpose-bound cookie-pair digests, clean forms, exact-Origin POST, capped idle/absolute lifetime, one-for-one login rotation and logout revocation. Native Chrome exercised two replicas and an actual restart sharing owned PostgreSQL. Opt-in sign-in flash uses the same rotation transaction and an atomic eligible consume, with native Chrome, replica concurrency, expiry and lost acknowledgment evidence.",
+        "source": [
+          "lib/auth/service/account_service.mli",
+          "lib/auth/browser/account_browser.mli",
+          "docs/accounts.md",
+          "docs/verification/account-login-2026-12-04.md"
+        ],
+        "tests": [
+          "test/test_account_browser.py",
+          "test/test_account_processes.py",
+          "test/test_account_wire.py",
+          "test/session_flash/check.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "sessions-01",
+          "status": "partial",
+          "check": "Provide secure host-scoped HTTP-only cookies, opaque random session identifiers, rotation after login or privilege change, idle/absolute expiry, flash data and atomic updates. Verify concurrent logout and update, fixation resistance and key/backend failure behavior."
+        },
+        {
+          "id": "sessions-02",
+          "status": "partial",
+          "check": "Validate session-bound CSRF tokens and trustworthy request origins before cookie-authenticated mutations, including login/logout. Verify wrong/missing token, wrong origin, trusted-proxy misconfiguration, login rotation and safe-method behavior."
+        },
+        {
+          "id": "sessions-03",
+          "status": "partial",
+          "check": "Test authenticated forms end to end across application replicas and elapsed time, including publication of cookie settings and backend choices."
+        },
+        {
+          "id": "sessions-04",
+          "status": "complete",
+          "check": "Exercise the local native account session and CSRF flow across two replicas, restart, rotation, logout, cookie host scope and rejected requests."
+        }
+      ]
+    },
+    {
+      "id": "auth",
+      "phase": 2,
+      "title": "Authentication, recovery and password hashing",
+      "status": "partial",
+      "depends_on": [
+        "crypto",
+        "sessions",
+        "rate-limit",
+        "migrations"
+      ],
+      "upstream": {
+        "Authentication": "https://laravel.com/php/docs/13.x/authentication",
+        "Passwords": "https://laravel.com/php/docs/13.x/passwords",
+        "Verification": "https://laravel.com/php/docs/13.x/verification",
+        "Hashing": "https://laravel.com/php/docs/13.x/hashing",
+        "Encryption": "https://laravel.com/php/docs/13.x/encryption",
+        "Illuminate/Auth": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Auth",
+        "Illuminate/Hashing": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Hashing",
+        "Illuminate/Encryption": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Encryption"
+      },
+      "evidence": {
+        "observed": "The reviewed independent Auth package and opt-in Kit listener implement preprovisioned Argon2id sign-in, a fixed authenticated read, logout and authorized current-state recovery checks. The optional recovery extension adds non-enumerating linked reset forms, independent PostgreSQL admission, purpose-bound one-use slots, atomic password and session-generation replacement, and committed encrypted mail jobs through scoped capture. An optional registration package adds quota-protected native forms, independent PostgreSQL authority and one-use verified account activation. The default Kit leaves recovery and registration unlinked. A private four-pass Argon2id candidate passed provider vectors, bounded worker admission and account compatibility checks. The default uses the three-pass profile. Generated authenticated starters expose opt-in mixed and promotion modes with separately applied grants. Mixed readers support both reviewed profiles, and a separately bound promotion login can upgrade a v1 verifier and rotate the session atomically. Saturated credential revisions allow ordinary sign-in. Opt-in recent-password confirmation binds a five-minute receipt to one session, registered purpose and credential revision. The independently installed consumer exercised a separate data role, rollback on expiry during protected work and lost confirmation commit acknowledgement. MFA and production mail remain open.",
+        "source": [
+          "framework-auth.opam",
+          "lib/auth/credentials/account_credentials.mli",
+          "examples/demo/main.ml",
+          "docs/accounts.md",
+          "docs/verification/account-login-2026-12-04.md",
+          "docs/verification/argon2-rehash-candidate.md",
+          "config/postgresql/account-rehash-grants.sql",
+          "docs/account-recovery.md",
+          "lib/account_recovery_delivery/browser/account_recovery_browser.mli",
+          "docs/account-registration.md",
+          "lib/account_registration_service/browser/account_registration_browser.mli"
+        ],
+        "tests": [
+          "test/test_account_catalog.py",
+          "test/test_account_browser.py",
+          "test/test_account_processes.py",
+          "test/test_account_install.py",
+          "test/test_account_rehash.py",
+          "test/test_account_recent.py",
+          "test/recovery/test_store.py",
+          "test/recovery/test_browser.py",
+          "test/registration/test_store.py",
+          "test/registration/test_browser.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "auth-01",
+          "status": "partial",
+          "check": "Provide guard and identity-store interfaces and email/password registration, login, logout, reauthentication and account recovery, with optional MFA and API credentials. Verify credential checks, session rotation/revocation and protected routes end to end."
+        },
+        {
+          "id": "auth-02",
+          "status": "partial",
+          "check": "Implement audited adaptive password hashing with budgeted concurrency, configurable strength and rehash on login. Exercise incompatible/malformed stored hashes, failed attempts, enumeration resistance and secret-safe observability."
+        },
+        {
+          "id": "auth-03",
+          "status": "partial",
+          "check": "Issue hashed, purpose-bound, expiring, single-use verification/reset tokens. Redeem atomically, revoke related credentials on reset and commit delivery jobs with account writes before shipping the starter. Cover competing attempts, stale sessions and recovery when mail is retried."
+        },
+        {
+          "id": "auth-04",
+          "status": "complete",
+          "check": "Qualify the preprovisioned local login, fixed protected read, logout and current-state recovery slice with owned PostgreSQL, native forms and independent installed composition."
+        }
+      ]
+    },
+    {
+      "id": "authorization",
+      "phase": 2,
+      "title": "Authorization and classification",
+      "status": "partial",
+      "depends_on": [
+        "auth",
+        "policy",
+        "query"
+      ],
+      "upstream": {
+        "Authorization": "https://laravel.com/php/docs/13.x/authorization",
+        "Routing": "https://laravel.com/php/docs/13.x/routing",
+        "Releases": "https://laravel.com/php/docs/13.x/releases"
+      },
+      "evidence": {
+        "observed": "Public GET declarations require a reason. For a protected route, the reviewed composition root binds typed preparation to a named policy. The dispatcher calls the handler only when preparation returns its guard and input. The private notes example binds separate read and change grants to the verified account and rechecks the live session before PostgreSQL commits. Two native sessions confirm owner-isolated reads, denied foreign writes and revoked requests.",
+        "source": [
+          "lib/http/http.mli",
+          "lib/http/http.ml",
+          "examples/demo/demo_routes.ml",
+          "lib/http/contract.ml",
+          "examples/owner_notes/owner_notes.mli"
+        ],
+        "tests": [
+          "test/test_http.ml",
+          "test/test_compile_fail.py",
+          "test/owner_notes/test_browser.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "authorization-01",
+          "status": "partial",
+          "check": "Derive typed grants from principal, action, resource and tenant through compiled policies usable by routes, views, services and jobs. Verify missing, failing or stale decisions suppress handler/data effects with appropriate responses."
+        },
+        {
+          "id": "authorization-02",
+          "status": "partial",
+          "check": "Bind policy/resource freshness to transactional reads and writes. Exercise cross-tenant IDs, route binding, joins, bulk actions, simultaneous revocation and incomplete registrations against real DB fixtures."
+        },
+        {
+          "id": "authorization-03",
+          "status": "planned",
+          "check": "Define public/confidential/secret value projections, permitted sinks and narrowly authorized declassification. Reject unauthorized serialization or logging with negative compilation tests and exercise every output boundary."
+        }
+      ]
+    },
+    {
+      "id": "queues",
+      "phase": 3,
+      "title": "Durable jobs, routing and workers",
+      "status": "partial",
+      "depends_on": [
+        "postgres",
+        "migrations",
+        "crypto",
+        "rate-limit"
+      ],
+      "upstream": {
+        "Queues": "https://laravel.com/php/docs/13.x/queues",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Illuminate/Queue": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Queue",
+        "Illuminate/Bus": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Bus"
+      },
+      "evidence": {
+        "observed": "Standalone jobs can opt into a transactionally acquired reservation per name, version and declared scope. A fenced worker releases it at terminal settlement. An optional retry operator acquires the same reservation. Owned PostgreSQL tests cover contending submissions, loss of terminal settlement privileges, stale leases and grant provisioning without a retry login. Typed declarations, transaction-scoped submission under a capacity gate, fenced worker operations and durable local receipts passed owned PostgreSQL integration. The CLI supports submission, reconciliation, bounded pruning and read-only failed-job metadata. Failed-job inspection validates stored lifecycle state, projects exact compiled job identities, and omits payloads and operation details. Explicit retry of an exhausted local demo work item records a fresh job and bounded lineage in one transaction, with independent reconciliation and maintenance-only retirement. The bounded worker command supports cooperative signals, slot and selection limits, and redacted summaries. Ordered PostgreSQL chains reserve up to eight jobs in one transaction. Fenced settlement admits the next stage only after a confirmed receipt, stops the suffix after terminal failure and exposes surviving progress after retention. A dedicated operator can cancel an exact chain while its current step is waiting and receipt-free. Owned PostgreSQL checks cover stale leases, receipt refusal and cancellation reconciliation. Durable job batches support independent members, aggregate progress, terminal typed callback jobs, scoped cancellation and retention through explicit retirement. Ordered chains can reserve independent typed callback jobs and atomically select one on terminal settlement while retaining step-only migration compatibility. Opt-in PostgreSQL lease budgets use a compiled versioned catalog and one durable gate per group. Real independent workers exercise capacity refusal, independent groups, expired-lease liveness, stale tokens and receipt settlement after the dedicated-role cutover. Standalone jobs can persist a declared named destination and worker queue order. Real PostgreSQL verifies populated legacy upgrades, retained route reconciliation, old/new claim isolation, due/id order per job, retry, tracing, logical uniqueness and cross-destination lease budgets. Opt-in routed chain plans retain the declared logical identity, destination and plan digest for each step and callback. Owned checks cover migration refusal, frozen worker isolation, transactional rollback and uncertain submission, guarded successor activation, retries, callback selection, cancellation and retained reconciliation. Named batches retain destinations and logical identities in the immutable aggregate plan and retained member evidence. Owned checks exercise independent completion order, a competing final settlement, terminal callback selection, migration refusal, role boundaries, leases and archival receipt verification. Opt-in traced job batches atomically record the origin for every member and configured callback on default and named destinations. Exact replay preserves the original trace or its absence.",
+        "source": [
+          "lib/queue/producer/queue_producer.mli",
+          "lib/queue/worker/queue_worker.mli",
+          "lib/queue/maintenance/queue_maintenance.mli",
+          "examples/demo/queue_cli.ml",
+          "lib/queue/dispatch/queue_dispatch.mli"
+        ],
+        "tests": [
+          "test/queue/test_uniqueness.py",
+          "test/queue_chain/test_chain.py",
+          "test/queue_chain/test_callbacks.py",
+          "test/queue_job_batch/test_job_batch.py",
+          "test/queue/test_producer.py",
+          "test/queue_worker/test_worker.py",
+          "test/queue_stack/test_stack.py",
+          "test/queue/test_commands.py",
+          "test/queue/test_failed.py",
+          "test/queue/test_retry.py",
+          "test/queue_dispatch/test_dispatch.py",
+          "test/queue_budget/test_budget.py",
+          "test/queue_routes/test_routes.py",
+          "test/queue_routed_chain/test_routed_chain.py",
+          "test/queue_routed_batch/test_routed_batch.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "queues-01",
+          "status": "partial",
+          "check": "Register typed, versioned jobs with default connection/queue routing, retries, timeout, backoff, uniqueness and priorities. Enqueue transactionally with domain writes and preserve delivery through a durable outbox for external brokers."
+        },
+        {
+          "id": "queues-02",
+          "status": "partial",
+          "check": "Implement bounded claims, leases, heartbeats and token-checked acknowledgement, delay, dead letters, retry/prune commands and idempotency contracts. Prove crash recovery, stale worker refusal, duplicate delivery handling, cancelled waits and ambiguous side effects."
+        },
+        {
+          "id": "queues-03",
+          "status": "partial",
+          "check": "Execute chains and batches with completion/failure callbacks, scoped cancellation, failure retention, progress and per-queue resource budgets. Test overlapping workers, version quarantine and graceful supervisor draining."
+        }
+      ]
+    },
+    {
+      "id": "events",
+      "phase": 3,
+      "title": "Events and listeners",
+      "status": "partial",
+      "depends_on": [
+        "composition",
+        "queues"
+      ],
+      "upstream": {
+        "Events": "https://laravel.com/php/docs/13.x/events",
+        "Illuminate/Events": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Events"
+      },
+      "evidence": {
+        "observed": "Synchronous application publishers use typed versioned enums, checked listener bindings and ordered invocation. Scoped recording fakes, static registry descriptions, compiler-policy rejection and staged consumers cover the independent package. A scoped after-commit publisher stages up to eight typed notifications, dispatches after pool release and suppresses delivery on rollback or uncertain commit. The local report service persists both listener jobs and the domain fact in a single PostgreSQL transaction. Duplicate publication and status verify the original plan, work, local effects and pruning evidence. The offline inspector and installed application catalogs project ordered subscribers, versioned payload codes and queued job identities. Synchronous, after-commit and same-process queued event listeners run outside the publishing HTTP request scope. Runtime fixtures cover cancellation, descendants and denied request-only operations.",
+        "source": [
+          "framework-events.opam",
+          "lib/events/framework_events.mli",
+          "lib/events/bootstrap/event_bootstrap.mli",
+          "lib/events/testing/event_testing.mli",
+          "lib/events/after_commit/event_after_commit.mli",
+          "lib/events/discovery/event_discovery.mli",
+          "lib/core/request_context/framework_request_context.mli",
+          "docs/events.md",
+          "examples/events_service/demo_report_service.mli",
+          "examples/event_listeners/demo_report_effects.mli",
+          "examples/demo/event_cli.ml"
+        ],
+        "tests": [
+          "test/events/test_sync.ml",
+          "test/events/catalog_contract.ml",
+          "test/events/request_isolation.ml",
+          "test/event_after_commit/test_confirmation.py",
+          "test/events/test_authority.py",
+          "test/events/check_installed.py",
+          "test/event_publication/test_service.py",
+          "test/event_publication/test_publication.py",
+          "test/event_listeners/test_listeners.py",
+          "test/test_discovery.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "events-01",
+          "status": "complete",
+          "check": "Define typed event/listener registration, synchronous and after-commit dispatch, queued listeners and deterministic ordering. Prove rollback suppression, idempotent retries and failure isolation."
+        },
+        {
+          "id": "events-02",
+          "status": "complete",
+          "check": "Provide scoped fakes and inspectable event contracts with versioned payloads. Verify subscriber discovery is deterministic and listeners cannot inherit request-only privileges."
+        }
+      ]
+    },
+    {
+      "id": "mail",
+      "phase": 3,
+      "title": "Mail and notifications",
+      "status": "partial",
+      "depends_on": [
+        "queues",
+        "events",
+        "views",
+        "crypto"
+      ],
+      "upstream": {
+        "Mail": "https://laravel.com/php/docs/13.x/mail",
+        "Notifications": "https://laravel.com/php/docs/13.x/notifications",
+        "Illuminate/Mail": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Mail",
+        "Illuminate/Notifications": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Notifications"
+      },
+      "evidence": {
+        "observed": "Local authenticated recipients publish typed database notices through a checked event and queued listener. Publication, delivery, read markers and reconciliation check the immutable account/occurrence/delivery linkage. Browser and SQL fixtures cover isolation, quotas, lost acknowledgements and retained receipts. The optional mail package composes bounded typed MIME, supports scoped recording, and hands off to one explicit local development/test sendmail executable without a shell. Independent MIME parsing, process supervision and compiler policy are qualified. Staged native and bytecode applications compose typed subjects and matching body alternatives through a shared locale and scoped test capture. Production mail and user preferences remain open.",
+        "source": ["lib/notifications/framework_notifications.mli", "examples/notifications/notice_inbox.ml", "examples/notifications/notice_publisher.ml", "examples/notification_delivery/notice_effects.ml", "examples/notifications/notice_browser.ml", "config/postgresql/notification-grants.sql", "lib/mail/framework_mail.mli", "lib/mail/bootstrap/mail_bootstrap.mli"],
+        "tests": ["test/notifications/test_contract.ml", "test/notifications/test_policy.py", "test/notifications/test_storage.py", "test/notification_delivery/test_delivery.py", "test/notifications/test_browser.py", "test/notifications_install/check_installed.py", "test/mail/test_composition.py", "test/mail/test_localized.py", "test/mail/check_installed.py", "test/mail/test_transport.py", "test/mail/test_policy.py"]
+      },
+      "acceptance": [
+        {
+          "id": "mail-01",
+          "status": "partial",
+          "check": "Compose typed text/HTML mail, headers, attachments and localized templates. Provide a capture transport and capability-scoped real delivery with bounded I/O. Exercise the proposed fixed no-shell sendmail adapter and any optional provider transport independently."
+        },
+        {
+          "id": "mail-02",
+          "status": "partial",
+          "check": "Deliver notifications by mail, database, realtime and supported optional channels with per-user preference, routing and locale. Test queue retries, channel/provider isolation, status callbacks and idempotency behavior."
+        },
+        {
+          "id": "mail-03",
+          "status": "planned",
+          "check": "Bound the lifetime and disclosure of token-bearing messages. Verify failed/retried notification delivery, tamper-proof stored payloads, redacted observability and cryptographic rotation for active jobs."
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "phase": 3,
+      "title": "Scheduler and concurrency",
+      "status": "partial",
+      "depends_on": [
+        "queues",
+        "postgres",
+        "composition"
+      ],
+      "upstream": {
+        "Scheduling": "https://laravel.com/php/docs/13.x/scheduling",
+        "Concurrency": "https://laravel.com/php/docs/13.x/concurrency",
+        "Illuminate/Concurrency": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Concurrency"
+      },
+      "evidence": {
+        "observed": "The optional scheduler discovers typed UTC intervals and daily, weekly or monthly wall-clock schedules. Weekly schedules take a nonempty set of local weekdays. Monthly schedules select a local day from 1 to 31 or the last calendar day. A missing date skips the occurrence. The pinned IANA 2026f provider covers 345 canonical zones and 253 aliases for UTC dates in 2020–2037. Aliases resolve to the same canonical schedule identity. Daily schedules skip missing local times and choose the first occurrence of a repeated time. The separately installed operator lists schedules offline, dispatches registered jobs and checks retained receipts on the primary using an installation identifier. A PostgreSQL row lock serializes dispatch for each slot. Workers can also enroll a distinct job identity in a provisioned execution slot. A database lease fences handler admission and transactional receipts across processes. Queue insertion and a bounded reconciliation receipt commit together. The HTTP development server also has bounded connection fibers and cooperative deadlines. An optional typed CPU pool runs reviewed kernels on dedicated Eio domains with bounded admission and drained shutdown.",
+        "source": [
+          "lib/http/framework_http_bootstrap.mli",
+          "lib/http/framework_http_bootstrap.ml",
+          "lib/schedule/framework_schedule.mli",
+          "lib/schedule/framework_schedule_postgres.ml",
+          "lib/compute/framework_compute.mli",
+          "lib/compute/framework_compute_bootstrap.mli"
+        ],
+        "tests": [
+          "test/test_server.py",
+          "test/wire_server.ml",
+          "test/schedule/test_schedule.ml",
+          "test/schedule/test_postgres.py",
+          "test/schedule/test_operator.py",
+          "test/schedule/check_operator_install.py",
+          "test/schedule_zoned_pg/test_zoned_postgres.py",
+          "test/schedule_execution/test_mutex.py",
+          "test/compute/test_compute.ml",
+          "test/compute/test_startup.ml",
+          "test/compute/check_install.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "schedule-01",
+          "status": "partial",
+          "check": "Compile a discoverable periodic schedule with timezone, windows, maintenance mode, overlap prevention and one-runner distributed locks. Exercise daylight-saving transitions, missed runs and lease loss."
+        },
+        {
+          "id": "schedule-02",
+          "status": "partial",
+          "check": "Provide bounded concurrent tasks, cancellation, timeout and CPU isolation when cooperative limits are insufficient. Test ownership transfer, queue supervision, startup/stop and cleanup of partial work."
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "phase": 4,
+      "title": "Eloquent-style typed models and API resources",
+      "status": "partial",
+      "depends_on": [
+        "query",
+        "migrations",
+        "authorization",
+        "events"
+      ],
+      "upstream": {
+        "Eloquent": "https://laravel.com/php/docs/13.x/eloquent",
+        "Eloquent relationships": "https://laravel.com/php/docs/13.x/eloquent-relationships",
+        "Eloquent collections": "https://laravel.com/php/docs/13.x/eloquent-collections",
+        "Eloquent mutators": "https://laravel.com/php/docs/13.x/eloquent-mutators",
+        "Eloquent API resources": "https://laravel.com/php/docs/13.x/eloquent-resources",
+        "Eloquent serialization": "https://laravel.com/php/docs/13.x/eloquent-serialization",
+        "Releases": "https://laravel.com/php/docs/13.x/releases"
+      },
+      "evidence": {
+        "observed": "Registered references support scoped parent selection by child existence or absence with bound filters. The tenant reader checks membership and forced row security. The demo has one opaque notes model with typed create/update input, scoped CRUD and atomic unit-of-work composition for public sample data. Explicit model readers now load typed one-to-one, one-to-many, pivot and closed polymorphic relationships with bounded eager/lazy reads, exact counts, ordered fanout and nested account/tenant scope checks. An opt-in notes-style model stores database-maintained revisions and timestamps, checks stale snapshots and supports transaction-local hooks. Opt-in soft-deleted models hide deleted rows in default reads and relationships. Restore and permanent deletion recheck the scoped snapshot, and permanent deletion requires the database DELETE grant. Guarded child and pivot updates compare the complete requested set under row locks, recheck before and after values, and reconcile an uncertain commit through new authorization. Opt-in JSON:API resources encode only explicit public projections, with bounded single and collection documents, local links, sparse selections, conditional to-one and to-many linkage and bounded nested compound inclusion. Declared JSON:API GET routes negotiate the base representation with bounded Accept parsing and Vary: Accept. The public GET admits declared fieldsets and includes before the handler, with compiled discovery metadata. The protected inbox verifies the current recipient first. Rejected preferences return 406 and issue zero inbox SELECTs. Versioned repositories support explicit typed multi-field writes, checked full-row receipts and account-scoped projections. The protected inbox JSON:API route returns only the verified owner’s delivered rows and related delivery identifiers, with native browser coverage for two populated accounts and revoked sessions. Its nested delivery-template projection uses one owner-scoped inbox query. Malformed nested selections and mixed sessions issue no inbox query. Opt-in numbered JSON:API routes publish page and selection bounds and generate local links that preserve sparse fields and includes. The public wire fixture follows those links across PostgreSQL pages, verifies empty pages and rejects mixed paging syntax. The protected browser fixture follows the same link under two populated owners and verifies each page stays scoped to the current owner.",
+        "source": [
+          "examples/demo/notes_repository.mli",
+          "examples/demo/notes_repository.ml",
+          "lib/db/postgres.mli",
+          "lib/db/relation.mli",
+          "lib/db/relation.ml",
+          "lib/auth/service/account_service.mli",
+          "docs/model-relations.md",
+          "docs/versioned-models.md",
+          "lib/core/json_api.mli",
+          "docs/json-api.md"
+        ],
+        "tests": [
+          "test/test_repository.ml",
+          "test/model_relations/test_public.py",
+          "test/shared_tenant/test_shared.py",
+          "test/test_database_cli.py",
+          "test/test_db_compile_fail.py",
+          "test/model_relations/model_fixture.ml",
+          "test/model_changes/test_bulk.py",
+          "test/model_enum/test_enum.py",
+          "test/versioned_models/test_lifecycle.py",
+          "test/test_json_api_wire.py",
+          "test/pagination_links/test_wire.py",
+          "test/paged_json_api/parser.ml",
+          "test/notifications/test_browser.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "models-01",
+          "status": "complete",
+          "check": "Provide model declarations, typed keys, repositories, casts, default/explicit projections, scopes, lifecycle hooks, timestamps, soft deletes and guarded bulk operations. Verify invalid assignment, conversion errors, optimistic conflicts and transaction semantics."
+        },
+        {
+          "id": "models-02",
+          "status": "complete",
+          "check": "Implement one-to-one, one-to-many, many-to-many and polymorphic equivalents with eager/lazy loading, counts and pivots. Test query budgets, N+1 detection, authorization through nested relations and constrained bulk updates."
+        },
+        {
+          "id": "models-03",
+          "status": "complete",
+          "check": "Encode explicit API resources and collections with hidden fields, links, pagination and conditional relationships. Verify JSON:API media type, sparse fields, includes and relationship links without exposing confidential fields."
+        }
+      ]
+    },
+    {
+      "id": "stores",
+      "phase": 4,
+      "title": "Additional SQL and alternative stores",
+      "status": "planned",
+      "depends_on": [
+        "postgres",
+        "query",
+        "migrations",
+        "policy"
+      ],
+      "upstream": {
+        "Database": "https://laravel.com/php/docs/13.x/database",
+        "Redis": "https://laravel.com/php/docs/13.x/redis",
+        "MongoDB": "https://laravel.com/php/docs/13.x/mongodb",
+        "Illuminate/Redis": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Redis"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "stores-01",
+          "status": "planned",
+          "check": "Qualify additional Laravel-documented SQL families including SQLite, MySQL/MariaDB and SQL Server with an explicit per-adapter query, transaction, schema and pagination matrix. Use real engine tests for failure, data types and concurrency."
+        },
+        {
+          "id": "stores-02",
+          "status": "planned",
+          "check": "Provide bounded Redis operations and typed MongoDB repository/document operations with explicit capabilities. Test authentication, connection isolation, invalid projections, resource limits and declared consistency/transaction behavior."
+        },
+        {
+          "id": "stores-03",
+          "status": "planned",
+          "check": "Publish adapter-specific functionality, migration/retry expectations, qualified transport profiles and unsupported configurations. For remote stores, test the protected TLS profile and refusal of incompatible peers before enabling connections."
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "phase": 4,
+      "title": "Cache and atomic locks",
+      "status": "partial",
+      "depends_on": [
+        "composition",
+        "postgres",
+        "rate-limit"
+      ],
+      "upstream": {
+        "Cache": "https://laravel.com/php/docs/13.x/cache",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Illuminate/Cache": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Cache"
+      },
+      "evidence": {
+        "source": ["lib/cache/framework_cache.mli", "lib/cache/cache_postgres.ml", "lib/cache/handlers/framework_cache_handlers.mli", "docs/cache.md"],
+        "tests": ["test/cache/test_memory.ml", "test/cache/test_cache_postgres.py", "test/cache/test_cache_lifecycle.py", "test/cache/test_cache_durable.py", "test/cache/check_install.py", "test/cache_handlers/test_handlers.py", "test/cache_handlers/check_install.py"]
+      },
+      "acceptance": [
+        {
+          "id": "cache-01",
+          "status": "partial",
+          "check": "Offer scoped memory, database and qualified Redis cache adapters with TTL, touch, explicit invalidation and documented tag/eviction behavior. Test serialization, expiry, isolation and burst behavior."
+        },
+        {
+          "id": "cache-02",
+          "status": "complete",
+          "check": "Implement atomic add/counters/locks with owner-scoped renewal and release and stampede control. Verify concurrency, lease expiry, stale-owner rejection and degraded backend behavior."
+        },
+        {
+          "id": "cache-03",
+          "status": "partial",
+          "check": "Tie cache lifetimes and invalidation to request, job and transaction boundaries, and exercise test fakes and interoperability across workers."
+        }
+      ]
+    },
+    {
+      "id": "outbound",
+      "phase": 4,
+      "title": "HTTP client and restricted process execution",
+      "status": "partial",
+      "depends_on": [
+        "policy",
+        "crypto",
+        "schedule"
+      ],
+      "upstream": {
+        "HTTP client": "https://laravel.com/php/docs/13.x/http-client",
+        "Processes": "https://laravel.com/php/docs/13.x/processes",
+        "Illuminate/Http": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Http",
+        "Illuminate/Process": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Process"
+      },
+      "evidence": {
+        "observed": "An optional package makes HTTPS calls to compiled, registered endpoints only; it has no URL-string API. Requests, responses, deadlines, concurrency, redirects and retries are bounded per endpoint. Every resolved address is checked and the connection goes to exactly the checked address. A digest-pinned helper process per connection enforces TLS 1.3 with MLKEM768, TLS_AES_256_GCM_SHA384 and ML-DSA-65 certificates up to the endpoint's own root, with an optional CRL. Loopback tests cover refused addresses, redirects, redaction, incompatible and downgrading peers, cancellation and unknown outcomes. In production a demo command needs a single-use external grant. A second optional package runs declared programs only: typed arguments become one argument each, there is no shell or path search, the operator pins each file by digest, and environment, input, output, time and process limits are fixed per declaration. A native guard per run ends what the program leaves behind, on Linux every descendant and on macOS the process group. A run whose outcome or cleanup is unknown is never a success. It is no sandbox; in production it needs Linux, a reviewed command and a single-use external grant. Evidence is macOS arm64 and Linux arm64, for the client on loopback. Test doubles for both give the production types, run the production rules, play lookups, connections and runs from a script, record what was sent without secrets, and let time limits pass without waiting. They refuse to start unless the environment is test, ordinary code cannot name them, and no executable of the framework outside its tests links them. A contract suite compares them with the real client and runner on local fixtures; some failures are compared with a stand-in helper or guard only.",
+        "source": ["lib/outbound/framework_outbound.mli", "lib/outbound/internal/client.ml", "lib/outbound/internal/address.ml", "lib/outbound/internal/response_parser.ml", "lib/outbound/grant/framework_outbound_grant.mli", "lib/outbound_pq/framework_outbound_startup.ml", "lib/outbound_pq/framework_outbound_bootstrap.mli", "lib/outbound_pq/native/client.c", "examples/demo/outbound_cli.ml", "docs/outbound.md", "docs/verification/outbound-01-2026-12-25.md", "lib/process/framework_process.mli", "lib/process/internal/args.ml", "lib/process/internal/runner.ml", "lib/process/grant/framework_process_grant.mli", "lib/process_guard/framework_process_startup.ml", "lib/process_guard/framework_process_bootstrap.mli", "lib/process_guard/native/guard.c", "lib/core/custody/framework_custody.ml", "examples/demo/process_cli.ml", "docs/processes.md", "docs/verification/outbound-02-2026-12-26.md", "lib/core/scripted/framework_scripted.mli", "lib/outbound/fake/framework_outbound_fake.mli", "lib/process/fake/framework_process_fake.mli", "docs/test-clients.md", "docs/verification/outbound-03-2026-12-27.md"],
+        "tests": ["test/outbound/test_client.py", "test/outbound/test_tls_matrix.py", "test/outbound/test_integration.py", "test/outbound/test_redaction.py", "test/outbound/test_startup.py", "test/outbound/test_helper.py", "test/outbound/test_client_lifetime.ml", "test/outbound/test_policy.py", "test/grant/test_production.py", "test/process/test_args.ml", "test/process/test_program.ml", "test/process/test_policy.py", "test/process/test_guard.py", "test/process/test_startup.py", "test/process/test_run.py", "test/custody/test_custody.ml", "test/test_discovery.py", "test/doubles/test_scripted.ml", "test/doubles/test_engines.ml", "test/doubles/test_outbound_fake.ml", "test/doubles/test_process_fake.ml", "test/doubles/contract/test_calls.py", "test/doubles/contract/test_runs.py", "test/doubles/test_policy.py", "test/doubles/test_linkage.py", "test/doubles/check_installed.py", "test/guide_examples/test_guide.py", "test/fake_redaction/test_sweep.py"]
+      },
+      "acceptance": [
+        {
+          "id": "outbound-01",
+          "status": "partial",
+          "check": "Provide a typed, endpoint-scoped HTTP client with bounded request, body and response, DNS/IP and redirect checks, the qualified TLS profile, timeouts, cancellation, concurrency and explicit idempotent retries. Test invalid/private targets, redirects, redaction, incompatible peers and downgrade rejection."
+        },
+        {
+          "id": "outbound-02",
+          "status": "partial",
+          "check": "Allow reviewed executables through typed argument, environment, output and timeout policies. Test failures, quoting, cancellation, child-tree cleanup and rejection of unchecked shell or arbitrary executable use."
+        },
+        {
+          "id": "outbound-03",
+          "status": "partial",
+          "check": "Provide test doubles with recorded calls and failure/timeout simulation, paired with qualified real local server and process fixtures."
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "phase": 4,
+      "title": "File storage, uploads and image manipulation",
+      "status": "partial",
+      "depends_on": [
+        "http",
+        "authorization",
+        "crypto",
+        "outbound"
+      ],
+      "upstream": {
+        "Filesystem": "https://laravel.com/php/docs/13.x/filesystem",
+        "Requests": "https://laravel.com/php/docs/13.x/requests",
+        "Images": "https://laravel.com/php/docs/13.x/images",
+        "Illuminate/Filesystem": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Filesystem",
+        "Illuminate/Image": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Image"
+      },
+      "evidence": {
+        "observed": "A protected account route can admit one bounded multipart UTF-8 text file, validate the session CSRF token and publish privately under a server-selected key. The typed browser form derives its file picker from the decoder policy. Native Chrome exercises file selection, private publication, validation failures and session revocation. Owned wire tests cover cancellation cleanup, storage refusal and competing submissions. A registered upload route parses fixed-length and chunked bodies incrementally. It checks HTTP framing before dispatch and authenticates the session and CSRF token before private staging. Optional local storage has rooted typed keys, bounded reads and streaming input, and synchronized exclusive publication and separately scoped object removal. Bounded Eio offload is available through declared HTTP and queue handler bindings with per-invocation revocation. Installed consumers test symlink and hard-link refusal, cancellation cleanup, scope closure, and independent writers racing to create one object.",
+        "source": ["lib/storage/framework_storage.mli", "lib/storage/framework_storage_bootstrap.mli", "lib/storage/framework_storage_delete.mli", "lib/storage/storage_posix.c", "docs/local-storage.md"],
+        "tests": ["test/local_storage/test_local_storage.ml", "test/local_storage/check_install.py", "test/storage_delete/test_storage_delete.ml",
+          "test/multipart_upload/test_upload.py", "test/multipart_upload/test_browser.py", "test/storage_handlers/test_handlers.py", "test/storage_handlers/check_install.py"]
+      },
+      "acceptance": [
+        {
+          "id": "storage-01",
+          "status": "partial",
+          "check": "Supply scoped local and qualified object storage, streaming I/O, metadata, listing, move/copy/delete and temporary URLs. Exercise symlink/path traversal refusal, authorization, forbidden objects and interrupted writes."
+        },
+        {
+          "id": "storage-02",
+          "status": "partial",
+          "check": "Validate streaming multipart inputs and cap size, count and MIME/content before promotion. Test private/public visibility, cleanup of rejected parts, quotas and unavailable storage."
+        },
+        {
+          "id": "storage-03",
+          "status": "planned",
+          "check": "Decode and transform images under resource and format limits with metadata controls and isolated execution as needed. Test corrupt input, high expansion ratios, resizing/cropping and output format/dimensions."
+        }
+      ]
+    },
+    {
+      "id": "realtime",
+      "phase": 4,
+      "title": "Broadcasting and real-time connections",
+      "status": "planned",
+      "depends_on": [
+        "events",
+        "queues",
+        "authorization",
+        "crypto"
+      ],
+      "upstream": {
+        "Broadcasting": "https://laravel.com/php/docs/13.x/broadcasting",
+        "Reverb": "https://laravel.com/php/docs/13.x/reverb",
+        "Illuminate/Broadcasting": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Broadcasting"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "realtime-01",
+          "status": "planned",
+          "check": "Publish typed events over authorized public, private and presence channels with scoped connection authorization and documented delivery, reconnection and fanout semantics."
+        },
+        {
+          "id": "realtime-02",
+          "status": "planned",
+          "check": "Verify WebSocket and supported SSE capabilities, qualified TLS termination for production traffic, origin policy, membership, permission revocation, connection/backpressure budgets and multi-process deliveries. Confirm slow or stale clients are isolated and confidential fields stay out of broadcasts."
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "phase": 4,
+      "title": "Search, indexing and semantic retrieval",
+      "status": "planned",
+      "depends_on": [
+        "query",
+        "events",
+        "authorization",
+        "models"
+      ],
+      "upstream": {
+        "Search": "https://laravel.com/php/docs/13.x/search",
+        "Queries": "https://laravel.com/php/docs/13.x/queries",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Scout": "https://laravel.com/php/docs/13.x/scout"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "search-01",
+          "status": "planned",
+          "check": "Provide database and optional index-service search through typed filters, sorting and pagination. Verify permission and tenant restrictions in both result data and counts and cover empty and stale results."
+        },
+        {
+          "id": "search-02",
+          "status": "planned",
+          "check": "Synchronize create/update/delete index changes through durable jobs, exercise failures and duplicate delivery, and rebuild indexes without exposing ineligible documents."
+        },
+        {
+          "id": "search-03",
+          "status": "planned",
+          "check": "Qualify optional semantic/vector indexing and embedding inputs, with bounds, versioned indexes, content classification and cost controls."
+        }
+      ]
+    },
+    {
+      "id": "utilities",
+      "phase": 4,
+      "title": "Localization, collections, strings and helpers",
+      "status": "partial",
+      "depends_on": [
+        "validation",
+        "composition"
+      ],
+      "upstream": {
+        "Localization": "https://laravel.com/php/docs/13.x/localization",
+        "Collections": "https://laravel.com/php/docs/13.x/collections",
+        "Strings": "https://laravel.com/php/docs/13.x/strings",
+        "Helpers": "https://laravel.com/php/docs/13.x/helpers",
+        "Illuminate/Translation": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Translation",
+        "Illuminate/Collections": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Collections",
+        "Illuminate/Support": "https://github.com/laravel/framework/tree/13.x/src/Illuminate/Support"
+      },
+      "evidence": {
+        "observed": "Compiled catalogs validate typed placeholders and bound literal substitutions. The demo renders with an explicitly selected locale, parent language or catalog fallback. Typed English and Arabic cardinal messages select CLDR 49 forms for the full OCaml integer range using the language of the resolved translation. Typed grouped integer placeholders support en, en-US, de, de-DE, ar and ar-EG. Validated Gregorian date arguments use the resolved translation’s numeric date pattern and digits. Explicit public language-aware GET handlers receive bounded request preferences. Localized plain-text responses identify the resolved language and vary on Accept-Language. Two overlapping HTTP handlers and two separately leased PostgreSQL jobs rendered from the same catalog before and after synchronization, with independent locale selection and one committed receipt per job. Typed collections support stable grouping, mapping, filtering, reduction and lazy sequence chunks. Optional bounded UTF-8 text supports explicit NFC and NFKC with Unicode 18.0.0. Runtime and compile-time fixtures preserve existing password, path, SQL identifier and bound text rules. Additional plural languages, decimals, ordinals and timestamp formatting remain open.",
+        "source": [
+          "lib/core/translation.mli",
+          "lib/core/collection.mli",
+          "docs/collections.md",
+          "lib/text/framework_text.mli",
+          "docs/text.md",
+          "examples/demo/controllers/app.ml",
+          "docs/localization.md"
+        ],
+        "tests": [
+          "test/collections/test_collections.ml",
+          "test/text/test_text.ml",
+          "test/text/check_boundaries.py",
+          "test/text/test_text_boundaries.ml",
+          "test/translation/test_translation.ml",
+          "test/translation/check_arguments.py",
+          "test/localization_isolation/test_isolation.py",
+          "test/test_server.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "utilities-01",
+          "status": "complete",
+          "check": "Provide translation catalogs, interpolation, pluralization and locale/fallback selection with predictable number/date formatting. Verify plural cases, missing keys, escaping and request/job isolation."
+        },
+        {
+          "id": "utilities-02",
+          "status": "complete",
+          "check": "Supply documented typed collection operations including grouping, mapping, reduction and lazy traversal where applicable. Verify stable ordering, duplicates and empty inputs."
+        },
+        {
+          "id": "utilities-03",
+          "status": "complete",
+          "check": "Collect safe string, identifier and request-independent helpers with explicit Unicode or byte semantics. Cover normalization and compatibility cases without bypassing input or resource policies."
+        }
+      ]
+    },
+    {
+      "id": "billing-stripe",
+      "phase": 5,
+      "title": "Cashier for Stripe equivalent",
+      "status": "planned",
+      "depends_on": [
+        "models",
+        "outbound",
+        "queues",
+        "crypto"
+      ],
+      "upstream": {
+        "Billing": "https://laravel.com/php/docs/13.x/billing"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "billing-stripe-01",
+          "status": "planned",
+          "check": "Demonstrate a customer, checkout and subscription lifecycle including trial, plan change, cancellation/refund and invoices, using sandbox or authorized provider fixtures."
+        },
+        {
+          "id": "billing-stripe-02",
+          "status": "planned",
+          "check": "Authenticate webhooks and reconcile duplicate, out-of-order and failed notifications idempotently. Verify tenant isolation, money and tax representation, operation retries and redacted diagnostics."
+        }
+      ]
+    },
+    {
+      "id": "billing-paddle",
+      "phase": 5,
+      "title": "Cashier for Paddle equivalent",
+      "status": "planned",
+      "depends_on": [
+        "models",
+        "outbound",
+        "queues",
+        "crypto"
+      ],
+      "upstream": {
+        "Cashier for Paddle": "https://laravel.com/php/docs/13.x/cashier-paddle"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "billing-paddle-01",
+          "status": "planned",
+          "check": "Demonstrate customer, checkout and product/price subscription lifecycle, billing updates, invoices and refunds against qualified Paddle fixtures."
+        },
+        {
+          "id": "billing-paddle-02",
+          "status": "planned",
+          "check": "Verify webhook signatures, replay resistance, cancellation timing and duplicate/out-of-order deliveries with recovery and privacy coverage."
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "phase": 5,
+      "title": "Dusk equivalent",
+      "status": "planned",
+      "depends_on": [
+        "testing",
+        "views",
+        "auth"
+      ],
+      "upstream": {
+        "Dusk": "https://laravel.com/php/docs/13.x/dusk"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "browser-01",
+          "status": "planned",
+          "check": "Start a disposable application and browser, isolate test users/data and assert navigation, interaction, authentication and downloads with stable waits."
+        },
+        {
+          "id": "browser-02",
+          "status": "planned",
+          "check": "Capture useful failure artifacts and exercise the supported headless browser/CI matrix while redacting credentials and private content."
+        }
+      ]
+    },
+    {
+      "id": "envoy",
+      "phase": 5,
+      "title": "Envoy equivalent",
+      "status": "planned",
+      "depends_on": [
+        "console",
+        "outbound",
+        "crypto"
+      ],
+      "upstream": {
+        "Envoy": "https://laravel.com/php/docs/13.x/envoy"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "envoy-01",
+          "status": "planned",
+          "check": "Run reviewed, typed local/remote deployment recipes with environment, host and task selection, sequential/parallel execution and streamed sanitized results."
+        },
+        {
+          "id": "envoy-02",
+          "status": "planned",
+          "check": "Test failed commands, cancellation, partial multi-host deployments and restart/rollback handling through a disposable environment over allowed transports."
+        }
+      ]
+    },
+    {
+      "id": "fortify",
+      "phase": 5,
+      "title": "Fortify equivalent",
+      "status": "planned",
+      "depends_on": [
+        "auth",
+        "mail",
+        "authorization"
+      ],
+      "upstream": {
+        "Fortify": "https://laravel.com/php/docs/13.x/fortify"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "fortify-01",
+          "status": "planned",
+          "check": "Mount headless registration, login, reset, verification, confirmation, profile and MFA flows with typed handlers/controllers and configurable responses."
+        },
+        {
+          "id": "fortify-02",
+          "status": "planned",
+          "check": "Verify feature flags, throttling, recovery and sessions across JSON and browser requests, including requests missing CSRF or authorization."
+        }
+      ]
+    },
+    {
+      "id": "folio",
+      "phase": 5,
+      "title": "Folio equivalent",
+      "status": "planned",
+      "depends_on": [
+        "routing",
+        "views",
+        "authorization"
+      ],
+      "upstream": {
+        "Folio": "https://laravel.com/php/docs/13.x/folio"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "folio-01",
+          "status": "planned",
+          "check": "Compile file-based routes with typed dynamic parameters, layouts, named routes and scoped binding. Compare generated routes with compiled manifests."
+        },
+        {
+          "id": "folio-02",
+          "status": "planned",
+          "check": "Fail builds or registration on ambiguous routes, path escape, missing route access or unintended public exposure."
+        }
+      ]
+    },
+    {
+      "id": "head",
+      "phase": 5,
+      "title": "Head equivalent",
+      "status": "planned",
+      "depends_on": [
+        "views",
+        "routing"
+      ],
+      "upstream": {
+        "Head": "https://laravel.com/php/docs/13.x/head"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "head-01",
+          "status": "planned",
+          "check": "Resolve typed site, route and runtime metadata with stable precedence for canonical URLs, robots, Open Graph, social cards and structured data."
+        },
+        {
+          "id": "head-02",
+          "status": "planned",
+          "check": "Verify escaping, duplicate handling, valid URLs and rendering in HTML/error pages and supported frontend integrations."
+        }
+      ]
+    },
+    {
+      "id": "homestead",
+      "phase": 5,
+      "title": "Homestead equivalent",
+      "status": "planned",
+      "depends_on": [
+        "app",
+        "postgres"
+      ],
+      "upstream": {
+        "Homestead": "https://laravel.com/php/docs/13.x/homestead"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "homestead-01",
+          "status": "planned",
+          "check": "Provision a repeatable local VM with versioned framework and database tools, project mapping and isolated per-project config."
+        },
+        {
+          "id": "homestead-02",
+          "status": "planned",
+          "check": "Test setup, upgrade, exported diagnostics and cleanup on supported hosts using disposable developer fixtures."
+        }
+      ]
+    },
+    {
+      "id": "horizon",
+      "phase": 5,
+      "title": "Horizon equivalent",
+      "status": "planned",
+      "depends_on": [
+        "queues",
+        "logging",
+        "stores"
+      ],
+      "upstream": {
+        "Horizon": "https://laravel.com/php/docs/13.x/horizon"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "horizon-01",
+          "status": "planned",
+          "check": "Provide authenticated worker management and queue metrics for wait, throughput, retries and failures. Qualify the supported Redis-backed queue path and worker scaling policy."
+        },
+        {
+          "id": "horizon-02",
+          "status": "planned",
+          "check": "Verify scoped controls, stale dashboard states, graceful process termination, redacted payloads and alerts when queues fall behind."
+        }
+      ]
+    },
+    {
+      "id": "mix",
+      "phase": 5,
+      "title": "Mix equivalent",
+      "status": "planned",
+      "depends_on": [
+        "views",
+        "console"
+      ],
+      "upstream": {
+        "Mix": "https://laravel.com/php/docs/13.x/mix"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "mix-01",
+          "status": "planned",
+          "check": "Integrate a compatibility asset-build pipeline exposing watched dev builds and versioned production manifests to typed views."
+        },
+        {
+          "id": "mix-02",
+          "status": "planned",
+          "check": "Exercise reproducible outputs, legacy project upgrade, manifest validation and failure recovery independently of the default frontend build."
+        }
+      ]
+    },
+    {
+      "id": "octane",
+      "phase": 5,
+      "title": "Octane equivalent",
+      "status": "planned",
+      "depends_on": [
+        "http",
+        "composition",
+        "schedule"
+      ],
+      "upstream": {
+        "Octane": "https://laravel.com/php/docs/13.x/octane"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "octane-01",
+          "status": "planned",
+          "check": "Run long-lived Eio workers with application preloading, bounded state, safe reload and graceful draining alongside production ingress."
+        },
+        {
+          "id": "octane-02",
+          "status": "planned",
+          "check": "Verify request scope reset, handler cancellation, connection draining, memory stability and multi-worker load without leaking user or tenant state."
+        }
+      ]
+    },
+    {
+      "id": "passport",
+      "phase": 5,
+      "title": "Passport equivalent",
+      "status": "planned",
+      "depends_on": [
+        "auth",
+        "authorization",
+        "crypto",
+        "outbound"
+      ],
+      "upstream": {
+        "Passport": "https://laravel.com/php/docs/13.x/passport"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "passport-01",
+          "status": "planned",
+          "check": "Demonstrate eligible OAuth2 grants, application registration, scopes, consent, PKCE where applicable and access/refresh token issue, validation, expiry and revocation."
+        },
+        {
+          "id": "passport-02",
+          "status": "planned",
+          "check": "Verify rotation, token audience and client binding, grant failures and interoperability through approved profiles under the post-quantum and no-RSA policy. Record incompatible client profiles, including those that require RSA."
+        }
+      ]
+    },
+    {
+      "id": "sanctum",
+      "phase": 5,
+      "title": "Sanctum equivalent",
+      "status": "planned",
+      "depends_on": [
+        "auth",
+        "authorization",
+        "sessions"
+      ],
+      "upstream": {
+        "Sanctum": "https://laravel.com/php/docs/13.x/sanctum"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "sanctum-01",
+          "status": "planned",
+          "check": "Provide hashed scoped personal tokens and first-party SPA session authentication with appropriate cookie and request-origin rules."
+        },
+        {
+          "id": "sanctum-02",
+          "status": "planned",
+          "check": "Verify token scope, expiry, rotation/revocation, mixed browser/API calls, CSRF and stateful domain boundaries."
+        }
+      ]
+    },
+    {
+      "id": "pennant",
+      "phase": 5,
+      "title": "Pennant equivalent",
+      "status": "partial",
+      "depends_on": [
+        "cache",
+        "authorization"
+      ],
+      "upstream": {
+        "Pennant": "https://laravel.com/php/docs/13.x/pennant"
+      },
+      "evidence": {
+        "observed": "Optional PostgreSQL and explicit memory stores resolve version-pinned typed declarations for global, tenant and tenant-user scopes. Stable rollout assignments, scoped overrides, reset, purge, revision guards and append-only operator receipts are tested. Application-specific administration and production operational qualification remain open.",
+        "source": [
+          "lib/flags/framework_flags.mli",
+          "lib/flags/bootstrap/flag_bootstrap.mli",
+          "lib/flags/postgres/flag_postgres.ml",
+          "lib/flags/postgres/grants.sql",
+          "docs/feature-flags.md"
+        ],
+        "tests": [
+          "test/flags/test_memory.ml",
+          "test/flags/test_postgres.py",
+          "test/flags/check_installed.py",
+          "test/flags/check_discovery_installed.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "pennant-01",
+          "status": "complete",
+          "check": "Provide typed flags with default/scoped resolution, consistent rollout assignments, stored overrides and a reset/purge workflow."
+        },
+        {
+          "id": "pennant-02",
+          "status": "partial",
+          "check": "Verify concurrency, fallback, cache invalidation, safe administrative changes and audit across users and tenants."
+        }
+      ]
+    },
+    {
+      "id": "pint",
+      "phase": 5,
+      "title": "Pint equivalent",
+      "status": "planned",
+      "depends_on": [
+        "console"
+      ],
+      "upstream": {
+        "Pint": "https://laravel.com/php/docs/13.x/pint"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "pint-01",
+          "status": "planned",
+          "check": "Provide check and rewrite modes for a configured OCaml formatting/lint profile, with targeted file selection and CI exit behavior."
+        },
+        {
+          "id": "pint-02",
+          "status": "planned",
+          "check": "Verify deterministic output and idempotence, and preserve user edits when interrupted or when a source file is invalid."
+        }
+      ]
+    },
+    {
+      "id": "precognition",
+      "phase": 5,
+      "title": "Precognition equivalent",
+      "status": "planned",
+      "depends_on": [
+        "validation",
+        "auth",
+        "rate-limit"
+      ],
+      "upstream": {
+        "Precognition": "https://laravel.com/php/docs/13.x/precognition"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "precognition-01",
+          "status": "planned",
+          "check": "Use the actual request schema for authorized validation-only requests and return validation signals consumable by supported frontend starters."
+        },
+        {
+          "id": "precognition-02",
+          "status": "planned",
+          "check": "Verify invalid origins, optional rule subsets, request-rate limits and the absence of persistence or queued side effects."
+        }
+      ]
+    },
+    {
+      "id": "prompts",
+      "phase": 5,
+      "title": "Prompts equivalent",
+      "status": "planned",
+      "depends_on": [
+        "console"
+      ],
+      "upstream": {
+        "Prompts": "https://laravel.com/php/docs/13.x/prompts"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "prompts-01",
+          "status": "planned",
+          "check": "Ship reusable accessible terminal text/secret, select/multiselect, confirm, progress and table helpers for extensions."
+        },
+        {
+          "id": "prompts-02",
+          "status": "planned",
+          "check": "Exercise cancellation, validation, redaction and predictable non-TTY automation using terminal fixtures."
+        }
+      ]
+    },
+    {
+      "id": "pulse",
+      "phase": 5,
+      "title": "Pulse equivalent",
+      "status": "planned",
+      "depends_on": [
+        "logging",
+        "queues",
+        "authorization"
+      ],
+      "upstream": {
+        "Pulse": "https://laravel.com/php/docs/13.x/pulse"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "pulse-01",
+          "status": "planned",
+          "check": "Summarize request, exception, query, queue and cache performance with bounded aggregation and extension points."
+        },
+        {
+          "id": "pulse-02",
+          "status": "planned",
+          "check": "Demonstrate tenant-aware access, sampling accuracy, retention, redaction and application behavior when telemetry storage fails."
+        }
+      ]
+    },
+    {
+      "id": "reverb",
+      "phase": 5,
+      "title": "Reverb equivalent",
+      "status": "planned",
+      "depends_on": [
+        "realtime",
+        "stores"
+      ],
+      "upstream": {
+        "Reverb": "https://laravel.com/php/docs/13.x/reverb"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "reverb-01",
+          "status": "planned",
+          "check": "Run a supervised realtime service and client integration with public/private/presence channels and horizontal fanout over a qualified backend."
+        },
+        {
+          "id": "reverb-02",
+          "status": "planned",
+          "check": "Verify origin rules, qualified TLS termination, reconnects, graceful shutdown, per-connection budgets and multi-instance load."
+        }
+      ]
+    },
+    {
+      "id": "sail",
+      "phase": 5,
+      "title": "Sail equivalent",
+      "status": "planned",
+      "depends_on": [
+        "app",
+        "postgres"
+      ],
+      "upstream": {
+        "Sail": "https://laravel.com/php/docs/13.x/sail"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "sail-01",
+          "status": "planned",
+          "check": "Run a generated project in a reproducible development container stack with database, test and asset workflows."
+        },
+        {
+          "id": "sail-02",
+          "status": "planned",
+          "check": "Verify approved image/tool versions, portable mounts and credentials, isolated database fixtures and predictable startup/reset behavior."
+        }
+      ]
+    },
+    {
+      "id": "scout",
+      "phase": 5,
+      "title": "Scout equivalent",
+      "status": "planned",
+      "depends_on": [
+        "search",
+        "models"
+      ],
+      "upstream": {
+        "Scout": "https://laravel.com/php/docs/13.x/scout"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "scout-01",
+          "status": "planned",
+          "check": "Attach explicit, authorized search indexes to typed models through pluggable engines and provide index import/flush and queue-based synchronization."
+        },
+        {
+          "id": "scout-02",
+          "status": "planned",
+          "check": "Verify updates and removals, pagination, engine divergence, tenant filtering and index rebuild after provider failure."
+        }
+      ]
+    },
+    {
+      "id": "socialite",
+      "phase": 5,
+      "title": "Socialite equivalent",
+      "status": "planned",
+      "depends_on": [
+        "auth",
+        "outbound",
+        "crypto"
+      ],
+      "upstream": {
+        "Socialite": "https://laravel.com/php/docs/13.x/socialite"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "socialite-01",
+          "status": "planned",
+          "check": "Integrate supported OAuth/OIDC login providers with state, nonce/PKCE where applicable, callback validation and account linking."
+        },
+        {
+          "id": "socialite-02",
+          "status": "planned",
+          "check": "Verify replay rejection, conflicting accounts, provider failure and tenant scoping. Exercise interoperability under the post-quantum and no-RSA policy and reject incompatible providers."
+        }
+      ]
+    },
+    {
+      "id": "telescope",
+      "phase": 5,
+      "title": "Telescope equivalent",
+      "status": "planned",
+      "depends_on": [
+        "logging",
+        "queues",
+        "authorization"
+      ],
+      "upstream": {
+        "Telescope": "https://laravel.com/php/docs/13.x/telescope"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "telescope-01",
+          "status": "planned",
+          "check": "Correlate authorized inspection of request, SQL, queue, mail and exception activity through opt-in capture, filters and pruning."
+        },
+        {
+          "id": "telescope-02",
+          "status": "planned",
+          "check": "Verify redaction, access checks and operational limits under concurrent application traffic."
+        }
+      ]
+    },
+    {
+      "id": "valet",
+      "phase": 5,
+      "title": "Valet equivalent",
+      "status": "planned",
+      "depends_on": [
+        "app",
+        "routing",
+        "crypto"
+      ],
+      "upstream": {
+        "Valet": "https://laravel.com/php/docs/13.x/valet"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "valet-01",
+          "status": "planned",
+          "check": "Route local development sites through a supported host workflow with deterministic project mapping and safe configuration. Document local DNS handling and qualify any supported TLS endpoint under the framework profile."
+        },
+        {
+          "id": "valet-02",
+          "status": "planned",
+          "check": "Verify isolation, stale project cleanup and safe failure on unsupported trust stores or certificate algorithms."
+        }
+      ]
+    },
+    {
+      "id": "ai-runtime",
+      "phase": 5,
+      "title": "Optional runtime AI SDK",
+      "status": "planned",
+      "depends_on": [
+        "outbound",
+        "authorization",
+        "crypto",
+        "queues"
+      ],
+      "upstream": {
+        "AI getting started": "https://laravel.com/php/docs/13.x/ai-getting-started",
+        "AI SDK": "https://laravel.com/php/docs/13.x/ai-sdk",
+        "Releases": "https://laravel.com/php/docs/13.x/releases"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "ai-runtime-01",
+          "status": "planned",
+          "check": "Offer provider adapters for typed text and structured output, cancellable streaming, tool-calling agents, memory, audio/image generation and transcription, embeddings and vector stores."
+        },
+        {
+          "id": "ai-runtime-02",
+          "status": "planned",
+          "check": "Verify model availability/failure behavior, structured output validation, input/output bounds, token/cost budgets and cancellation through provider fakes and approved integration fixtures."
+        },
+        {
+          "id": "ai-runtime-03",
+          "status": "planned",
+          "check": "Keep credentials, tenant data and the persisted conversation isolated. Exercise prompt injection at tool boundaries, separate tool permission checks and auditable side-effect controls."
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "phase": 5,
+      "title": "Optional MCP server and tool clients",
+      "status": "planned",
+      "depends_on": [
+        "agent-dev",
+        "authorization",
+        "outbound",
+        "crypto"
+      ],
+      "upstream": {
+        "MCP": "https://laravel.com/php/docs/13.x/mcp",
+        "Boost": "https://laravel.com/php/docs/13.x/boost"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "mcp-01",
+          "status": "planned",
+          "check": "Register typed tools, resources and prompts with protocol discovery, validation, error and cancellation behavior. Verify supported local and remote transports using protocol conformance tests."
+        },
+        {
+          "id": "mcp-02",
+          "status": "planned",
+          "check": "Default development discovery to workspace/test scope and authorize specific reads/writes at execution. Test permissions, audit, sensitive-field projection, replay and approval binding for consequential calls."
+        },
+        {
+          "id": "mcp-03",
+          "status": "planned",
+          "check": "Gate inbound and outbound MCP integrations through the same typed capabilities, production controls and documented trust roots as CLI and application calls."
+        }
+      ]
+    },
+    {
+      "id": "converse",
+      "phase": 5,
+      "title": "Optional Converse equivalent",
+      "status": "planned",
+      "depends_on": [
+        "ai-runtime",
+        "queues",
+        "realtime",
+        "storage"
+      ],
+      "upstream": {
+        "Converse": "https://laravel.com/php/docs/13.x/converse"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "converse-01",
+          "status": "planned",
+          "check": "Define shared chatbot events and threads with Slack, Telegram, GitHub and app web/terminal drivers. Verify webhook authentication, replay/deduplication, secure identity linking and message state across workers."
+        },
+        {
+          "id": "converse-02",
+          "status": "planned",
+          "check": "Support messages, thread history, UI actions and attachments within documented driver capabilities, with bounded memory, queue admission, deletion and retention."
+        },
+        {
+          "id": "converse-03",
+          "status": "planned",
+          "check": "Exercise agent approvals at the execution boundary with tenant- and user-scoped context, disabled actions for invalid or stale approvals, and cross-platform failure isolation."
+        }
+      ]
+    },
+    {
+      "id": "agent-kit",
+      "phase": 5,
+      "title": "Optional Agent Kit starter",
+      "status": "planned",
+      "depends_on": [
+        "converse",
+        "mcp",
+        "agent-dev"
+      ],
+      "upstream": {
+        "Agent kit": "https://laravel.com/php/docs/13.x/agent-kit"
+      },
+      "evidence": null,
+      "acceptance": [
+        {
+          "id": "agent-kit-01",
+          "status": "planned",
+          "check": "Generate a runnable local terminal/web agent with opt-in channel adapters, controlled tool configuration and documentation for secret provisioning and deployment."
+        },
+        {
+          "id": "agent-kit-02",
+          "status": "planned",
+          "check": "Test first-run setup, scoped provider stubs, tool approval through the starter, missing credentials and tampered webhook handling. Verify the base framework builds and runs independently of runtime AI, providers, and MCP."
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "phase": 6,
+      "title": "Release lifecycle, deployment and documentation",
+      "status": "partial",
+      "depends_on": [
+        "app",
+        "policy",
+        "crypto",
+        "testing",
+        "agent-dev"
+      ],
+      "upstream": {
+        "Deployment": "https://laravel.com/php/docs/13.x/deployment",
+        "Releases": "https://laravel.com/php/docs/13.x/releases",
+        "Upgrade": "https://laravel.com/php/docs/13.x/upgrade",
+        "Contributions": "https://laravel.com/php/docs/13.x/contributions"
+      },
+      "evidence": {
+        "observed": "The repository has architecture/development/security docs, a hand-started check workflow, an installed dependency snapshot and a CycloneDX inventory of provisioned native files. Its Linux job runs an OpenSSL 3.5 advisory gate before native provisioning. The 3.5.10 pin matched none of the 313 upstream records in the reviewed snapshot. It also checks the source pin used for the default PostgreSQL 15 server and libpq against the upstream advisory table and supported release feed. The pinned 15.20 had zero findings across 99 records, and a 15.19 control matched 41. Signed release provenance, optional PostgreSQL builds, Argon2 and operating-system advisory checks remain open.",
+        "source": [
+          "README.md",
+          "docs/development.md",
+          "docs/security-status.md",
+          "docs/dependency-audit.md",
+          "dependencies.opam.export",
+          "config/dependencies-installed.txt",
+          "scripts/native_sbom.py",
+          "scripts/openssl_advisories.py",
+          "test/test_native_sbom.py",
+          ".github/workflows/ci.yml"
+        ],
+        "tests": [
+          "test/dune",
+          "test/test_openssl_advisories.py",
+          "test/with_postgres.py"
+        ]
+      },
+      "acceptance": [
+        {
+          "id": "release-01",
+          "status": "planned",
+          "check": "Publish versioned API and tutorial docs, supported compatibility matrices, upgrade/rollback guidance, license inventory, security reporting and support policy."
+        },
+        {
+          "id": "release-02",
+          "status": "partial",
+          "check": "Build reproducible release artifacts and documented deployment for HTTP, workers, migrations and maintenance. Verify signed provenance with approved algorithms, native dependency SBOM and advisory gates, capacity and recovery in the deployment matrix."
+        },
+        {
+          "id": "release-03",
+          "status": "planned",
+          "check": "Run full public entry-point, adversarial and failure/recovery suites in development and release profiles with isolated infrastructure. Require all core and first-party acceptance records to pass before a full-parity release claim."
+        }
+      ]
+    }
+  ]
+}

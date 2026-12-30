@@ -1,0 +1,5 @@
+(library
+ (name demo_application_jobs)
+ (modules demo_application_jobs)
+ (libraries demo_work_submission demo_work_registry demo_work_pruning demo_report_plan demo_report_effects notice_plan notice_effects
+  framework-db framework-queue.bootstrap framework-queue.worker framework-queue.maintenance))

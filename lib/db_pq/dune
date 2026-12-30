@@ -1,0 +1,18 @@
+(rule
+ (target framework_db_pq_operator.ml)
+ (action
+  (with-stdout-to %{target}
+   (progn (cat %{dep:native/helper_digest.ml}) (cat %{dep:operator.ml.in})))))
+
+(library
+ (name framework_db_pq_operator)
+ (public_name framework-db-pq.operator)
+ (modules framework_db_pq_operator)
+ (libraries framework-db eio eio.unix threads caqti-eio uri cstruct unix mtime digestif digestif.ocaml))
+
+(install
+ (package framework-db-pq)
+ (section share)
+ (files (private_pair/schema.sql as private-pair/schema.sql)
+        (v5_reader_floor/schema.sql as v5-reader-floor/schema.sql)
+        (v5_reader_floor/provision.sql as v5-reader-floor/provision.sql)))

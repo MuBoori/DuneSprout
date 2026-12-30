@@ -1,0 +1,6 @@
+(library
+ (name owner_notes_app)
+ (wrapped false)
+ (modules owner_notes account_page owner_notes_browser)
+ (libraries framework-auth.service framework-auth.browser framework-core framework-db
+  framework-http framework-http.internal framework-view))

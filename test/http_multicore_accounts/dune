@@ -1,0 +1,25 @@
+(rule
+ (alias startup)
+ (deps ../test_account_wire.py ../test_account_catalog.py ../test_browser_wire.py)
+ (action (run python3 -B %{dep:startup.py} %{exe:../../examples/demo/main.exe}
+                           %{exe:../startup_observed/observed_main.exe})))
+(alias (name runtest) (deps (alias startup)))
+
+(rule
+ (alias crossover)
+ (deps ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py
+       ../test_account_recent.py ../test_account_rehash.py ../test_storage_processes.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:crossover.py}
+          %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe} %{exe:../startup_observed/observed_main.exe}
+          %{dep:../../config/postgresql/account-rehash-grants.sql} %{dep:../../config/postgresql/account-recent-grants.sql})))
+(alias (name runtest) (deps (alias crossover)))
+
+(executable
+ (name pools)
+ (modules pools)
+ (libraries account_bootstrap framework_db caqti-eio eio eio_main))
+
+(rule
+ (alias pools)
+ (action (run python3 -B %{dep:../with_postgres.py} %{exe:pools.exe})))
+(alias (name runtest) (deps (alias pools)))

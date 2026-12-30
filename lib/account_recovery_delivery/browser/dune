@@ -1,0 +1,6 @@
+(library
+ (name account_recovery_browser)
+ (public_name framework-account-recovery.browser)
+ (libraries framework-account-recovery framework-auth.browser framework-auth.service
+  framework-auth.model framework-auth.admission framework-core framework-http framework-http.internal
+  framework-crypto eio mtime))

@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Public notes repository command output v3",
+  "$defs": {
+    "note": {
+      "type": "object", "required": ["id", "body"], "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^(0|-?[1-9][0-9]{0,18})(?![\\s\\S])"},
+        "body": {"type": "string", "maxLength": 4096}
+      }
+    },
+    "changed": {
+      "type": "object", "required": ["changed"], "additionalProperties": false,
+      "properties": {"changed": {"type": "boolean"}}
+    }
+  },
+  "type": "object", "required": ["schema_version", "operation", "ok"], "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["notes:create", "notes:add", "notes:list", "notes:find", "notes:update", "notes:delete"]},
+    "ok": {"type": "boolean"},
+    "data": {},
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": [
+          "invalid_id", "invalid_input", "invalid_environment", "missing_configuration", "invalid_configuration",
+          "production_guard", "audit_unavailable", "grant_unavailable", "grant_mismatch", "database_error", "write_conflict", "commit_unknown", "operation_failed",
+          "unsafe_database_role", "database_busy", "database_timeout", "closed_database_scope",
+          "concurrent_database_use", "nested_transaction", "rollback_only", "database_conflict",
+          "not_found", "invalid_database_value", "unsupported_database_version"
+        ]},
+        "message": {"type": "string", "minLength": 1, "maxLength": 256}
+      }
+    }
+  },
+  "oneOf": [
+    {"properties": {"ok": {"const": false}}, "required": ["error"], "not": {"required": ["data"]}},
+    {
+      "properties": {"ok": {"const": true}}, "required": ["data"], "not": {"required": ["error"]},
+      "oneOf": [
+        {"properties": {"operation": {"enum": ["notes:create", "notes:add"]}, "data": {"$ref": "#/$defs/note"}}},
+        {"properties": {"operation": {"const": "notes:find"}, "data": {"oneOf": [{"const": null}, {"$ref": "#/$defs/note"}]}}},
+        {"properties": {"operation": {"const": "notes:list"}, "data": {"type": "array", "maxItems": 50, "items": {"$ref": "#/$defs/note"}}}},
+        {"properties": {"operation": {"enum": ["notes:update", "notes:delete"]}, "data": {"$ref": "#/$defs/changed"}}}
+      ]
+    }
+  ]
+}

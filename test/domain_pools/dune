@@ -1,0 +1,23 @@
+(executable
+ (name check)
+ (modules check)
+ (libraries framework-db caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (action
+  (setenv EIO_BACKEND posix
+   (run python3 -B %{dep:../with_postgres.py} %{exe:check.exe}))))
+
+(executable
+ (name cold)
+ (modules cold)
+ (libraries framework-db caqti-eio eio eio_main unix))
+
+(rule
+ (alias runtest)
+ (action
+  (setenv EIO_BACKEND posix
+   (progn
+    (run python3 -B %{dep:../with_postgres.py} %{exe:cold.exe} race)
+    (run python3 -B %{dep:../with_postgres.py} %{exe:cold.exe} cancel)))))

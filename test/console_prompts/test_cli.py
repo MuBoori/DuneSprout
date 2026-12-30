@@ -1,0 +1,151 @@
+"""Drive the prompt process through real PTYs and open pipes, with separate JSON stdout."""
+from contextlib import contextmanager
+import errno
+import fcntl
+import json
+import os
+from pathlib import Path
+import pty
+import select
+import signal
+import subprocess
+import sys
+import termios
+import time
+
+
+COMMAND = "fixture:prompt"
+QUESTION = b"Proceed with preview? [yes/no]"
+MENU = b"Select a preview\r\n1. Summary\r\n2. Details\r\nSelection number:"
+PROGRESS = b"Preparing preview [0/2]\nPreparing preview [2/2]\n"
+
+
+@contextmanager
+def tty():
+    master, slave = pty.openpty()
+    try:
+        yield master, slave
+    finally:
+        os.close(master)
+        os.close(slave)
+
+
+class Session:
+    def __init__(self, proc, master):
+        self.proc = proc
+        self.master = master
+        self.transcript = b""
+
+    def answer(self, value):
+        assert os.write(self.master, value) == len(value)
+
+    def read(self):
+        try:
+            return os.read(self.master, 2048)
+        except OSError as exc:
+            if exc.errno != errno.EIO:
+                raise
+            return b""
+
+    def expect(self, marker):
+        deadline = time.monotonic() + 5
+        while marker not in self.transcript:
+            assert len(self.transcript) <= 8192, "oversized terminal transcript"
+            assert select.select([self.master], [], [], max(0, deadline - time.monotonic()))[0], "no terminal prompt"
+            output = self.read()
+            assert output, "terminal closed while waiting for prompt"
+            self.transcript += output
+
+    def finish(self, code, error=None):
+        out, _ = self.proc.communicate(timeout=6)
+        assert self.proc.returncode == code, (self.proc.returncode, len(out))
+        assert len(out.splitlines()) == 1
+        result = json.loads(out)
+        assert result["schema_version"] == 1 and result["operation"] == COMMAND
+        if error:
+            assert not result["ok"] and result["error"]["code"] == error
+        else:
+            assert result["ok"]
+        while select.select([self.master], [], [], 0)[0]:
+            chunk = self.read()
+            if not chunk:
+                break
+            self.transcript += chunk
+        return result
+
+
+@contextmanager
+def session(exe, env, *args):
+    with tty() as (master, slave):
+        flags = fcntl.fcntl(slave, fcntl.F_GETFL)
+        attributes = termios.tcgetattr(slave)
+        with subprocess.Popen([exe, COMMAND, *args, "--json"], env=env, stdin=slave, stderr=slave,
+                              stdout=subprocess.PIPE, start_new_session=True) as proc:
+            try:
+                yield Session(proc, master)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                proc.communicate(timeout=3)
+        assert fcntl.fcntl(slave, fcntl.F_GETFL) & os.O_NONBLOCK == flags & os.O_NONBLOCK
+        assert termios.tcgetattr(slave) == attributes
+
+
+def pipe_open(exe, env, flags, stdin=subprocess.PIPE, stderr=subprocess.PIPE):
+    with subprocess.Popen([exe, COMMAND, *flags, "--json"], env=env, stdin=stdin,
+                          stdout=subprocess.PIPE, stderr=stderr) as child:
+        try:
+            child.wait(timeout=5)  # Keep stdin open and empty while the command exits.
+            return child.returncode, child.stdout.read(), child.stderr.read() if child.stderr else b""
+        finally:
+            if child.poll() is None:
+                child.kill()
+
+
+def qualify(exe, env=None):
+    env = dict(os.environ if env is None else env)
+    for flag in ([], ["--no-interaction"]):
+        code, out, err = pipe_open(exe, env, flag)
+        assert code == 2 and not err and json.loads(out)["error"]["code"] == "interaction_disabled"
+    code, out, err = pipe_open(exe, env, ["--interactive"])
+    assert code == 2 and not err and json.loads(out)["error"]["code"] == "terminal_unavailable"
+    code, out, err = pipe_open(exe, env, ["--no-interaction", "--progress-only"])
+    assert code == 0 and json.loads(out)["data"]["selected"] == "summary" and err == PROGRESS
+    code, out, err = pipe_open(exe, env, ["--interactive", "--no-interaction"])
+    assert code == 124 and not out and b"Choose one interaction mode" in err
+    with tty() as (_, first), tty() as (_, second):
+        code, out, _ = pipe_open(exe, env, ["--interactive"], stdin=first, stderr=second)
+        assert code == 2 and json.loads(out)["error"]["code"] == "terminal_unavailable"
+    with session(exe, env, "--interactive") as active:
+        active.expect(QUESTION)
+        active.answer(b"yes\n")
+        active.expect(MENU)
+        active.answer(b"2\n")
+        result = active.finish(0)
+        assert result["data"] == {"selected":"details"}
+        assert b"Preparing preview [0/2]" in active.transcript
+        assert b"Preparing preview [2/2]" in active.transcript
+    for answer, error in ((b"no\n", "declined"), (b"PRIVATE\n", "invalid_answer"),
+                          (b"x" * 65 + b"\nyes\n", "prompt_limit"), (b"\x04", "end_of_input")):
+        with session(exe, env, "--interactive") as active:
+            active.expect(QUESTION)
+            active.answer(answer)
+            active.finish(2, error)
+            assert active.transcript.count(QUESTION) == 1 and MENU not in active.transcript
+    with session(exe, env, "--interactive") as active:
+        active.expect(QUESTION)
+        active.answer(b"yes\n")
+        active.expect(MENU)
+        active.answer(b"01\n")
+        active.finish(2, "invalid_answer")
+    for signum, status in ((signal.SIGINT, 130), (signal.SIGTERM, 143)):
+        with session(exe, env, "--interactive") as active:
+            active.expect(QUESTION)
+            active.proc.send_signal(signum)
+            active.finish(status, "interrupted")
+            assert MENU not in active.transcript
+
+
+if __name__ == "__main__":
+    qualify(Path(sys.argv[1]).resolve())
+    print("Typed PTY prompts, signal interruption, pipe refusal, and separate JSON/progress streams verified")

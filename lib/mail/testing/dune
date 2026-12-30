@@ -1,0 +1,4 @@
+(library
+ (name mail_testing)
+ (public_name framework-mail.testing)
+ (libraries framework-mail framework-mail.internal base64))

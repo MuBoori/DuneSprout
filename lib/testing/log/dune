@@ -1,0 +1,4 @@
+(library
+ (name framework_test_log)
+ (public_name framework-testing.log)
+ (libraries framework-core))

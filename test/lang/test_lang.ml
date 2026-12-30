@@ -1,0 +1,9 @@
+let () =
+  let locale tag = Option.get (Framework_core.Translation.locale tag) in
+  let ar = locale "ar-EG" in
+  assert (Lang.home_title (locale "fr-CA") = "Plan {today}");
+  assert (Lang.home_title ar = "خطّط ليومك");
+  assert (Lang.welcome ar ~name:"<Ada>" ~total:12345 = "١٢٬٣٤٥ مهام، <Ada>");
+  assert (Lang.minutes ar ~count:5 = "٥ دقائق");
+  assert (Lang.minutes ar ~count:25 = "٢٥ دقيقة");
+  assert (Lang.minutes (locale "en-US") ~count:1 = "One minute")

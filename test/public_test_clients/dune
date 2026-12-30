@@ -1,0 +1,29 @@
+(executable
+ (name test_clients)
+ (modules test_clients)
+ (libraries framework-testing.http framework-testing.console framework-core framework-http
+  framework-console cmdliner eio eio_main unix yojson))
+
+(rule
+ (alias transport)
+ (action (setenv FRAMEWORK_ENV test (run %{exe:test_clients.exe} %{exe:test_clients.exe}))))
+
+(rule
+ (alias account)
+ (deps ../test_account_wire.py ../test_account_catalog.py ../test_account_startup.py ../test_browser_wire.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:test_accounts.py}
+   %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe} %{exe:test_clients.exe})))
+
+(alias (name runtest) (deps (alias transport) (alias account)))
+
+(rule
+ (alias authority)
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-core:framework_core.cmi}
+   %{lib:framework-testing.http:framework_test_http.cmi}
+   %{lib:framework-testing.console:framework_test_console.cmi}
+   %{lib:framework-testing.internal:framework_test_wire.cmi}
+   %{lib:framework-testing.log:framework_test_log.cmi}
+   %{lib:eio:eio.cmi} %{lib:yojson:yojson.cmi})))
+
+(alias (name runtest) (deps (alias authority)))

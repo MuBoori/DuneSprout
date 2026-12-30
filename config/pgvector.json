@@ -1,0 +1,8 @@
+{
+  "version": "0.8.7",
+  "git_commit": "f37c13f68b57d2c3472b2214fbcff699d6d34876",
+  "archive": "https://codeload.github.com/pgvector/pgvector/tar.gz/f37c13f68b57d2c3472b2214fbcff699d6d34876",
+  "sha256": "83d673c3b287cddbf3879f86215f043f2c2b56c69d37b2a77504910db1ed6e56",
+  "sha384": "14abdc52ef6e3847b094485b33013d948762f6bba55913ca626d4aebc2e8ae724b5bbefcea999ead46b9fcd733c02074",
+  "default_install": false
+}

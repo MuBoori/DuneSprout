@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Durable report event publication and reconciliation v3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "enum": [
+        "event:publish",
+        "event:status"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {},
+    "error": {}
+  },
+  "oneOf": [
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "data": {
+          "$ref": "#/$defs/committed"
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        },
+        "operation": {
+          "const": "event:status"
+        },
+        "data": {
+          "const": {
+            "status": "not_observed"
+          }
+        }
+      }
+    },
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "error": {
+          "enum": [
+            {
+              "code": "invalid_input",
+              "message": "Invalid event request"
+            },
+            {
+              "code": "invalid_configuration",
+              "message": "Invalid local queue database configuration"
+            },
+            {
+              "code": "missing_configuration",
+              "message": "Dedicated queue database configuration is required"
+            },
+            {
+              "code": "invalid_environment",
+              "message": "Invalid framework environment"
+            },
+            {
+              "code": "audit_unavailable",
+              "message": "Operator audit unavailable; the command was not run"
+            },
+            {
+              "code": "production_guard",
+              "message": "Event operations require development or test"
+            },
+            {
+              "code": "invalid_event_registry",
+              "message": "Invalid event registry"
+            },
+            {
+              "code": "conflict",
+              "message": "Event identifier belongs to a different intent"
+            },
+            {
+              "code": "indeterminate",
+              "message": "Event evidence is indeterminate"
+            },
+            {
+              "code": "grant_invalid",
+              "message": "Grants apply only in production"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        },
+        "operation": {
+          "const": "event:publish"
+        },
+        "error": {
+          "enum": [
+            {
+              "code": "full",
+              "message": "Event or queue capacity reached"
+            },
+            {
+              "code": "commit_unknown",
+              "message": "Commit outcome unknown. Inspect event status before further action."
+            },
+            {
+              "code": "unavailable",
+              "message": "Event service unavailable"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "committed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "deliveries"
+      ],
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "deliveries": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/delivery",
+              "properties": {
+                "slot": {
+                  "const": 0
+                },
+                "order": {
+                  "const": 0
+                },
+                "listener": {
+                  "const": "demo.index_report"
+                }
+              }
+            },
+            {
+              "$ref": "#/$defs/delivery",
+              "properties": {
+                "slot": {
+                  "const": 1
+                },
+                "order": {
+                  "const": 1
+                },
+                "listener": {
+                  "const": "demo.audit_report"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "order",
+        "listener",
+        "version",
+        "phase",
+        "receipt_present"
+      ],
+      "properties": {
+        "slot": {},
+        "order": {},
+        "listener": {},
+        "version": {
+          "const": 1
+        },
+        "phase": {
+          "enum": [
+            "waiting",
+            "leased",
+            "succeeded",
+            "rejected",
+            "exhausted",
+            "quarantined_invalid_payload",
+            "quarantined_invalid_record",
+            "pruned"
+          ]
+        },
+        "receipt_present": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5521 @@
+extra-files: [
+  "sha256=1d75d33801d860e595092e7831aa572f435d8227803ad6a7afeaf0b57da89524"
+  "LS0tIGEvZHVuZS1wcm9qZWN0CisrKyBiL2R1bmUtcHJvamVjdApAQCAtMSw3ICsxLDcgQEAKIChsYW5nIGR1bmUgMi43KQogCiAobmFtZSBwb3N0Z3Jlc3FsKQotKHZlcnNpb24gNS40LjApCisodmVyc2lvbiA1LjQuMCtmcmFtZXdvcmsxKQogCiAoZ2VuZXJhdGVfb3BhbV9maWxlcyB0cnVlKQogCi0tLSBhL2xpYi9kdW5lCisrKyBiL2xpYi9kdW5lCkBAIC0xMyw2ICsxMywxMiBAQAogICAoOmluY2x1ZGUgY19saWJyYXJ5X2ZsYWdzLnNleHApKQogIChsaWJyYXJpZXMgdW5peCB0aHJlYWRzIGJpZ2FycmF5KSkKIAorKGxpYnJhcnkKKyAobmFtZSBwb3N0Z3Jlc3FsX2ZyYW1ld29ya19ieXRlY29kZV9hYmkxKQorIChwdWJsaWNfbmFtZSBwb3N0Z3Jlc3FsLmZyYW1ld29yay1ieXRlY29kZS1hYmkxKQorICh3cmFwcGVkIGZhbHNlKQorIChtb2R1bGVzKSkKKwogKHJ1bGUKICAodGFyZ2V0cyBjX2ZsYWdzLnNleHAgY19saWJyYXJ5X2ZsYWdzLnNleHApCiAgKGFjdGlvbgotLS0gYS9saWIvcG9zdGdyZXNxbC5tbAorKysgYi9saWIvcG9zdGdyZXNxbC5tbApAQCAtNDk0LDcgKzQ5NCw3IEBACiAgICAgc3RyaW5nIGFycmF5IC0+CiAgICAgYm9vbCBhcnJheSAtPgogICAgIGJvb2wgLT4KLSAgICAoaW50W0B1bnRhZ2dlZF0pID0gIlBRc2VuZFF1ZXJ5UGFyYW1zX3N0dWJfYmMiICJQUXNlbmRRdWVyeVBhcmFtc19zdHViIgorICAgIChpbnRbQHVudGFnZ2VkXSkgPSAiUFFzZW5kUXVlcnlQYXJhbXNfc3R1Yl9iY19mcmFtZXdvcmsxIiAiUFFzZW5kUXVlcnlQYXJhbXNfc3R1YiIKIAogICBleHRlcm5hbCBzZW5kX3ByZXBhcmUgOgogICAgIGNvbm5lY3Rpb24gLT4gc3RyaW5nIC0+IHN0cmluZyAtPiBvaWQgYXJyYXkgLT4gKGludFtAdW50YWdnZWRdKQotLS0gYS9saWIvcG9zdGdyZXNxbF9zdHVicy5jCisrKyBiL2xpYi9wb3N0Z3Jlc3FsX3N0dWJzLmMKQEAgLTk3MywxMyArOTczLDEwIEBACiAgIHJldHVybiByZXM7CiB9CiAKLUNBTUxwcmltIHZhbHVlIFBRc2VuZFF1ZXJ5UGFyYW1zX3N0dWJfYmModmFsdWUgdl9jb25uLCB2YWx1ZSB2X3F1ZXJ5LAotICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWx1ZSB2X3BhcmFtX3R5cGVzLCB2YWx1ZSB2X3BhcmFtcywKLSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdmFsdWUgdl9iaW5hcnlfcGFyYW1zLAotICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB2YWx1ZSB2X2JpbmFyeV9yZXN1bHQpIHsKLSAgcmV0dXJuIFZhbF9pbnQoUFFzZW5kUXVlcnlQYXJhbXNfc3R1Yih2X2Nvbm4sIHZfcXVlcnksIHZfcGFyYW1fdHlwZXMsCi0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdl9wYXJhbXMsIHZfYmluYXJ5X3BhcmFtcywKLSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB2X2JpbmFyeV9yZXN1bHQpKTsKK0NBTUxwcmltIHZhbHVlIFBRc2VuZFF1ZXJ5UGFyYW1zX3N0dWJfYmNfZnJhbWV3b3JrMSh2YWx1ZSAqYXJndiwKKyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaW50IF9fdW51c2VkIGFyZ24pIHsKKyAgcmV0dXJuIFZhbF9pbnQoUFFzZW5kUXVlcnlQYXJhbXNfc3R1Yihhcmd2WzBdLCBhcmd2WzFdLCBhcmd2WzJdLCBhcmd2WzNdLAorICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYXJndls0XSwgYXJndls1XSkpOwogfQogCiBDQU1McHJpbSBpbnRuYXQgUFFzZW5kUHJlcGFyZV9zdHViKHZhbHVlIHZfY29ubiwgdmFsdWUgdl9zdG1fbmFtZSwKLS0tIGEvcG9zdGdyZXNxbC5vcGFtCisrKyBiL3Bvc3RncmVzcWwub3BhbQpAQCAtMSw0ICsxLDQgQEAKLXZlcnNpb246ICI1LjQuMCIKK3ZlcnNpb246ICI1LjQuMCtmcmFtZXdvcmsxIgogIyBUaGlzIGZpbGUgaXMgZ2VuZXJhdGVkIGJ5IGR1bmUsIGVkaXQgZHVuZS1wcm9qZWN0IGluc3RlYWQKIG9wYW0tdmVyc2lvbjogIjIuMCIKIHN5bm9wc2lzOiAiQmluZGluZ3MgdG8gdGhlIFBvc3RncmVTUUwgbGlicmFyeSIK"
+]
+opam-version: "2.0"
+compiler: [
+  "base-bigarray.base"
+  "base-domains.base"
+  "base-effects.base"
+  "base-nnp.base"
+  "base-threads.base"
+  "base-unix.base"
+  "ocaml.5.5.2"
+  "ocaml-system.5.5.2"
+]
+roots: [
+  "alcotest.1.10.2"
+  "base64.3.5.2"
+  "caqti.3.1.0"
+  "caqti-driver-postgresql.3.1.0"
+  "caqti-eio.3.1.0"
+  "cmdliner.2.1.2"
+  "cohttp.6.3.0"
+  "cohttp-eio.6.3.0"
+  "conf-python-3.14.0.0"
+  "cstruct.6.3.0"
+  "digestif.1.4.2"
+  "dune.3.25.0"
+  "dune-configurator.3.25.0"
+  "eio.1.6"
+  "eio_main.1.6"
+  "hex.1.5.0"
+  "jsonm.1.0.2"
+  "mtime.2.2.0"
+  "ocaml-system.5.5.2"
+  "ocamlfind.1.9.9~preview"
+  "opam-audit.0.0.2"
+  "postgresql.5.4.0+framework1"
+  "ptime.1.2.0"
+  "tyxml.5.0.0"
+  "uri.4.4.0"
+  "uunf.18.0.0"
+  "yojson.3.0.0"
+]
+installed: [
+  "alcotest.1.10.2"
+  "angstrom.0.16.1"
+  "asn1-combinators.0.4.1"
+  "astring.0.8.5"
+  "base.v0.17.3"
+  "base-bigarray.base"
+  "base-domains.base"
+  "base-effects.base"
+  "base-nnp.base"
+  "base-threads.base"
+  "base-unix.base"
+  "base64.3.5.2"
+  "bigstringaf.0.10.0"
+  "bos.0.3.0"
+  "bytesrw.0.4.1"
+  "caqti.3.1.0"
+  "caqti-driver-postgresql.3.1.0"
+  "caqti-eio.3.1.0"
+  "checkseum.0.5.4"
+  "cmdliner.2.1.2"
+  "cohttp.6.3.0"
+  "cohttp-eio.6.3.0"
+  "conf-gmp.5"
+  "conf-gmp-powm-sec.4"
+  "conf-pkg-config.5"
+  "conf-postgresql.2"
+  "conf-python-3.14.0.0"
+  "csexp.1.6.0"
+  "cstruct.6.3.0"
+  "decompress.1.6.1"
+  "digestif.1.4.2"
+  "domain-local-await.1.0.1"
+  "domain-name.0.5.0"
+  "dune.3.25.0"
+  "dune-compiledb.0.6.0"
+  "dune-configurator.3.25.0"
+  "dune-private-libs.3.25.0"
+  "dune-site.3.25.0"
+  "duration.0.3.1"
+  "dyn.3.25.0"
+  "eio.1.6"
+  "eio_main.1.6"
+  "eio_posix.1.6"
+  "eqaf.0.10"
+  "ezjsonm.1.3.0"
+  "fmt.0.11.0"
+  "fpath.0.7.3"
+  "fs-io.3.25.0"
+  "gmap.0.3.0"
+  "hex.1.5.0"
+  "hmap.0.8.1"
+  "http.6.3.0"
+  "iomux.0.4"
+  "ipaddr.5.6.2"
+  "jsonm.1.0.2"
+  "jsont.0.4.0"
+  "kdf.1.1.2"
+  "logs.0.10.0"
+  "lru.0.3.1"
+  "lwt-dllist.1.1.0"
+  "macaddr.5.6.2"
+  "mirage-crypto.2.4.1"
+  "mirage-crypto-ec.2.4.1"
+  "mirage-crypto-pk.2.4.1"
+  "mirage-crypto-rng.2.4.1"
+  "mtime.2.2.0"
+  "num.1.6"
+  "ocaml.5.5.2"
+  "ocaml-compiler-libs.v0.17.0"
+  "ocaml-syntax-shims.1.0.0"
+  "ocaml-system.5.5.2"
+  "ocaml_intrinsics_kernel.v0.17.3"
+  "ocamlbuild.0.16.1"
+  "ocamlfind.1.9.9~preview"
+  "ocamlgraph.2.2.0"
+  "ohex.0.2.0"
+  "opam-audit.0.0.2"
+  "opam-core.2.6.1"
+  "opam-file-format.2.1.6"
+  "opam-format.2.6.1"
+  "opam-repository.2.6.1"
+  "opam-state.2.6.1"
+  "optint.0.3.1"
+  "ordering.3.25.0"
+  "parsexp.v0.17.0"
+  "patch.3.1.2"
+  "postgresql.5.4.0+framework1"
+  "pp.2.0.0"
+  "ppx_derivers.1.2.1"
+  "ppx_sexp_conv.v0.17.1"
+  "ppxlib.0.39.0"
+  "ppxlib_jane.v0.17.4"
+  "psq.0.2.1"
+  "ptime.1.2.0"
+  "re.1.14.0"
+  "rresult.0.7.0"
+  "seq.base"
+  "sexplib.v0.17.0"
+  "sexplib0.v0.17.0"
+  "sha.1.15.4"
+  "spdx_licenses.1.6.0"
+  "stdlib-shims.0.3.0"
+  "stdune.3.25.0"
+  "stringext.1.6.0"
+  "swhid_core.0.1"
+  "tar.3.5.0"
+  "thread-table.1.0.0"
+  "top-closure.3.25.0"
+  "topkg.1.1.1"
+  "tyxml.5.0.0"
+  "uri.4.4.0"
+  "uri-sexp.4.4.0"
+  "uunf.18.0.0"
+  "uutf.1.0.4"
+  "x509.1.3.0"
+  "yojson.3.0.0"
+  "zarith.1.14"
+]
+package "alcotest" {
+  opam-version: "2.0"
+  version: "1.10.2"
+  synopsis: "Alcotest is a lightweight and colourful test framework"
+  description: """\
+Alcotest exposes simple interface to perform unit tests. It exposes
+a simple TESTABLE module type, a check function to assert test
+predicates and a run function to perform a list of unit -> unit
+test callbacks.
+
+Alcotest provides a quiet and colorful output where only faulty runs
+are fully displayed at the end of the run (with the full logs ready to
+inspect), with a simple (yet expressive) query language to select the
+tests to run."""
+  maintainer: "thomas@gazagnaire.org"
+  authors: "Thomas Gazagnaire"
+  license: "ISC"
+  homepage: "https://github.com/mirage/alcotest"
+  doc: "https://mirage.github.io/alcotest"
+  bug-reports: "https://github.com/mirage/alcotest/issues"
+  depends: [
+    "dune" {>= "3.17"}
+    "ocaml" {>= "4.14"}
+    "fmt" {>= "0.8.7"}
+    "astring"
+    "cmdliner" {>= "1.2.0"}
+    "re" {>= "1.7.2"}
+    "odoc" {with-doc}
+  ]
+  conflicts: [
+    "result" {< "1.5"}
+    "js_of_ocaml-compiler" {< "5.8"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/mirage/alcotest.git"
+  url {
+    src:
+      "https://github.com/mirage/alcotest/releases/download/1.10.2/alcotest-1.10.2.tbz"
+    checksum: [
+      "sha256=6e0da8828fbf6826de0b782dfe32c45f9fee7a44f1d6257c697d0cf92cfecd36"
+      "sha512=fadb58647cb046624e54a08da873e1abdf56fedc3f5f6c9d91a851e4f83a688e451ba087e8100976bfcbe8d6374dd2e6db718f175483e0a825e0acba7be3a3d1"
+    ]
+  }
+  x-commit-hash: "304577a7fb3df5fc17b2d44d695fd9d874ca3203"
+  x-maintenance-intent: ["(latest)"]
+}
+package "angstrom" {
+  opam-version: "2.0"
+  version: "0.16.1"
+  synopsis: "Parser combinators built for speed and memory-efficiency"
+  description: """\
+Angstrom is a parser-combinator library that makes it easy to write efficient,
+expressive, and reusable parsers suitable for high-performance applications. It
+exposes monadic and applicative interfaces for composition, and supports
+incremental input through buffered and unbuffered interfaces. Both interfaces
+give the user total control over the blocking behavior of their application,
+with the unbuffered interface enabling zero-copy IO. Parsers are backtracking by
+default and support unbounded lookahead."""
+  maintainer: "Spiros Eliopoulos <spiros@inhabitedtype.com>"
+  authors: "Spiros Eliopoulos <spiros@inhabitedtype.com>"
+  license: "BSD-3-clause"
+  homepage: "https://github.com/inhabitedtype/angstrom"
+  bug-reports: "https://github.com/inhabitedtype/angstrom/issues"
+  depends: [
+    "ocaml" {>= "4.04.0"}
+    "dune" {>= "1.8"}
+    "alcotest" {with-test & >= "0.8.1" & < "1.10.0"}
+    "bigstringaf"
+    "ppx_let" {with-test & >= "v0.14.0"}
+    "ocaml-syntax-shims" {build}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/inhabitedtype/angstrom.git"
+  url {
+    src: "https://github.com/inhabitedtype/angstrom/archive/0.16.1.tar.gz"
+    checksum: [
+      "md5=a9e096b4b2b8e4e3bb17d472bbccaad0"
+      "sha256=143536fb4d049574c539b9990840615e078ed3dd94e1d24888293f68349a100b"
+    ]
+  }
+}
+package "asn1-combinators" {
+  opam-version: "2.0"
+  version: "0.4.1"
+  synopsis: "Embed typed ASN.1 grammars in OCaml"
+  description: """\
+asn1-combinators is a library for expressing ASN.1 in OCaml. Skip the notation
+part of ASN.1, and embed the abstract syntax directly in the language. These
+abstract syntax representations can be used for parsing, serialization, or
+random testing.
+
+The only ASN.1 encodings currently supported are BER and DER."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: "David Kaloper Meršinjak"
+  license: "ISC"
+  homepage: "https://github.com/mirleft/ocaml-asn1-combinators"
+  doc: "https://mirleft.github.io/ocaml-asn1-combinators/doc"
+  bug-reports: "https://github.com/mirleft/ocaml-asn1-combinators/issues"
+  depends: [
+    "ocaml" {>= "4.13.0"}
+    "dune" {>= "2.3.0"}
+    "ptime" {>= "0.8.6"}
+    "alcotest" {with-test & >= "0.8.1"}
+    "ohex" {with-test & >= "0.2.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirleft/ocaml-asn1-combinators.git"
+  url {
+    src:
+      "https://github.com/mirleft/ocaml-asn1-combinators/releases/download/v0.4.1/asn1-combinators-0.4.1.tbz"
+    checksum: [
+      "sha256=15a79977c06c9828296569557082ca925d543fa0871b6b78e149d611089d0871"
+      "sha512=12a11da3e6d39edcc43e930782ce9289c4c878047fc11e3a0bc5daa6003731cb340770dfc2d485b949eb23ca593b8993d77db1c6e100d863bebf2b96b9bb436e"
+    ]
+  }
+  x-commit-hash: "0d04f44b32bfad99c6b24754504d32755e693051"
+  x-maintenance-intent: ["(latest)"]
+}
+package "astring" {
+  opam-version: "2.0"
+  version: "0.8.5"
+  synopsis: "Alternative String module for OCaml"
+  description: """\
+Astring exposes an alternative `String` module for OCaml. This module
+tries to balance minimality and expressiveness for basic, index-free,
+string processing and provides types and functions for substrings,
+string sets and string maps.
+
+Remaining compatible with the OCaml `String` module is a non-goal. The
+`String` module exposed by Astring has exception safe functions,
+removes deprecated and rarely used functions, alters some signatures
+and names, adds a few missing functions and fully exploits OCaml's
+newfound string immutability.
+
+Astring depends only on the OCaml standard library. It is distributed
+under the ISC license."""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The astring programmers"
+  license: "ISC"
+  tags: ["string" "org:erratique"]
+  homepage: "https://erratique.ch/software/astring"
+  doc: "https://erratique.ch/software/astring/doc"
+  bug-reports: "https://github.com/dbuenzli/astring/issues"
+  depends: [
+    "ocaml" {>= "4.05.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--pinned" "%{pinned}%"]
+  dev-repo: "git+http://erratique.ch/repos/astring.git"
+  url {
+    src: "https://erratique.ch/software/astring/releases/astring-0.8.5.tbz"
+    checksum: [
+      "sha256=865692630c07c3ab87c66cdfc2734c0fdfc9c34a57f8e89ffec7c7d15e7a70fa"
+      "md5=e148907c24157d1df43bec89b58b3ec8"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "base" {
+  opam-version: "2.0"
+  version: "v0.17.3"
+  synopsis: "Full standard library replacement for OCaml"
+  description: """\
+Full standard library replacement for OCaml
+
+Base is a complete and portable alternative to the OCaml standard
+library. It provides all standard functionalities one would expect
+from a language standard library. It uses consistent conventions
+across all of its module.
+
+Base aims to be usable in any context. As a result system dependent
+features such as I/O are not offered by Base. They are instead
+provided by companion libraries such as stdio:
+
+  https://github.com/janestreet/stdio"""
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/base"
+  doc: "https://ocaml.janestreet.com/ocaml-core/latest/doc/base/index.html"
+  bug-reports: "https://github.com/janestreet/base/issues"
+  depends: [
+    "ocaml" {>= "5.1.0"}
+    "ocaml_intrinsics_kernel" {>= "v0.17.0" & < "v0.18~"}
+    "sexplib0" {>= "v0.17.0" & < "v0.18~"}
+    "dune" {>= "3.11.0"}
+    "dune-configurator"
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/base.git"
+  url {
+    src:
+      "https://github.com/janestreet/base/archive/refs/tags/v0.17.3.tar.gz"
+    checksum: [
+      "md5=2100b0ed13fecf43be86ed45c5b2cc4d"
+      "sha512=628610caff7e124631870fa1e29661caac28bdfdb18750ee43b868037da3d65d6dd9023b4be7c4c52405679efb5e865a6632d95606a22b28a36636a6bf706ef3"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "base-bigarray" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis: ""
+  description: "Bigarray library distributed with the OCaml compiler"
+  maintainer: "https://github.com/ocaml/opam-repository/issues"
+}
+package "base-domains" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis: ""
+  description:
+    "Domains-based parallelism distributed with the Multicore OCaml compiler\""
+  maintainer: "https://github.com/ocaml-multicore/multicore-opam/issues"
+  depends: [
+    "ocaml" {>= "5.0"} |
+    "ocaml-variants"
+      {= "4.14.0+domains" | = "4.12.0+domains+effects" | = "4.12.0+domains" |
+       = "4.10.0+multicore" |
+       = "4.10.0+multicore+no-effect-syntax" |
+       = "4.06.1+multicore"}
+  ]
+}
+package "base-effects" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis: ""
+  description:
+    "Effects-based variant distributed with the Multicore OCaml compiler\""
+  maintainer: "https://github.com/ocaml-multicore/multicore-opam/issues"
+  depends: [
+    "ocaml-variants" {= "4.12.0+domains+effects" | = "5.1.1+effect-syntax"} |
+    "ocaml" {>= "5.3.0"}
+  ]
+}
+package "base-nnp" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis: "Naked pointers prohibited in the OCaml heap"
+  description: """\
+Installed when the compiler does not permit naked pointers in
+the heap. Prior to OCaml 5.00.0, this mode was expressly selected
+by configuring with --disable-naked-pointers. The shared memory
+parallelism added in OCaml 5.00.0 requires this mode."""
+  maintainer: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    "base-domains" | "ocaml-option-nnp" |
+    "ocaml-variants" {= "4.06.1+no-naked-pointers+flambda"}
+  ]
+}
+package "base-threads" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis: ""
+  description: "Threads library distributed with the OCaml compiler"
+  maintainer: "https://github.com/ocaml/opam-repository/issues"
+}
+package "base-unix" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis: ""
+  description: "Unix library distributed with the OCaml compiler"
+  maintainer: "https://github.com/ocaml/opam-repository/issues"
+}
+package "base64" {
+  opam-version: "2.0"
+  version: "3.5.2"
+  synopsis: "Base64 encoding for OCaml"
+  description: """\
+Base64 is a group of similar binary-to-text encoding schemes that represent
+binary data in an ASCII string format by translating it into a radix-64
+representation.  It is specified in RFC 4648."""
+  maintainer: "mirageos-devel@lists.xenproject.org"
+  authors: [
+    "Thomas Gazagnaire"
+    "Anil Madhavapeddy"
+    "Calascibetta Romain"
+    "Peter Zotov"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/mirage/ocaml-base64"
+  doc: "https://mirage.github.io/ocaml-base64/"
+  bug-reports: "https://github.com/mirage/ocaml-base64/issues"
+  depends: [
+    "ocaml" {>= "4.07.0"}
+    "dune" {>= "2.3"}
+    "fmt" {with-test & >= "0.8.7"}
+    "bos" {with-test}
+    "rresult" {with-test}
+    "alcotest" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-base64.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-base64/releases/download/v3.5.2/base64-3.5.2.tbz"
+    checksum: [
+      "sha256=b3f5ce301aa72c7032ef90be2332d72ff3962922c00ee2aec6bcade187a2f59b"
+      "sha512=82148a1fefec9493aaeac032c8d46b9548369d7fd90a57865e009a32c8a0eef950f0f8dbb52b74bb46880a590a0b49f2daa7ab4857233734aee8e383f5a164ec"
+    ]
+  }
+  x-commit-hash: "edc588cb89f699e17ea13494898cca4bd7d46b8b"
+  x-maintenance-intent: ["(latest)"]
+}
+package "bigstringaf" {
+  opam-version: "2.0"
+  version: "0.10.0"
+  synopsis: "Bigstring intrinsics and fast blits based on memcpy/memmove"
+  description: """\
+Bigstring intrinsics and fast blits based on memcpy/memmove
+
+The OCaml compiler has a bunch of intrinsics for Bigstrings, but they're not
+widely-known, sometimes misused, and so programs that use Bigstrings are slower
+than they have to be. And even if a library got that part right and exposed the
+intrinsics properly, the compiler doesn't have any fast blits between
+Bigstrings and other string-like types.
+
+So here they are. Go crazy."""
+  maintainer: "Spiros Eliopoulos <spiros@inhabitedtype.com>"
+  authors: "Spiros Eliopoulos <spiros@inhabitedtype.com>"
+  license: "BSD-3-clause"
+  homepage: "https://github.com/inhabitedtype/bigstringaf"
+  bug-reports: "https://github.com/inhabitedtype/bigstringaf/issues"
+  depends: [
+    "dune" {>= "3.0"}
+    "dune-configurator" {>= "3.0"}
+    "alcotest" {with-test}
+    "ocaml" {>= "4.08.0"}
+  ]
+  conflicts: [
+    "mirage-xen" {< "6.0.0"}
+    "ocaml-freestanding"
+    "js_of_ocaml" {< "3.5.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/inhabitedtype/bigstringaf.git"
+  url {
+    src: "https://github.com/inhabitedtype/bigstringaf/archive/0.10.0.tar.gz"
+    checksum: [
+      "sha512=b51c756925d7016ffd7eac49e69393a1897391ca2685a8c30c7b6e3917b4d66c9400b49e8986d0f03329197b95ad52e096ff83dea5e03571cb5bc3d9a5170602"
+      "sha256=ed92f5b05fbc11b9defcec734d59b1068f3717a9ae4f9705c16c7f7ac3729f28"
+      "md5=be0a44416840852777651150757a0a3b"
+    ]
+  }
+}
+package "bos" {
+  opam-version: "2.0"
+  version: "0.3.0"
+  synopsis: "Basic OS interaction for OCaml"
+  description: """\
+Bos provides support for basic and robust interaction with the
+operating system in OCaml. It has functions to access the process
+environment, parse command line arguments, interact with the file
+system and run command line programs.
+
+Bos works equally well on POSIX and Windows operating systems.
+
+Bos depends on [Rresult][rresult], [Astring][astring], [Fmt][fmt],
+[Fpath][fpath] and [Logs][logs] and the OCaml Unix library. It is
+distributed under the ISC license.
+
+[rresult]: http://erratique.ch/software/rresult
+[astring]: http://erratique.ch/software/astring
+[fmt]: http://erratique.ch/software/fmt
+[fpath]: http://erratique.ch/software/fpath
+[logs]: http://erratique.ch/software/logs
+
+Home page: http://erratique.ch/software/bos  
+Contact: Daniel Bünzli `<daniel.buenzl i@erratique.ch>`"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The bos programmers"
+  license: "ISC"
+  tags: [
+    "os" "system" "cli" "command" "file" "path" "log" "unix" "org:erratique"
+  ]
+  homepage: "https://erratique.ch/software/bos"
+  doc: "https://erratique.ch/software/bos/doc"
+  bug-reports: "https://github.com/dbuenzli/bos/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.1.0"}
+    "base-unix"
+    "rresult" {>= "0.7.0"}
+    "astring"
+    "fpath"
+    "fmt" {>= "0.8.10"}
+    "logs"
+    "mtime" {with-test}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--dev-pkg" "%{dev}%"]
+  dev-repo: "git+https://erratique.ch/repos/bos.git"
+  url {
+    src: "https://erratique.ch/software/bos/releases/bos-0.3.0.tbz"
+    checksum:
+      "sha512=77416442448462fb316b9b64ec213038153e82c6de030d511838a15bb13b80700598c1bcfae1c90ef766d4f42c9bf5dcf231eeff23709558246d7946962858cc"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "bytesrw" {
+  opam-version: "2.0"
+  version: "0.4.1"
+  synopsis: "Composable byte stream readers and writers for OCaml"
+  description: """\
+Bytesrw extends the OCaml `Bytes` module with composable, memory
+efficient, byte stream readers and writers compatible with effect
+based concurrency.
+
+Except for byte slice life-times, these abstractions intentionally
+separate away resource management and the specifics of reading and
+writing bytes.
+
+Bytesrw distributed under the ISC license. It has no dependencies.
+
+Optional support for compressed, hashed and encrypted bytes depend, at
+your wish, on the C [`zlib`], [`libzstd`], [`blake3`], [`libmd`],
+[`xxhash`] and  [`mbedtls`] libraries.
+
+[`blake3`]: https://blake3.io
+[`libzstd`]: http://zstd.net
+[`libmd`]: https://www.hadrons.org/software/libmd/
+[`xxhash`]: https://xxhash.com/
+[`zlib`]: https://zlib.net
+[`mbedtls`]: https://www.trustedfirmware.org/projects/mbed-tls
+
+Homepage: <https://erratique.ch/software/bytesrw/>"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The bytesrw programmers"
+  license: "ISC"
+  tags: [
+    "bytes"
+    "entropy"
+    "streaming"
+    "zstd"
+    "zlib"
+    "gzip"
+    "deflate"
+    "random"
+    "csprng"
+    "sha1"
+    "sha2"
+    "compression"
+    "hashing"
+    "utf"
+    "xxhash"
+    "blake3"
+    "psa"
+    "tls"
+    "websocket"
+    "cryptography"
+    "sha3"
+    "org:erratique"
+  ]
+  homepage: "https://erratique.ch/software/bytesrw"
+  doc: "https://erratique.ch/software/bytesrw/doc"
+  bug-reports: "https://github.com/dbuenzli/bytesrw/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.1.1"}
+    "conf-pkg-config" {build}
+  ]
+  depopts: [
+    "conf-mbedtls"
+    "conf-xxhash"
+    "conf-zlib"
+    "conf-zstd"
+    "conf-libmd"
+    "conf-libblake3"
+    "cmdliner"
+    "b0"
+  ]
+  conflicts: [
+    "conf-zstd" {< "1.3.8"}
+    "cmdliner" {< "2.0.0"}
+    "b0" {< "0.0.7"}
+  ]
+  build: [
+    [
+      "ocaml"
+      "pkg/pkg.ml"
+      "build"
+      "--dev-pkg"
+      "%{dev}%"
+      "--with-cmdliner"
+      "%{cmdliner:installed}%"
+      "--with-b0"
+      "%{b0:installed}%"
+      "--with-conf-libblake3"
+      "%{conf-libblake3:installed}%"
+      "--with-conf-mbedtls"
+      "%{conf-mbedtls:installed}%"
+      "--with-conf-libmd"
+      "%{conf-libmd:installed}%"
+      "--with-conf-xxhash"
+      "%{conf-xxhash:installed}%"
+      "--with-conf-zlib"
+      "%{conf-zlib:installed}%"
+      "--with-conf-zstd"
+      "%{conf-zstd:installed}%"
+    ]
+    [
+      "cmdliner"
+      "install"
+      "tool-support"
+      "--update-opam-install=%{_:name}%.install"
+      "_build/test/certown.native:certown" {ocaml:native}
+      "_build/test/certown.byte:certown" {!ocaml:native}
+      "_build/cmdliner-install"
+    ] {cmdliner:installed & b0:installed & conf-mbedtls:installed}
+  ]
+  dev-repo: "git+https://erratique.ch/repos/bytesrw.git"
+  url {
+    src: "https://erratique.ch/software/bytesrw/releases/bytesrw-0.4.1.tbz"
+    checksum:
+      "sha512=9d4d65ff080a107f2ed35c4f13ac77c20e4920e92dffe84c270f23169d7db130506a450aa83a6c6c621ce80b699191291fb8be227d1fb47fb5fd49ddc150b37e"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "caqti" {
+  opam-version: "2.0"
+  version: "3.1.0"
+  synopsis: "Unified interface to relational database libraries"
+  description: """\
+Caqti provides a monadic cooperative-threaded OCaml connector API for
+relational databases.
+
+The purpose of Caqti is further to help make applications independent of a
+particular database system. This is achieved by defining a common signature,
+which is implemented by the database drivers. Connection parameters are
+specified as an URI, which is typically provided at run-time. Caqti then
+loads a driver which can handle the URI, and provides a first-class module
+which implements the driver API and additional convenience functionality.
+
+Caqti does not make assumptions about the structure of the query language,
+and only provides the type information needed at the edges of communication
+between the OCaml code and the database; i.e. for encoding parameters and
+decoding returned tuples. It is hoped that this agnostic choice makes it a
+suitable target for higher level interfaces and code generators."""
+  maintainer: "Petter A. Urkedal <paurkedal@gmail.com>"
+  authors: [
+    "Petter A. Urkedal <paurkedal@gmail.com>"
+    "Nathan Rebours <nathan@cryptosense.com>"
+    "Basile Clément"
+  ]
+  license: "LGPL-3.0-or-later WITH LGPL-3.0-linking-exception"
+  homepage: "https://github.com/paurkedal/ocaml-caqti/"
+  doc: "https://paurkedal.github.io/ocaml-caqti/index.html"
+  bug-reports: "https://github.com/paurkedal/ocaml-caqti/issues"
+  depends: [
+    "alcotest" {with-test & >= "1.5.0"}
+    "angstrom" {>= "0.14.0"}
+    "bigstringaf"
+    "cmdliner" {with-test & >= "1.1.0"}
+    "domain-name" {>= "0.2.0"}
+    "dune" {>= "3.23.1"}
+    "dune-site"
+    "ipaddr" {>= "3.0.0"}
+    "logs"
+    "lru" {>= "0.3.1"}
+    "lwt-dllist"
+    "mdx" {with-test & >= "2.3.0"}
+    "mtime" {>= "2.0.0"}
+    "ocaml" {>= "4.11.0"}
+    "odoc" {with-doc}
+    "ptime"
+    "re" {with-test}
+    "uri" {>= "2.2.0"}
+    "x509"
+  ]
+  conflicts: [
+    "result" {< "1.5"}
+  ]
+  build: [
+    ["dune" "build" "-p" name "-j" jobs "@install"]
+    ["dune" "install" "-p" name "--create-install-file" name]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+    ["dune" "build" "@doc" "-p" name "-j" jobs] {with-doc}
+  ]
+  dev-repo: "git+https://github.com/paurkedal/ocaml-caqti.git"
+  url {
+    src:
+      "https://github.com/paurkedal/ocaml-caqti/releases/download/v3.1.0/caqti-v3.1.0.tbz"
+    checksum: [
+      "sha256=43cfd7d41627be269449d1f17c4962876d2b383d12fe8c0574e0e07aa3d95243"
+      "sha512=b46dcf9e7c012aeefa80f143c840c80d7acd6bb30cd1657486d1adfe345d3570078667caeed728865905c9afd73083ffb1b6983cad7f7ef30e35550506c94c22"
+    ]
+  }
+  x-commit-hash: "04044b7ad604bc469a5ca7b763470e7fd16f0a7f"
+  x-maintenance-intent: ["(latest)"]
+}
+package "caqti-driver-postgresql" {
+  opam-version: "2.0"
+  version: "3.1.0"
+  synopsis: "PostgreSQL driver for Caqti based on C bindings"
+  maintainer: "Petter A. Urkedal <paurkedal@gmail.com>"
+  authors: [
+    "Petter A. Urkedal <paurkedal@gmail.com>"
+    "James Owen <james@cryptosense.com>"
+  ]
+  license: "LGPL-3.0-or-later WITH LGPL-3.0-linking-exception"
+  homepage: "https://github.com/paurkedal/ocaml-caqti/"
+  doc: "https://paurkedal.github.io/ocaml-caqti/index.html"
+  bug-reports: "https://github.com/paurkedal/ocaml-caqti/issues"
+  depends: [
+    "alcotest" {with-test & >= "1.5.0"}
+    "ocaml"
+    "caqti" {= version}
+    "cmdliner" {with-test & >= "1.1.0"}
+    "dune" {>= "3.23.1"}
+    "odoc" {with-doc}
+    "postgresql" {>= "5.0.0"}
+    "uri" {>= "4.0.0"}
+  ]
+  build: [
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+    ["dune" "build" "@doc" "-p" name "-j" jobs] {with-doc}
+  ]
+  dev-repo: "git+https://github.com/paurkedal/ocaml-caqti.git"
+  url {
+    src:
+      "https://github.com/paurkedal/ocaml-caqti/releases/download/v3.1.0/caqti-v3.1.0.tbz"
+    checksum: [
+      "sha256=43cfd7d41627be269449d1f17c4962876d2b383d12fe8c0574e0e07aa3d95243"
+      "sha512=b46dcf9e7c012aeefa80f143c840c80d7acd6bb30cd1657486d1adfe345d3570078667caeed728865905c9afd73083ffb1b6983cad7f7ef30e35550506c94c22"
+    ]
+  }
+  x-commit-hash: "04044b7ad604bc469a5ca7b763470e7fd16f0a7f"
+  x-maintenance-intent: ["(latest)"]
+}
+package "caqti-eio" {
+  opam-version: "2.0"
+  version: "3.1.0"
+  synopsis: "Eio support for Caqti"
+  maintainer: "Petter A. Urkedal <paurkedal@gmail.com>"
+  authors: "Petter A. Urkedal <paurkedal@gmail.com>"
+  license: "LGPL-3.0-or-later WITH LGPL-3.0-linking-exception"
+  homepage: "https://github.com/paurkedal/ocaml-caqti/"
+  doc: "https://paurkedal.github.io/ocaml-caqti/index.html"
+  bug-reports: "https://github.com/paurkedal/ocaml-caqti/issues"
+  depends: [
+    "caqti" {= version}
+    "dune" {>= "3.23.1"}
+    "eio" {>= "0.12" & < "1.7"}
+    "logs"
+    "ocaml" {>= "5.0.0~"}
+    "alcotest" {with-test & >= "1.5.0"}
+    "caqti-driver-sqlite3" {with-test}
+    "cmdliner" {with-test & >= "1.1.0"}
+    "eio_main" {with-test}
+    "mirage-crypto-rng" {with-test & >= "1.2.0"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+    ["dune" "build" "@doc" "-p" name "-j" jobs] {with-doc}
+  ]
+  dev-repo: "git+https://github.com/paurkedal/ocaml-caqti.git"
+  url {
+    src:
+      "https://github.com/paurkedal/ocaml-caqti/releases/download/v3.1.0/caqti-v3.1.0.tbz"
+    checksum: [
+      "sha256=43cfd7d41627be269449d1f17c4962876d2b383d12fe8c0574e0e07aa3d95243"
+      "sha512=b46dcf9e7c012aeefa80f143c840c80d7acd6bb30cd1657486d1adfe345d3570078667caeed728865905c9afd73083ffb1b6983cad7f7ef30e35550506c94c22"
+    ]
+  }
+  x-commit-hash: "04044b7ad604bc469a5ca7b763470e7fd16f0a7f"
+  x-maintenance-intent: ["(latest)"]
+}
+package "checkseum" {
+  opam-version: "2.0"
+  version: "0.5.4"
+  synopsis: "Adler-32, CRC32 and CRC32-C implementation in C and OCaml"
+  description: """\
+Checkseum is a library to provide implementation of Adler-32, CRC32 and CRC32-C
+in C and OCaml.
+
+This library use the linking trick to choose between the C implementation
+(checkseum.c) or the OCaml implementation (checkseum.ocaml). This library is on
+top of optint to get the best representation of an int32."""
+  maintainer: "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  authors: "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  license: "MIT"
+  homepage: "https://github.com/mirage/checkseum"
+  doc: "https://mirage.github.io/checkseum/"
+  bug-reports: "https://github.com/mirage/checkseum/issues"
+  depends: [
+    "ocaml" {>= "4.07.0"}
+    "dune" {>= "2.6.0"}
+    "dune-configurator"
+    "optint" {>= "0.3.0"}
+    "alcotest" {with-test}
+    "bos" {with-test}
+    "astring" {with-test}
+    "fmt" {with-test}
+    "fpath" {with-test}
+    "rresult" {with-test}
+    "ocamlfind" {with-test}
+  ]
+  conflicts: [
+    "mirage-xen" {< "6.0.0"}
+    "ocaml-freestanding"
+  ]
+  build: [
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/checkseum.git"
+  url {
+    src:
+      "https://github.com/mirage/checkseum/releases/download/v0.5.4/checkseum-0.5.4.tbz"
+    checksum: [
+      "sha256=09f96d50dbd74e87ca46a0be5efbe53f5f88dab0054f3d0ff9040f80e916a7f0"
+      "sha512=32bff7652c90cce7e7ee54b65c175abd8cfed345a4c82970ec5c2388d100a840d4ccd607059d65b1f452520653f0fd0b416176be0abb0f734a7e8f2e3f665df8"
+    ]
+  }
+  x-commit-hash: "98141150a967041144cfafe2dbde7454af9dd9e1"
+  x-maintenance-intent: ["(latest)"]
+}
+package "cmdliner" {
+  opam-version: "2.0"
+  version: "2.1.2"
+  synopsis: "Declarative definition of command line interfaces for OCaml"
+  description: """\
+Cmdliner allows the declarative definition of command line interfaces
+for OCaml.
+
+It provides a simple and compositional mechanism to convert command
+line arguments to OCaml values and pass them to your functions. The
+module automatically handles command line completion, syntax errors,
+help messages and UNIX man page generation. It supports programs with
+single or multiple commands and respects most of the [POSIX] and [GNU]
+conventions.
+
+Cmdliner has no dependencies and is distributed under the ISC license.
+
+Homepage: <http://erratique.ch/software/cmdliner>
+
+[POSIX]: http://pubs.opengroup.org/onlinepubs/009695399/basedefs/xbd_chap12.html
+[GNU]: http://www.gnu.org/software/libc/manual/html_node/Argument-Syntax.html"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The cmdliner programmers"
+  license: "ISC"
+  tags: ["cli" "system" "declarative" "org:erratique"]
+  homepage: "https://erratique.ch/software/cmdliner"
+  doc: "https://erratique.ch/software/cmdliner/doc"
+  bug-reports: "https://github.com/dbuenzli/cmdliner/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+  ]
+  build: [make "all" "PREFIX=%{prefix}%"]
+  install: [
+    [
+      make
+      "install"
+      "BINDIR=%{_:bin}%"
+      "LIBDIR=%{_:lib}%"
+      "DOCDIR=%{_:doc}%"
+      "SHAREDIR=%{share}%"
+      "MANDIR=%{man}%"
+    ]
+    [
+      make
+      "install-doc"
+      "LIBDIR=%{_:lib}%"
+      "DOCDIR=%{_:doc}%"
+      "SHAREDIR=%{share}%"
+      "MANDIR=%{man}%"
+    ]
+  ]
+  dev-repo: "git+https://erratique.ch/repos/cmdliner.git"
+  url {
+    src: "https://erratique.ch/software/cmdliner/releases/cmdliner-2.1.2.tbz"
+    checksum:
+      "sha512=6cc3c116d748d3f97f9a0b2f06ee645df9c09d2042b73d8f8114a5cb030ce99a2149acda6cc0886e0a3f7776152b50f49337fdf5603a387acb2b6a85b8c5bccf"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "cohttp" {
+  opam-version: "2.0"
+  version: "6.3.0"
+  synopsis: "An OCaml library for HTTP clients and servers"
+  description: """\
+Cohttp is an OCaml library for creating HTTP daemons. It has a portable
+HTTP parser, and implementations using various asynchronous programming
+libraries.
+
+See the cohttp-async, cohttp-lwt, cohttp-lwt-unix, cohttp-lwt-jsoo and
+cohttp-mirage libraries for concrete implementations for particular
+targets.
+
+You can implement other targets using the parser very easily. Look at the `IO`
+signature in `lib/s.mli` and implement that in the desired backend.
+
+You can activate some runtime debugging by setting `COHTTP_DEBUG` to any
+value, and all requests and responses will be written to stderr.  Further
+debugging of the connection layer can be obtained by setting `CONDUIT_DEBUG`
+to any value."""
+  maintainer: "Anil Madhavapeddy <anil@recoil.org>"
+  authors: [
+    "Anil Madhavapeddy"
+    "Stefano Zacchiroli"
+    "David Sheets"
+    "Thomas Gazagnaire"
+    "David Scott"
+    "Rudi Grinberg"
+    "Andy Ray"
+    "Anurag Soni"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/mirage/ocaml-cohttp"
+  doc: "https://mirage.github.io/ocaml-cohttp/"
+  bug-reports: "https://github.com/mirage/ocaml-cohttp/issues"
+  depends: [
+    "dune" {>= "3.8"}
+    "http" {= version}
+    "ocaml" {>= "4.08"}
+    "re" {>= "1.9.0"}
+    "uri" {>= "2.0.0"}
+    "uri-sexp"
+    "logs"
+    "sexplib0"
+    "ppx_sexp_conv" {>= "v0.13.0"}
+    "stringext"
+    "base64" {>= "3.1.0"}
+    "fmt" {with-test}
+    "ipaddr" {>= "5.6.0"}
+    "alcotest" {with-test & >= "1.7.0"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@cohttp/runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-cohttp.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-cohttp/releases/download/v6.3.0/cohttp-6.3.0.tbz"
+    checksum: [
+      "sha256=31130f68a9f0a5cd8d71b55f042456e6d35bf8b7ab6a71ab6d7bd7dbdb607b24"
+      "sha512=1b14571b8aef12ae51f94eb7e94a8fc6e26b64dffedd86f8f9c237479b980395a2424ca7a9ce3dc285608bce770170688e86b4ba6da82370ca5fe7a9649cd19f"
+    ]
+  }
+  x-commit-hash: "7b77cc7f18778967cbe3f64742290f268782fb7d"
+  x-maintenance-intent: ["(latest)"]
+}
+package "cohttp-eio" {
+  opam-version: "2.0"
+  version: "6.3.0"
+  synopsis: "CoHTTP implementation with eio backend"
+  description:
+    "A CoHTTP server and client implementation based on `eio` library. `cohttp-eio`features a multicore capable HTTP 1.1 server. The library promotes and is built with direct style of coding as opposed to a monadic."
+  maintainer: "Anil Madhavapeddy <anil@recoil.org>"
+  authors: [
+    "Anil Madhavapeddy"
+    "Stefano Zacchiroli"
+    "David Sheets"
+    "Thomas Gazagnaire"
+    "David Scott"
+    "Rudi Grinberg"
+    "Andy Ray"
+    "Anurag Soni"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/mirage/ocaml-cohttp"
+  doc: "https://mirage.github.io/ocaml-cohttp/"
+  bug-reports: "https://github.com/mirage/ocaml-cohttp/issues"
+  depends: [
+    "dune" {>= "3.8"}
+    "alcotest" {with-test & >= "1.7.0"}
+    "base-domains"
+    "cohttp" {= version}
+    "eio" {>= "0.12"}
+    "eio_main" {with-test}
+    "mdx" {with-test}
+    "ipaddr" {>= "5.6.0"}
+    "logs"
+    "uri"
+    "tls-eio" {with-test & >= "1.0.0"}
+    "mirage-crypto-rng" {with-test & >= "1.2.0"}
+    "ca-certs" {with-test & >= "1.0.0"}
+    "fmt"
+    "ptime"
+    "http" {= version}
+    "ppx_here" {with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@cohttp-eio/runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-cohttp.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-cohttp/releases/download/v6.3.0/cohttp-6.3.0.tbz"
+    checksum: [
+      "sha256=31130f68a9f0a5cd8d71b55f042456e6d35bf8b7ab6a71ab6d7bd7dbdb607b24"
+      "sha512=1b14571b8aef12ae51f94eb7e94a8fc6e26b64dffedd86f8f9c237479b980395a2424ca7a9ce3dc285608bce770170688e86b4ba6da82370ca5fe7a9649cd19f"
+    ]
+  }
+  x-commit-hash: "7b77cc7f18778967cbe3f64742290f268782fb7d"
+  x-maintenance-intent: ["(latest)"]
+}
+package "conf-gmp" {
+  opam-version: "2.0"
+  version: "5"
+  synopsis: "Virtual package relying on a GMP lib system installation"
+  description:
+    "This package can only install if the GMP lib is installed on the system."
+  maintainer: "nbraud"
+  authors: "nbraud"
+  license: "GPL-1.0-or-later"
+  homepage: "http://gmplib.org/"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    "conf-pkg-config" {os = "macos"}
+    (("host-arch-x86_32" {os = "win32" & os-distribution != "cygwinports"} &
+      "conf-mingw-w64-gmp-i686"
+        {os = "win32" & os-distribution != "cygwinports"}) |
+     ("host-arch-x86_64" {os = "win32" & os-distribution != "cygwinports"} &
+      "conf-mingw-w64-gmp-x86_64"
+        {os = "win32" & os-distribution != "cygwinports"}))
+  ]
+  flags: conf
+  build: [
+    [
+      "sh"
+      "-c"
+      "pkg-config --print-errors --exists gmp || cc -c $CFLAGS -I/usr/local/include test.c"
+    ] {os != "win32"}
+    [
+      "sh"
+      "-exc"
+      "$(ocamlc -config-var c_compiler) -c $CFLAGS -I/usr/local/include test.c"
+    ] {os = "win32" & os-distribution = "cygwinports"}
+    [
+      "sh"
+      "-exc"
+      "%{host-arch-x86_64:installed?x86_64:}%%{host-arch-x86_32:installed?i686:}%-w64-mingw32-gcc -c $CFLAGS test.c"
+    ] {os = "win32" & os-distribution != "cygwinports"}
+  ]
+  depexts: [
+    ["libgmp-dev"] {os-family = "debian"}
+    ["libgmp-dev"] {os-family = "ubuntu"}
+    ["gmp"] {os = "macos" & os-distribution = "homebrew"}
+    ["gmp"] {os-distribution = "macports" & os = "macos"}
+    ["gmp" "gmp-devel"] {os-distribution = "centos"}
+    ["gmp" "gmp-devel"] {os-family = "fedora" | os-family = "fedora"}
+    ["gmp" "gmp-devel"] {os-distribution = "ol"}
+    ["gmp"] {os = "openbsd"}
+    ["gmp"] {os = "freebsd"}
+    ["gmp"] {os-distribution = "arch"}
+    ["gmp-dev"] {os-distribution = "alpine"}
+    ["gmp-devel"] {os-family = "suse" | os-family = "opensuse"}
+    ["gmp"] {os = "win32" & os-distribution = "cygwinports"}
+    ["gmp"] {os-distribution = "nixos"}
+    ["libgmp-devel"] {os-family = "altlinux"}
+  ]
+  extra-source "test.c" {
+    src:
+      "https://raw.githubusercontent.com/ocaml/opam-source-archives/main/patches/conf-gmp/test.c.4"
+    checksum: [
+      "sha256=54a30735f1f271a2531526747e75716f4490dd7bc1546efd6498ccfe3cc4d6fb"
+      "md5=2fd2970c293c36222a6d299ec155823f"
+    ]
+  }
+}
+package "conf-gmp-powm-sec" {
+  opam-version: "2.0"
+  version: "4"
+  synopsis:
+    "Virtual package relying on a GMP lib with constant-time modular exponentiation"
+  description: """\
+This package can only install if the GMP lib is installed on the system and
+corresponds to a version that has the mpz_powm_sec function."""
+  maintainer: "Etienne Millon <etienne@cryptosense.com>"
+  authors: "Etienne Millon <etienne@cryptosense.com>"
+  license: "GPL-1.0-or-later"
+  homepage: "http://gmplib.org/"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    "conf-gmp"
+    ("host-arch-x86_32" {os = "win32" & os-distribution != "cygwinports"} |
+     "host-arch-x86_64" {os = "win32" & os-distribution != "cygwinports"})
+  ]
+  flags: conf
+  build: [
+    [
+      "sh"
+      "-c"
+      "pkg-config --print-errors --exists gmp || cc -c $CFLAGS -I/usr/local/include test.c"
+    ] {os != "win32"}
+    [
+      "sh"
+      "-exc"
+      "$(ocamlc -config-var c_compiler) -c $CFLAGS -I/usr/local/include test.c"
+    ] {os = "win32" & os-distribution = "cygwinports"}
+    [
+      "sh"
+      "-exc"
+      "%{host-arch-x86_64:installed?x86_64:}%%{host-arch-x86_32:installed?i686:}%-w64-mingw32-gcc -c $CFLAGS test.c"
+    ] {os = "win32" & os-distribution != "cygwinports"}
+  ]
+  extra-source "test.c" {
+    src:
+      "https://raw.githubusercontent.com/ocaml/opam-source-archives/main/patches/conf-gmp-powm-sec/test.c.3"
+    checksum: [
+      "sha256=388b3879530257a7e6e59b68208ee2a52de7be30e40eb4d3a54419708fdad490"
+      "md5=29317f477fa828e18428660ef31064fb"
+    ]
+  }
+}
+package "conf-pkg-config" {
+  opam-version: "2.0"
+  version: "5"
+  synopsis:
+    "Check if pkg-config is installed and create an opam switch local pkgconfig folder"
+  description: """\
+This package can only install if the pkg-config package is installed
+on the system."""
+  maintainer: "David Allsopp <dra27@dra27.uk>"
+  authors: [
+    "James Henstridge" "Tim Janik" "Havoc Pennington" "Scott Remnant"
+  ]
+  license: "GPL-2.0-or-later"
+  homepage: "http://www.freedesktop.org/wiki/Software/pkg-config/"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    ("host-arch-x86_64"
+       {os = "win32" &
+        (os-distribution = "cygwin" | os-distribution = "msys2")} &
+     "conf-mingw-w64-gcc-x86_64"
+       {os = "win32" &
+        (os-distribution = "cygwin" | os-distribution = "msys2")} &
+     "conf-mingw-w64-pkgconf-x86_64"
+       {os = "win32" & os-distribution = "msys2"} |
+     "host-arch-x86_32"
+       {os = "win32" &
+        (os-distribution = "cygwin" | os-distribution = "msys2")} &
+     "conf-mingw-w64-gcc-i686"
+       {os = "win32" &
+        (os-distribution = "cygwin" | os-distribution = "msys2")} &
+     "conf-mingw-w64-pkgconf-i686" {os = "win32" & os-distribution = "msys2"})
+    "mingw-w64-shims"
+      {>= "1.0.0" & os = "win32" & os-distribution = "cygwin"}
+  ]
+  build: [
+    ["pkg-config" "--help"]
+      {os != "win32" & !(os = "macos" & os-distribution = "homebrew")}
+    ["pkgconf" "--version"]
+      {os = "win32" & os-distribution != "msys2" |
+       os = "macos" & os-distribution = "homebrew"}
+    [
+      "sh"
+      "./write-config.sh"
+      name
+      "-v"
+      "command:list"
+      "EOL"
+      "pkg-config"
+        {os != "win32" & !(os = "macos" & os-distribution = "homebrew")}
+      "pkgconf"
+        {os = "win32" & os-distribution != "msys2" |
+         os = "macos" & os-distribution = "homebrew"}
+      "i686-w64-mingw32-pkgconf"
+        {os = "win32" & os-distribution = "msys2" &
+         host-arch-x86_32:installed}
+      "--personality=i686-w64-mingw32"
+        {os = "win32" & os-distribution = "cygwin" &
+         host-arch-x86_32:installed}
+      "x86_64-w64-mingw32-pkgconf"
+        {os = "win32" & os-distribution = "msys2" &
+         host-arch-x86_64:installed}
+      "--personality=x86_64-w64-mingw32"
+        {os = "win32" & os-distribution = "cygwin" &
+         host-arch-x86_64:installed}
+      "EOL"
+    ]
+    ["sh" "./install-shim.sh" name "pkgconf" bin]
+      {os = "win32" & os-distribution = "cygwin"}
+  ]
+  depexts: [
+    ["pkg-config"] {os-family = "debian" | os-family = "ubuntu"}
+    ["pkgconf"] {os-distribution = "arch"}
+    ["pkgconf-pkg-config"] {os-family = "fedora"}
+    ["pkgconfig"] {os-distribution = "centos" & os-version <= "7"}
+    ["pkgconf-pkg-config"] {os-distribution = "mageia"}
+    ["pkgconfig"] {os-distribution = "rhel" & os-version <= "7"}
+    ["pkgconfig"] {os-distribution = "ol" & os-version <= "7"}
+    ["pkgconf"] {os-distribution = "alpine"}
+    ["pkg-config"] {os-distribution = "nixos"}
+    ["pkgconf"] {os = "macos" & os-distribution = "homebrew"}
+    ["pkgconfig"] {os = "macos" & os-distribution = "macports"}
+    ["pkgconf"] {os = "freebsd"}
+    ["pkgconf-pkg-config"] {os-distribution = "rhel" & os-version >= "8"}
+    ["pkgconf-pkg-config"] {os-distribution = "centos" & os-version >= "8"}
+    ["pkgconf-pkg-config"] {os-distribution = "ol" & os-version >= "8"}
+    ["system:pkgconf"] {os = "win32" & os-distribution = "cygwinports"}
+    ["pkgconf"] {os-distribution = "cygwin"}
+  ]
+  dev-repo: "git+https://github.com/dra27/mingw-w64-shims.git"
+  extra-source "install-shim.sh" {
+    src:
+      "https://raw.githubusercontent.com/dra27/mingw-w64-shims/refs/tags/1.0.1/install-shim.sh"
+    checksum: [
+      "sha256=9f99322c38b0889f5b1dafbb35ab31dc012ae98c4f98b0f740a89f943142d961"
+      "sha512=0b76a529454b00027b5768fa6ead1b8dda6bc3adab55f4288a702f4cc5d7b280be938cced6841b1556e8cf98f56ecc95b7b22006859d7a91f0ef852aea74e88c"
+    ]
+  }
+  extra-source "write-config.sh" {
+    src:
+      "https://raw.githubusercontent.com/dra27/mingw-w64-shims/refs/tags/1.0.1/write-config.sh"
+    checksum: [
+      "sha256=b6cc5f98c2cfc23a7bc7774038621a2e7e7b94ed3d3080db40bc455a2575fc7a"
+      "sha512=00c4e7c605e46c8fb4d24c40da0a9317e31e3ec723a7aac59546b1cfb180024cc76dbd27c2aca8d223047ad4b0a4bcd047443fc64a6e218a21931aaa672c3e71"
+    ]
+  }
+}
+package "conf-postgresql" {
+  opam-version: "2.0"
+  version: "2"
+  synopsis: "Virtual package relying on a PostgreSQL system installation"
+  description:
+    "This package can only install if PostgreSQL is installed on the system."
+  maintainer: "Markus Mottl <markus.mottl@gmail.com>"
+  authors: "Markus Mottl <markus.mottl@gmail.com>"
+  license: "blessing"
+  homepage: "https://www.postgresql.org"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    "conf-pkg-config" {build}
+    ("host-arch-x86_64" {os = "win32" & os-distribution != "cygwinports"} &
+     "conf-mingw-w64-postgresql-x86_64"
+       {os = "win32" & os-distribution != "cygwinports"} |
+     "host-arch-x86_32" {os = "win32" & os-distribution != "cygwinports"} &
+     "conf-mingw-w64-postgresql-i686"
+       {os = "win32" & os-distribution != "cygwinports"})
+  ]
+  flags: conf
+  build: [
+    "pkgconf" {os = "win32" & os-distribution != "cygwinports"}
+    "--personality=i686-w64-mingw32"
+      {os = "win32" & os-distribution != "cygwinports" &
+       host-arch-x86_32:installed}
+    "--personality=x86_64-w64-mingw32"
+      {os = "win32" & os-distribution != "cygwinports" &
+       host-arch-x86_64:installed}
+    "pkg-config" {os != "win32" | os-distribution = "cygwinports"}
+    "libpq"
+  ]
+  post-messages:
+    "If this package failed with \"Command not found: pg_config\", you might need to call \"brew link postgresql@15\" and retry to install this package afterwards."
+      {failure & os = "macos" & os-distribution = "homebrew"}
+  depexts: [
+    ["libpq-dev"] {os-family = "debian"}
+    ["libpq-dev"] {os-family = "ubuntu"}
+    ["libpq-devel"] {os-distribution = "centos" & os-version >= "8"}
+    ["libpq-devel"] {os-distribution = "rhel" & os-version >= "8"}
+    ["libpq-devel"] {os-distribution = "ol" & os-version >= "8"}
+    ["libpq-devel"] {os-family = "fedora" & os-version >= "30"}
+    ["postgresql15-client"]
+      {os-distribution = "freebsd" & os-version >= "13"}
+    ["postgresql96-client"] {os-distribution = "freebsd" & os-version < "13"}
+    ["postgresql96-client"] {os-distribution = "openbsd"}
+    ["postgresql-devel"] {os-distribution = "centos" & os-version < "8"}
+    ["postgresql-devel"] {os-distribution = "rhel" & os-version < "8"}
+    ["postgresql-devel"] {os-distribution = "ol" & os-version < "8"}
+    ["postgresql-devel"] {os-family = "fedora" & os-version < "30"}
+    ["postgresql-server-devel"] {os-family = "suse" | os-family = "opensuse"}
+    ["postgresql-dev"] {os-distribution = "alpine" & os-version < "3.15"}
+    ["postgresql14-dev"] {os-distribution = "alpine" & os-version >= "3.15"}
+    ["postgresql"] {os = "win32" & os-distribution = "cygwinports"}
+    ["postgresql-libs"] {os-family = "arch"}
+    ["libpq"] {os = "macos" & os-distribution = "homebrew"}
+    ["postgresql96"] {os = "macos" & os-distribution = "macports"}
+    ["postgresql"] {os-distribution = "nixos"}
+  ]
+  dev-repo: "git+https://github.com/mmottl/postgresql-ocaml.git"
+}
+package "conf-python-3" {
+  opam-version: "2.0"
+  version: "14.0.0"
+  synopsis: "Virtual package relying on Python-3 installation"
+  description: """\
+This package can only install if a Python-3 interpreter is available
+on the system.
+If a minor version needs to be specified for your operating system, then
+python-3.14 will be used."""
+  maintainer: "unixjunkie@sdf.org"
+  authors: "Python Software Foundation"
+  license: "PSF-2.0"
+  homepage: "https://www.python.org/downloads/release/python-3148/"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  flags: conf
+  build: ["sh" "-c" "python3 --version"]
+  depexts: [
+    ["python3"] {os-family = "debian" | os-family = "ubuntu"}
+    ["python3"] {os-distribution = "nixos"}
+    ["python3"] {os-distribution = "alpine"}
+    ["python3"] {os-distribution = "centos"}
+    ["python3"] {os-family = "fedora"}
+    ["python3"] {os-distribution = "ol"}
+    ["python"] {os-distribution = "arch"}
+    ["python3"] {os-family = "suse" | os-family = "opensuse"}
+    ["dev-lang/python:3.14"] {os-distribution = "gentoo"}
+    ["python3"] {os = "openbsd"}
+    ["lang/python314"] {os = "netbsd"}
+    ["python3"] {os = "freebsd"}
+    ["python314"] {os-distribution = "macports" & os = "macos"}
+    ["python@3.14"] {os-distribution = "homebrew" & os = "macos"}
+    ["system:python3"] {os-distribution = "cygwinports"}
+    ["python3"] {os-distribution = "cygwin"}
+    ["python"] {os-distribution = "msys2"}
+  ]
+}
+package "csexp" {
+  opam-version: "2.0"
+  version: "1.6.0"
+  synopsis: "Parsing and printing of S-expressions in Canonical form"
+  description: """\
+This library provides minimal support for Canonical S-expressions
+[1]. Canonical S-expressions are a binary encoding of S-expressions
+that is super simple and well suited for communication between
+programs.
+
+This library only provides a few helpers for simple applications. If
+you need more advanced support, such as parsing from more fancy input
+sources, you should consider copying the code of this library given
+how simple parsing S-expressions in canonical form is.
+
+To avoid a dependency on a particular S-expression library, the only
+module of this library is parameterised by the type of S-expressions.
+
+[1] https://en.wikipedia.org/wiki/Canonical_S-expressions"""
+  maintainer: [
+    "Jeremie Dimino <jeremie@dimino.org>" "Ali Caglayan <alizter@gmail.com>"
+  ]
+  authors: [
+    "Quentin Hocquet <mefyl@gruntech.org>"
+    "Jane Street Group, LLC <opensource@janestreet.com>"
+    "Jeremie Dimino <jeremie@dimino.org>"
+  ]
+  license: "MIT"
+  homepage: "https://github.com/ocaml-dune/csexp"
+  doc: "https://ocaml-dune.github.io/csexp/"
+  bug-reports: "https://github.com/ocaml-dune/csexp/issues"
+  depends: [
+    "dune" {>= "3.4"}
+    "ocaml" {>= "4.11.0"}
+    "ocamlformat" {with-dev-setup & = "0.30.0"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml-dune/csexp.git"
+  url {
+    src:
+      "https://github.com/ocaml-dune/csexp/releases/download/1.6.0/csexp-1.6.0.tbz"
+    checksum: [
+      "sha256=83cd85f3af9d37d2da68205cf5ead34f347ce4518cc50705913fa844b24502a5"
+      "sha512=d81747ad0ac80df76ca0a45ac822f6c56424275150113c7745b9c15685ea9a00d3910ec8f473859315437886e5e1ea1ec03f583a0632ad45df6528190ad19d5e"
+    ]
+  }
+  x-commit-hash: "66390c515f75b6aeef16d32755dee3cc69452d28"
+  x-maintenance-intent: ["(latest)"]
+}
+package "cstruct" {
+  opam-version: "2.0"
+  version: "6.3.0"
+  synopsis: "Access C-like structures directly from OCaml"
+  description: """\
+Cstruct is a library and syntax extension to make it easier to access C-like
+structures directly from OCaml.  It supports both reading and writing to these
+structures, and they are accessed via the `Bigarray` module."""
+  maintainer: "anil@recoil.org"
+  authors: [
+    "Anil Madhavapeddy"
+    "Richard Mortier"
+    "Thomas Gazagnaire"
+    "Pierre Chambart"
+    "David Kaloper"
+    "Jeremy Yallop"
+    "David Scott"
+    "Mindy Preston"
+    "Thomas Leonard"
+    "Anton Kochkov"
+    "Etienne Millon"
+  ]
+  license: "ISC"
+  tags: ["org:mirage" "org:ocamllabs"]
+  homepage: "https://github.com/mirage/ocaml-cstruct"
+  doc: "https://mirage.github.io/ocaml-cstruct/"
+  bug-reports: "https://github.com/mirage/ocaml-cstruct/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "3.17"}
+    "alcotest" {with-test}
+    "fmt" {>= "0.8.9"}
+    "crowbar" {with-test & >= "0.2"}
+  ]
+  conflicts: [
+    "js_of_ocaml" {< "3.5.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-cstruct.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-cstruct/releases/download/v6.3.0/cstruct-6.3.0.tbz"
+    checksum: [
+      "sha256=956b249ddfb55fd23584c1767af28f6487033d364888217a14275d898ebd7754"
+      "sha512=71a503c7017f2d143ec8af2b8f132d1f59a0526ee4602b9a3e307e904bc18867755f87f445e4a49d995c7ca0002adfc2e3dae2f5fa6e22fb71fe85db774dede1"
+    ]
+  }
+  x-commit-hash: "b5615c144de1bd66d0c9aece1e3dc15f3ca64813"
+  x-maintenance-intent: ["(latest)"]
+}
+package "decompress" {
+  opam-version: "2.0"
+  version: "1.6.1"
+  synopsis: "Implementation of Zlib and GZip in OCaml"
+  description: """\
+Decompress is an implementation of Zlib and GZip in OCaml
+
+It provides a pure non-blocking interface to inflate and deflate data flow."""
+  maintainer: "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  authors: "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  license: "MIT"
+  homepage: "https://github.com/mirage/decompress"
+  doc: "https://mirage.github.io/decompress/"
+  bug-reports: "https://github.com/mirage/decompress/issues"
+  depends: [
+    "ocaml" {>= "4.07.0"}
+    "dune" {>= "2.8.0"}
+    "cmdliner" {>= "1.1.0"}
+    "optint" {>= "0.1.0"}
+    "checkseum" {>= "0.2.0"}
+    "bstr" {with-test & >= "0.0.4"}
+    "alcotest" {with-test & >= "1.7.0"}
+    "fmt" {with-test & >= "0.8.7"}
+    "bytesrw" {with-test}
+    "camlzip" {>= "1.10" & with-test}
+    "base64" {>= "3.0.0" & with-test}
+    "crowbar" {with-test & >= "0.2"}
+  ]
+  build: ["dune" "build" "-p" name "-j" jobs]
+  run-test: ["dune" "runtest" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/mirage/decompress.git"
+  url {
+    src:
+      "https://github.com/mirage/decompress/releases/download/v1.6.1/decompress-1.6.1.tbz"
+    checksum: [
+      "sha256=c9898cbc98535d5dd1d4d75492ec27c1105b8f6cce5f79da5d34053fda40c585"
+      "sha512=1312f2b47ac7a1842a37d62811d252a467b6eff17bbdff168af9198ef8e344a74aeceddbbf2b43fb2053e114057cc625b416b03b03347087054e3e2e529c9ad1"
+    ]
+  }
+  x-commit-hash: "fcf0892e35a3bd3fda5b7f2c2bbf88facc27a8c5"
+  x-maintenance-intent: ["(latest)"]
+}
+package "digestif" {
+  opam-version: "2.0"
+  version: "1.4.2"
+  synopsis:
+    "Hashes implementations (SHA*, RIPEMD160, BLAKE2*, BLAKE3 and MD5)"
+  description: """\
+Digestif is a toolbox to provide hashes implementations in C and OCaml.
+
+It uses the linking trick and user can decide at the end to use the C implementation or the OCaml implementation.
+
+We provides implementation of:
+ * MD5
+ * SHA1
+ * SHA224
+ * SHA256
+ * SHA384
+ * SHA512
+ * SHA3
+ * Keccak-256
+ * WHIRLPOOL
+ * BLAKE2B
+ * BLAKE2S
+ * BLAKE3
+ * RIPEMD160"""
+  maintainer: [
+    "Eyyüb Sari <eyyub.sari@epitech.eu>"
+    "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  ]
+  authors: [
+    "Eyyüb Sari <eyyub.sari@epitech.eu>"
+    "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  ]
+  license: "MIT"
+  homepage: "https://github.com/mirage/digestif"
+  doc: "https://mirage.github.io/digestif/"
+  bug-reports: "https://github.com/mirage/digestif/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "2.6.0"}
+    "eqaf"
+    "fmt" {with-test & >= "0.8.7"}
+    "alcotest" {with-test}
+    "bos" {with-test}
+    "astring" {with-test}
+    "fpath" {with-test}
+    "rresult" {with-test}
+    "ocamlfind" {with-test}
+    "crowbar" {with-test}
+  ]
+  conflicts: [
+    "mirage-xen" {< "6.0.0"}
+    "ocaml-freestanding"
+  ]
+  build: [
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  install: ["dune" "install" "-p" name] {with-test}
+  dev-repo: "git+https://github.com/mirage/digestif.git"
+  url {
+    src:
+      "https://github.com/mirage/digestif/releases/download/v1.4.2/digestif-1.4.2.tbz"
+    checksum: [
+      "sha256=0dff807a0e6f3752a1d07c796820c4a6730de3ba4789c9710befd9605138d32e"
+      "sha512=850265faf47b80c9cc5268129d180a14d7a0f8983a888c1ec4cec7942f898777ee077e9ad0797ce7d0854525d1d845eb9635327376cbcade34dbfaf3147f1dcd"
+    ]
+  }
+  x-commit-hash: "e2891e5172118ddbc1e22e50d0d54c83b6fdaa2e"
+  x-maintenance-intent: ["(latest)"]
+}
+package "domain-local-await" {
+  opam-version: "2.0"
+  version: "1.0.1"
+  synopsis: "A scheduler independent blocking mechanism"
+  description:
+    "A low level mechanism intended for writing higher level libraries that need to block in a scheduler friendly manner."
+  maintainer: "Vesa Karvonen <vesa.a.j.k@gmail.com>"
+  authors: "Vesa Karvonen <vesa.a.j.k@gmail.com>"
+  license: "ISC"
+  homepage: "https://github.com/ocaml-multicore/domain-local-await"
+  bug-reports: "https://github.com/ocaml-multicore/domain-local-await/issues"
+  depends: [
+    "dune" {>= "3.8"}
+    "ocaml" {>= "4.12.0"}
+    "thread-table" {>= "1.0.0"}
+    "alcotest" {>= "1.7.0" & with-test}
+    "mdx" {>= "2.3.0" & with-test}
+    "ocaml-version" {>= "3.6.1" & with-test}
+    "domain_shims" {>= "0.1.0" & with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test & os != "macos"}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-multicore/domain-local-await.git"
+  url {
+    src:
+      "https://github.com/ocaml-multicore/domain-local-await/releases/download/1.0.1/domain-local-await-1.0.1.tbz"
+    checksum: [
+      "sha256=2952113c53cb07e2b054b2dc86ce72939131dab8207c8f3139adb23e64cdfa6f"
+      "sha512=6f9805fc032f8afcfba2b0df11b48482c6af14d63f825b09e49e31f9cfc1b196c74981a5b4682ca862e300f9a931b16c6396bd7921513add586df98ba9958ec5"
+    ]
+  }
+  x-commit-hash: "2028ac338517b91fa93072486d03769d56b3f4df"
+}
+package "domain-name" {
+  opam-version: "2.0"
+  version: "0.5.0"
+  synopsis: "RFC 1035 Internet domain names"
+  description: """\
+A domain name is a sequence of labels separated by dots, such as `foo.example`.
+Each label may contain any bytes. The length of each label may not exceed 63
+charactes.  The total length of a domain name is limited to 253 (byte
+representation is 255), but other protocols (such as SMTP) may apply even
+smaller limits.  A domain name label is case preserving, comparison is done in a
+case insensitive manner."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: "Hannes Mehnert <hannes@mehnert.org>"
+  license: "ISC"
+  homepage: "https://github.com/hannesm/domain-name"
+  doc: "https://hannesm.github.io/domain-name/doc"
+  bug-reports: "https://github.com/hannesm/domain-name/issues"
+  depends: [
+    "ocaml" {>= "4.04.2"}
+    "dune" {>= "1.0"}
+    "alcotest" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/hannesm/domain-name.git"
+  url {
+    src:
+      "https://github.com/hannesm/domain-name/releases/download/v0.5.0/domain-name-0.5.0.tbz"
+    checksum: [
+      "sha256=9ec7ae2c22772c150b84cfa3f21d9bf25fae14a796f31e20df52d86f46499d89"
+      "sha512=923acab434ebb197f44075711030fd1b7f61783e20cc6f74387ce0acf1bc5f48eb8a8a5e29d3440e7c249ab00673e250ddfdc7e53d71c5a1613f1dbb557c0ae1"
+    ]
+  }
+  x-commit-hash: "44c56e8fd947ea980730789a1cc729074abc7ef9"
+  x-maintenance-intent: ["(latest)"]
+}
+package "dune" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Fast, portable, and opinionated build system"
+  description: """\
+Dune is a build system that was designed to simplify the release of
+Jane Street packages. It reads metadata from "dune" files following a
+very simple s-expression syntax.
+
+Dune is fast, has very low-overhead, and supports parallel builds on
+all platforms. It has no system dependencies; all you need to build
+dune or packages using dune is OCaml. You don't need make or bash
+as long as the packages themselves don't use bash explicitly.
+
+Dune is composable; supporting multi-package development by simply
+dropping multiple repositories into the same directory.
+
+Dune also supports multi-context builds, such as building against
+several opam roots/switches simultaneously. This helps maintaining
+packages across several versions of OCaml and gives cross-compilation
+for free."""
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    ("ocaml" {>= "4.14"} |
+     ("ocaml" {>= "4.02" & < "4.14~~"} & "ocamlfind-secondary" &
+      "ocaml-secondary-compiler" {>= "4.14"}))
+    "base-unix"
+    "base-threads"
+    "lwt" {with-dev-setup & os != "win32"}
+    "cinaps" {with-dev-setup}
+    "csexp" {with-dev-setup & >= "1.3.0"}
+    "js_of_ocaml" {with-dev-setup & >= "6.4" & os != "win32"}
+    "js_of_ocaml-compiler" {with-dev-setup & >= "6.4" & os != "win32"}
+    "mdx" {with-dev-setup & >= "2.3.0" & os != "win32"}
+    "menhir" {with-dev-setup & os != "win32"}
+    "ocamlfind" {with-dev-setup & os != "win32"}
+    "odoc" {with-dev-setup & >= "3.2.0" & os != "win32"}
+    "ppx_expect" {with-dev-setup & >= "v0.17" & os != "win32"}
+    "ppx_optcomp" {with-dev-setup}
+    "spawn" {with-dev-setup}
+    "ppx_inline_test" {with-dev-setup & os != "win32"}
+    "ppxlib" {with-dev-setup & >= "0.37.0" & os != "win32"}
+    "ctypes" {with-dev-setup & os != "win32"}
+    "utop" {with-dev-setup & >= "2.6.0" & os != "win32"}
+    "melange" {with-dev-setup & >= "7.0.0" & os != "win32"}
+    "conf-git-daemon" {with-test}
+  ]
+  conflicts: [
+    "merlin" {< "3.4.0"}
+    "ocaml-lsp-server" {< "1.3.0"}
+    "dune-configurator" {< "2.3.0"}
+    "odoc" {< "2.0.1"}
+    "dune-release" {< "2.0.0"}
+    "js_of_ocaml-compiler" {< "3.6.0"}
+    "jbuilder" {= "transition"}
+  ]
+  build: [
+    ["ocaml" "boot/bootstrap.ml" "-j" jobs]
+    [
+      "./_boot/dune.exe"
+      "build"
+      "dune.install"
+      "--release"
+      "--profile"
+      "dune-bootstrap"
+      "-j"
+      jobs
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["(latest)"]
+}
+package "dune-compiledb" {
+  opam-version: "2.0"
+  version: "0.6.0"
+  synopsis: "Generate compile_commands.json from dune rules"
+  description:
+    "Generates a compile_commands.json from dune rules that can be used by language server like 'clangd', or static analyzers like 'goblint'. Works with generated headers."
+  maintainer: "Edwin Török <edwin.torok@cloud.com>"
+  authors: "Edwin Török <edwin.torok@cloud.com>"
+  license: "LGPL-2.1-or-later"
+  homepage: "https://github.com/edwintorok/dune-compiledb"
+  bug-reports: "https://github.com/edwintorok/dune-compiledb/issues"
+  depends: [
+    "dune" {>= "2.7"}
+    "ocaml" {>= "4.08"}
+    "ezjsonm" {>= "1.0.0"}
+    "sexplib"
+    "sexplib0"
+    "fpath" {>= "0.7.1"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/edwintorok/dune-compiledb.git"
+  url {
+    src:
+      "https://github.com/edwintorok/dune-compiledb/releases/download/0.6.0/dune-compiledb-0.6.0.tbz"
+    checksum: [
+      "sha256=f5e74fd4c2af89df731f53832d8388592d44fed9f50d6d82ba8f71ea1e8ff9ff"
+      "sha512=74e50c759ef50ce13d0f1a424f91176f1327349d6c1b97d0a20c848417920c1490ff7d5a8cabc541b1409a6a6e488f807e34c3cf7ac0d9866938bd43eab08de8"
+    ]
+  }
+  x-commit-hash: "4dc9c5da20e60a6b850bd3abb67dddf918f71a8b"
+}
+package "dune-configurator" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Helper library for gathering system configuration"
+  description: """\
+dune-configurator is a small library that helps writing OCaml scripts that
+test features available on the system, in order to generate config.h
+files for instance.
+Among other things, dune-configurator allows one to:
+- test if a C program compiles
+- query pkg-config
+- import #define from OCaml header files
+- generate config.h file"""
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "ocaml" {>= "4.14"}
+    "base-unix"
+    "csexp" {>= "1.5.0"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["(latest)"]
+}
+package "dune-private-libs" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Private libraries of Dune"
+  description: """\
+!!!!!!!!!!!!!!!!!!!!!!
+!!!!! DO NOT USE !!!!!
+!!!!!!!!!!!!!!!!!!!!!!
+
+This package contains code that is shared between various dune-xxx
+packages. However, it is not meant for public consumption and provides
+no stability guarantee."""
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "csexp" {>= "1.5.0"}
+    "pp" {>= "1.1.0"}
+    "dyn" {= version}
+    "stdune" {= version}
+    "ocaml" {>= "4.14"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["none"]
+}
+package "dune-site" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Embed locations information inside executable and libraries"
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "dune-private-libs" {= version}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["(latest)"]
+}
+package "duration" {
+  opam-version: "2.0"
+  version: "0.3.1"
+  synopsis: "Conversions to various time units"
+  description: """\
+A duration is represented in nanoseconds as an unsigned 64 bit integer.  This
+has a range of up to 584 years.  Functions provided check the input and raise
+on negative or out of bound input."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: "Hannes Mehnert <hannes@mehnert.org>"
+  license: "ISC"
+  homepage: "https://github.com/hannesm/duration"
+  doc: "https://hannesm.github.io/duration/doc"
+  bug-reports: "https://github.com/hannesm/duration/issues"
+  depends: [
+    "ocaml" {>= "4.04.2"}
+    "dune" {>= "1.0"}
+    "alcotest" {with-test & >= "0.8.1"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/hannesm/duration.git"
+  url {
+    src:
+      "https://github.com/hannesm/duration/releases/download/v0.3.1/duration-0.3.1.tbz"
+    checksum: [
+      "sha256=cd88da693951e1212ea83e24ce17f767e95a39a9ce2adda0654b32d75ce68c13"
+      "sha512=248fec8ba9ebf6ac7cc91055307496658974e402bb9de6d37027fbe51b6708247530392cc60f954cf8d7ed8a03ce0d2da440fbd9f8720e398a446e0a43f590ad"
+    ]
+  }
+  x-commit-hash: "7bf34d3c03586b9a8680a617f2b3a30f16513710"
+  x-maintenance-intent: ["(latest)"]
+}
+package "dyn" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Dynamic type"
+  description: "Dynamic type"
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "ocaml" {>= "4.14"}
+    "ordering" {= version}
+    "pp" {>= "1.1.0"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["none"]
+}
+package "eio" {
+  opam-version: "2.0"
+  version: "1.6"
+  synopsis: "Effect-based direct-style IO API for OCaml"
+  description: "An effect-based IO API for multicore OCaml with fibers."
+  maintainer: "anil@recoil.org"
+  authors: ["Anil Madhavapeddy" "Thomas Leonard"]
+  license: "ISC"
+  homepage: "https://github.com/ocaml-multicore/eio"
+  doc: "https://ocaml-multicore.github.io/eio/"
+  bug-reports: "https://github.com/ocaml-multicore/eio/issues"
+  depends: [
+    "dune" {>= "3.9"}
+    "ocaml" {>= "5.2.0"}
+    "bigstringaf" {>= "0.9.0"}
+    "cstruct" {>= "6.0.1"}
+    "lwt-dllist"
+    "optint" {>= "0.1.0"}
+    "psq" {>= "0.2.0"}
+    "fmt" {>= "0.8.9"}
+    "hmap" {>= "0.8.1"}
+    "domain-local-await" {>= "0.1.0"}
+    "crowbar" {>= "0.2" & with-test}
+    "mtime" {>= "2.0.0"}
+    "mdx" {>= "2.4.1" & with-test}
+    "lintcstubs-arity" {with-test}
+    "dscheck" {>= "0.1.0" & with-test}
+    "odoc" {with-doc}
+  ]
+  conflicts: [
+    "seq" {< "0.3"}
+  ]
+  build: [
+    "dune"
+    "build"
+    "-p"
+    name
+    "-j"
+    jobs
+    "@install"
+    "@runtest" {with-test}
+    "@doc" {with-doc}
+  ]
+  dev-repo: "git+https://github.com/ocaml-multicore/eio.git"
+  url {
+    src:
+      "https://github.com/ocaml-multicore/eio/releases/download/v1.6/eio-1.6.tbz"
+    checksum: [
+      "sha256=c1f04986b401094176494863dde1ca9b292b59fdc679a9d7023e558d80fb5b15"
+      "sha512=92ed8cf20300b8a4e0141bdbc373c0803c5a24530cb65852637d905fff4a5b956a8859a00a424034ff78c1112da9b0391194bcd558326168bdebd1ce683a8890"
+    ]
+  }
+  x-commit-hash: "1fc0efa41ccfb3818b09f54feec90ec29b47f1b6"
+  x-extra-doc-deps: [
+    "eio_main" {= version}
+    "bigstring"
+  ]
+}
+package "eio_main" {
+  opam-version: "2.0"
+  version: "1.6"
+  synopsis: "Effect-based direct-style IO mainloop for OCaml"
+  description: "Selects an appropriate Eio backend for the current platform."
+  maintainer: "anil@recoil.org"
+  authors: ["Anil Madhavapeddy" "Thomas Leonard"]
+  license: "ISC"
+  homepage: "https://github.com/ocaml-multicore/eio"
+  doc: "https://ocaml-multicore.github.io/eio/"
+  bug-reports: "https://github.com/ocaml-multicore/eio/issues"
+  depends: [
+    "dune" {>= "3.9"}
+    "mdx" {>= "2.4.1" & with-test}
+    "kcas" {>= "0.3.0" & with-test}
+    "yojson" {>= "2.0.2" & with-test}
+    "eio_linux"
+      {= version & os = "linux" &
+       (os-distribution != "centos" | os-version > "7")}
+    "eio_posix" {= version & os != "win32"}
+    "eio_windows" {= version & os = "win32"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    "dune"
+    "build"
+    "-p"
+    name
+    "-j"
+    jobs
+    "@install"
+    "@runtest" {with-test}
+    "@doc" {with-doc}
+  ]
+  dev-repo: "git+https://github.com/ocaml-multicore/eio.git"
+  url {
+    src:
+      "https://github.com/ocaml-multicore/eio/releases/download/v1.6/eio-1.6.tbz"
+    checksum: [
+      "sha256=c1f04986b401094176494863dde1ca9b292b59fdc679a9d7023e558d80fb5b15"
+      "sha512=92ed8cf20300b8a4e0141bdbc373c0803c5a24530cb65852637d905fff4a5b956a8859a00a424034ff78c1112da9b0391194bcd558326168bdebd1ce683a8890"
+    ]
+  }
+  x-ci-accept-failures: ["macos-homebrew"]
+  x-commit-hash: "1fc0efa41ccfb3818b09f54feec90ec29b47f1b6"
+  x-extra-doc-deps: [
+    "eio_main" {= version}
+  ]
+}
+package "eio_posix" {
+  opam-version: "2.0"
+  version: "1.6"
+  synopsis: "Eio implementation for POSIX systems"
+  description: "An Eio implementation for most Unix-like platforms"
+  maintainer: "anil@recoil.org"
+  authors: ["Anil Madhavapeddy" "Thomas Leonard"]
+  license: "ISC"
+  homepage: "https://github.com/ocaml-multicore/eio"
+  doc: "https://ocaml-multicore.github.io/eio/"
+  bug-reports: "https://github.com/ocaml-multicore/eio/issues"
+  depends: [
+    "dune" {>= "3.9"}
+    "eio" {= version}
+    "iomux" {>= "0.2"}
+    "mdx" {>= "2.4.1" & with-test}
+    "lintcstubs-arity" {with-test}
+    "conf-bash" {with-test}
+    "fmt" {>= "0.8.9"}
+    "odoc" {with-doc}
+  ]
+  available: os != "win32"
+  build: [
+    "dune"
+    "build"
+    "-p"
+    name
+    "-j"
+    jobs
+    "@install"
+    "@runtest" {with-test}
+    "@doc" {with-doc}
+  ]
+  dev-repo: "git+https://github.com/ocaml-multicore/eio.git"
+  url {
+    src:
+      "https://github.com/ocaml-multicore/eio/releases/download/v1.6/eio-1.6.tbz"
+    checksum: [
+      "sha256=c1f04986b401094176494863dde1ca9b292b59fdc679a9d7023e558d80fb5b15"
+      "sha512=92ed8cf20300b8a4e0141bdbc373c0803c5a24530cb65852637d905fff4a5b956a8859a00a424034ff78c1112da9b0391194bcd558326168bdebd1ce683a8890"
+    ]
+  }
+  x-commit-hash: "1fc0efa41ccfb3818b09f54feec90ec29b47f1b6"
+  x-extra-doc-deps: [
+    "eio_main" {= version}
+  ]
+}
+package "eqaf" {
+  opam-version: "2.0"
+  version: "0.10"
+  synopsis: "Constant-time equal function on string"
+  description:
+    "This package provides an equal function on string in constant-time to avoid timing-attack with crypto stuff."
+  maintainer: "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  authors: "Romain Calascibetta <romain.calascibetta@gmail.com>"
+  license: "MIT"
+  homepage: "https://github.com/mirage/eqaf"
+  doc: "https://mirage.github.io/eqaf/"
+  bug-reports: "https://github.com/mirage/eqaf/issues"
+  depends: [
+    "ocaml" {>= "4.07.0" & (< "5.5" | !with-test)}
+    "dune" {>= "2.0"}
+    "base64" {with-test & >= "3.0.0"}
+    "alcotest" {with-test}
+    "crowbar" {with-test}
+    "fmt" {with-test & >= "0.8.7"}
+    "bechamel" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" "1" "--no-buffer" "--verbose"]
+      {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/eqaf.git"
+  url {
+    src:
+      "https://github.com/mirage/eqaf/releases/download/v0.10/eqaf-0.10.tbz"
+    checksum: [
+      "sha256=67d1369c57c4d2d14a10d02632d45e355224abeb98aec08979c0bae5843092ee"
+      "sha512=7f75b5d5667e3605f8d95e2d6fda40953129033e6a342ee2c98ee4135c2428e1db87547971868605ab989374757c47c21c5397d4c3da578952d716826a156979"
+    ]
+  }
+  x-commit-hash: "7bec047f8bfa1a233d24fc4a4b77e8eb18988155"
+}
+package "ezjsonm" {
+  opam-version: "2.0"
+  version: "1.3.0"
+  synopsis: "Simple interface on top of the Jsonm JSON library"
+  description: """\
+Ezjsonm provides more convenient (but far less flexible)
+input and output functions that go to and from `string` values.
+This avoids the need to write signal code, which is useful for
+quick scripts that manipulate JSON.
+
+More advanced users should go straight to the Jsonm library and
+use it directly, rather than be saddled with the Ezjsonm interface."""
+  maintainer: "thomas@gazagnaire.org"
+  authors: "Thomas Gazagnaire"
+  license: "ISC"
+  tags: ["org:mirage" "org:ocamllabs"]
+  homepage: "https://github.com/mirage/ezjsonm"
+  doc: "https://mirage.github.io/ezjsonm/"
+  bug-reports: "https://github.com/mirage/ezjsonm/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "2.0"}
+    "alcotest" {with-test & >= "1.5.0"}
+    "jsonm" {>= "1.0.0"}
+    "uutf"
+    "js_of_ocaml-compiler" {with-test}
+    "conf-npm" {with-test}
+    "sexplib0"
+    "hex"
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/mirage/ezjsonm.git"
+  url {
+    src:
+      "https://github.com/mirage/ezjsonm/releases/download/v1.3.0/ezjsonm-1.3.0.tbz"
+    checksum: [
+      "sha256=08633e0f0e767a8ae81935ca7e74f1693b85a79c4502d568eedff5170f0cd77b"
+      "sha512=b731036384115603af9187464695418d27b7cf6f763c8dbc0812db62a7657cac1b6019d3b205b1c95ae81b7dab0bd4037390d977ee8c122bef29a9ddef771e18"
+    ]
+  }
+  x-commit-hash: "a2b724b3bb084ce5045aca6f3431bf1abb096b6f"
+}
+package "fmt" {
+  opam-version: "2.0"
+  version: "0.11.0"
+  synopsis: "OCaml Format pretty-printer combinators"
+  description: """\
+Fmt exposes combinators to devise `Format` pretty-printing functions.
+
+Fmt depends only on the OCaml standard library. The optional `Fmt_tty`
+library that allows to setup formatters for terminal color output
+depends on the Unix library. The optional `Fmt_cli` library that
+provides command line support for Fmt depends on [`cmdliner`].
+
+Fmt is distributed under the ISC license.
+
+Home page: <http://erratique.ch/software/fmt>
+
+[`cmdliner`]: http://erratique.ch/software/cmdliner"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The fmt programmers"
+  license: "ISC"
+  tags: ["string" "format" "pretty-print" "org:erratique"]
+  homepage: "https://erratique.ch/software/fmt"
+  doc: "https://erratique.ch/software/fmt/doc/"
+  bug-reports: "https://github.com/dbuenzli/fmt/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.1.0"}
+  ]
+  depopts: ["base-unix" "cmdliner"]
+  conflicts: [
+    "cmdliner" {< "1.3.0"}
+  ]
+  build: [
+    "ocaml"
+    "pkg/pkg.ml"
+    "build"
+    "--dev-pkg"
+    "%{dev}%"
+    "--with-base-unix"
+    "%{base-unix:installed}%"
+    "--with-cmdliner"
+    "%{cmdliner:installed}%"
+  ]
+  dev-repo: "git+https://erratique.ch/repos/fmt.git"
+  url {
+    src: "https://erratique.ch/software/fmt/releases/fmt-0.11.0.tbz"
+    checksum:
+      "sha512=3f40155fc6a7315202e410585964307d63416c8001fd243667ed9d8d1a02b67deecacb25e9c2feb409c537bbdfb7817d91168de4ddd643532ff51d6c1c696a4a"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "fpath" {
+  opam-version: "2.0"
+  version: "0.7.3"
+  synopsis: "File system paths for OCaml"
+  description: """\
+Fpath is an OCaml module for handling file system paths with POSIX or
+Windows conventions. Fpath processes paths without accessing the file
+system and is independent from any system library.
+
+Fpath depends on [Astring][astring] and is distributed under the ISC
+license.
+
+[astring]: http://erratique.ch/software/astring"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The fpath programmers"
+  license: "ISC"
+  tags: ["file" "system" "path" "org:erratique"]
+  homepage: "https://erratique.ch/software/fpath"
+  doc: "https://erratique.ch/software/fpath/doc"
+  bug-reports: "https://github.com/dbuenzli/fpath/issues"
+  depends: [
+    "ocaml" {>= "4.03.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "0.9.0"}
+    "astring"
+  ]
+  build: [
+    "ocaml"
+    "pkg/pkg.ml"
+    "build"
+    "--dev-pkg=true" {dev}
+  ]
+  dev-repo: "git+https://erratique.ch/repos/fpath.git"
+  url {
+    src: "https://erratique.ch/software/fpath/releases/fpath-0.7.3.tbz"
+    checksum: [
+      "sha256=12b08ff192d037d9b6d69e9ca19d1d385184f20b3237c27231e437ac81ace70f"
+      "md5=0740b530e8fed5b0adc5eee8463cfc2f"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "fs-io" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "File System Operations"
+  description: "Misc. Collection of File System Operations"
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "base-unix"
+    "ocaml" {>= "4.14"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["none"]
+}
+package "gmap" {
+  opam-version: "2.0"
+  version: "0.3.0"
+  synopsis: "Heterogenous maps over a GADT"
+  description: """\
+Gmap exposes the functor `Make` which takes a key type (a
+[GADT](https://en.wikipedia.org/wiki/Generalized_algebraic_data_type) 'a key)
+and outputs a type-safe Map where each 'a key is associated with a 'a value.
+This removes the need for additional packing.  It uses OCaml's stdlib
+[Map](http://caml.inria.fr/pub/docs/manual-ocaml/libref/Map.html) data
+structure."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: "Hannes Mehnert <hannes@mehnert.org>"
+  license: "ISC"
+  homepage: "https://github.com/hannesm/gmap"
+  doc: "https://hannesm.github.io/gmap/doc"
+  bug-reports: "https://github.com/hannesm/gmap/issues"
+  depends: [
+    "ocaml" {>= "4.04.2"}
+    "dune" {>= "1.0"}
+    "alcotest" {with-test}
+    "fmt" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/hannesm/gmap.git"
+  url {
+    src:
+      "https://github.com/hannesm/gmap/releases/download/0.3.0/gmap-0.3.0.tbz"
+    checksum: [
+      "sha256=04dd9e6226ac8f8fb4ccb6021048702e34a482fb9c1d240d3852829529507c1c"
+      "sha512=71616981f5a15d6b2a47e18702083e52e81f6547076085b1489f676f50b0cc47c7c2c4fa19cb581e2878dc3d4f7133d0c50d8b51a8390be0e6e30318907d81d3"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "hex" {
+  opam-version: "2.0"
+  version: "1.5.0"
+  synopsis: "Library providing hexadecimal converters"
+  description: """\
+```ocaml
+# #require "hex";;
+# Hex.of_string "Hello world!";;
+- : Hex.t = "48656c6c6f20776f726c6421"
+# Hex.to_string "dead-beef";;
+- : string = "ޭ��"
+# Hex.hexdump (Hex.of_string "Hello world!
+")
+00000000: 4865 6c6c 6f20 776f 726c 6421 0a        Hello world!.
+- : unit = ()
+```"""
+  maintainer: "thomas@gazagnaire.org"
+  authors: ["Thomas Gazagnaire" "Trevor Summers Smith"]
+  license: "ISC"
+  homepage: "https://github.com/mirage/ocaml-hex"
+  doc: "https://mirage.github.io/ocaml-hex/"
+  bug-reports: "https://github.com/mirage/ocaml-hex/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "1.0"}
+    "cstruct" {>= "1.7.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-hex.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-hex/releases/download/v1.5.0/hex-1.5.0.tbz"
+    checksum: [
+      "sha256=2e67eeca1b03049307a30831b5cd694bcb2d3e7f2a6b4fb597fbdb647351b4dc"
+      "sha512=baa09b47a90f0a54ad2becfb272f0674219e4fc0c03559deff26aaf13ccd59258b31bf98e56c44a5a8fa03437e3eba2bf5f0cd76e52d184d26cfb1170c490462"
+    ]
+  }
+  x-commit-hash: "036cdf98cd20109f3f1408b816e59b21e9da294b"
+  x-maintenance-intent: ["(latest)"]
+}
+package "hmap" {
+  opam-version: "2.0"
+  version: "0.8.1"
+  synopsis: "Heterogeneous value maps for OCaml"
+  description: """\
+Hmap provides heterogeneous value maps for OCaml. These maps bind keys
+to values with arbitrary types. Keys witness the type of the value
+they are bound to which allows to add and lookup bindings in a type
+safe manner.
+
+Hmap has no dependency and is distributed under the ISC license."""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  license: "ISC"
+  tags: ["data-structures" "org:erratique"]
+  homepage: "http://erratique.ch/software/hmap"
+  doc: "http://erratique.ch/software/hmap/doc"
+  bug-reports: "http://github.com/dbuenzli/hmap/issues"
+  depends: [
+    "ocaml" {>= "4.02.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--pinned" "%{pinned}%"]
+  dev-repo: "git+http://erratique.ch/repos/hmap.git"
+  url {
+    src: "http://erratique.ch/software/hmap/releases/hmap-0.8.1.tbz"
+    checksum: [
+      "sha256=6a00db1b12b6f55e1b2419f206fdfbaa669e14b51c78f8ac3cffa0a58897be83"
+      "md5=04169252265a11d852e1547445177196"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "http" {
+  opam-version: "2.0"
+  version: "6.3.0"
+  synopsis: "Type definitions of HTTP essentials"
+  description: """\
+This package contains essential type definitions used in Cohttp. It is designed
+to have no dependencies and make it easy for other packages to easily
+interoperate with Cohttp."""
+  maintainer: "Anil Madhavapeddy <anil@recoil.org>"
+  authors: [
+    "Anil Madhavapeddy"
+    "Stefano Zacchiroli"
+    "David Sheets"
+    "Thomas Gazagnaire"
+    "David Scott"
+    "Rudi Grinberg"
+    "Andy Ray"
+    "Anurag Soni"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/mirage/ocaml-cohttp"
+  doc: "https://mirage.github.io/ocaml-cohttp/"
+  bug-reports: "https://github.com/mirage/ocaml-cohttp/issues"
+  depends: [
+    "dune" {>= "3.8"}
+    "ocaml" {>= "4.08"}
+    "ppx_expect" {with-test & >= "v0.17.0"}
+    "alcotest" {with-test & >= "1.7.0"}
+    "base_quickcheck" {with-test}
+    "ppx_assert" {with-test}
+    "ppx_sexp_conv" {with-test}
+    "ppx_compare" {with-test}
+    "ppx_here" {with-test}
+    "crowbar" {with-test & >= "0.2"}
+    "sexplib0" {with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@http/runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-cohttp.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-cohttp/releases/download/v6.3.0/cohttp-6.3.0.tbz"
+    checksum: [
+      "sha256=31130f68a9f0a5cd8d71b55f042456e6d35bf8b7ab6a71ab6d7bd7dbdb607b24"
+      "sha512=1b14571b8aef12ae51f94eb7e94a8fc6e26b64dffedd86f8f9c237479b980395a2424ca7a9ce3dc285608bce770170688e86b4ba6da82370ca5fe7a9649cd19f"
+    ]
+  }
+  x-commit-hash: "7b77cc7f18778967cbe3f64742290f268782fb7d"
+  x-maintenance-intent: ["(latest)"]
+}
+package "iomux" {
+  opam-version: "2.0"
+  version: "0.4"
+  synopsis: "IO Multiplexer bindings"
+  description:
+    "Low level bindings for Unix IO Multiplexers (poll/ppoll/kevent/epoll)"
+  maintainer: "OCaml Multicore Team"
+  authors: "Christiano Haesbaert"
+  license: "ISC"
+  tags: ["io" "multiplexing" "poll" "ppoll" "epoll" "kevent" "kqueue"]
+  homepage: "https://github.com/ocaml-multicore/ocaml-iomux"
+  doc: "https://ocaml-multicore.github.io/ocaml-iomux"
+  bug-reports: "https://github.com/ocaml-multicore/ocaml-iomux/issues"
+  depends: [
+    "ocaml" {>= "4.08"}
+    "dune" {>= "3.19"}
+    "dune-configurator"
+    "alcotest" {with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-multicore/ocaml-iomux.git"
+  url {
+    src:
+      "https://github.com/ocaml-multicore/ocaml-iomux/releases/download/v0.4/iomux-0.4.tbz"
+    checksum: [
+      "sha256=1e393fae559476848c5c70525076b11070e806a549eebae084b046a9772bab35"
+      "sha512=352c7d92cbc6048cbac2d0b94d1b4e8e81dc20ff2482cad6ed4fc352ac77fcbafb6a6bebb6206967e6a2e215c8b221d38c3ea33cb842153a7e2662bd5780d4b4"
+    ]
+  }
+  x-commit-hash: "c2c89ea0198e8119f75766359211d5a3d961535a"
+  x-maintenance-intent: ["(latest)"]
+}
+package "ipaddr" {
+  opam-version: "2.0"
+  version: "5.6.2"
+  synopsis:
+    "A library for manipulation of IP (and MAC) address representations"
+  description: """\
+Features:
+ * Depends only on sexplib (conditionalization under consideration)
+ * ounit2-based tests
+ * IPv4 and IPv6 support
+ * IPv4 and IPv6 CIDR prefix support
+ * IPv4 and IPv6 [CIDR-scoped address](http://tools.ietf.org/html/rfc4291#section-2.3) support
+ * `Ipaddr.V4` and `Ipaddr.V4.Prefix` modules are `Map.OrderedType`
+ * `Ipaddr.V6` and `Ipaddr.V6.Prefix` modules are `Map.OrderedType`
+ * `Ipaddr` and `Ipaddr.Prefix` modules are `Map.OrderedType`
+ * `Ipaddr_unix` in findlib subpackage `ipaddr.unix` provides compatibility with the standard library `Unix` module
+ * `Ipaddr_top` in findlib subpackage `ipaddr.top` provides top-level pretty printers (requires compiler-libs default since OCaml 4.0)
+ * IP address scope classification
+ * IPv4-mapped addresses in IPv6 (::ffff:0:0/96) are an embedding of IPv4
+ * MAC-48 (Ethernet) address support
+ * `Macaddr` is a `Map.OrderedType`
+ * All types have sexplib serializers/deserializers"""
+  maintainer: "anil@recoil.org"
+  authors: ["David Sheets" "Anil Madhavapeddy" "Hugo Heuzard"]
+  license: "ISC"
+  tags: ["org:mirage" "org:xapi-project"]
+  homepage: "https://github.com/mirage/ocaml-ipaddr"
+  doc: "https://mirage.github.io/ocaml-ipaddr/"
+  bug-reports: "https://github.com/mirage/ocaml-ipaddr/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "1.9.0"}
+    "macaddr" {= version}
+    "domain-name" {>= "0.3.0"}
+    "ounit2" {with-test}
+    "ppx_sexp_conv" {with-test & >= "v0.9.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-ipaddr.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-ipaddr/releases/download/v5.6.2/ipaddr-5.6.2.tbz"
+    checksum: [
+      "sha256=08a3fa6e6411490b6661e5b10229ea9ec6b8c3738e9f6b255859b13f145be136"
+      "sha512=719f32fd5a5c854ff5af2c668d20f9c4de4659a3d7d03d260e537ab402d9dd85a5350e611bfc3b8df10f6be02b5941d55a96cd2b4dccc0ad2710c95a51373bd8"
+    ]
+  }
+  x-commit-hash: "8332fff3deda91b231c6f90c03b8aba5c355f0c9"
+  x-maintenance-intent: ["(latest)"]
+}
+package "jsonm" {
+  opam-version: "2.0"
+  version: "1.0.2"
+  synopsis: "Non-blocking streaming JSON codec for OCaml"
+  description: """\
+Jsonm is a non-blocking streaming codec to decode and encode the JSON
+data format. It can process JSON text without blocking on IO and
+without a complete in-memory representation of the data.
+
+The alternative "uncut" codec also processes whitespace and
+(non-standard) JSON with JavaScript comments.
+
+Jsonm is made of a single module and depends on [Uutf][uutf]. It is distributed
+under the ISC license.
+
+[uutf]: http://erratique.ch/software/uutf
+
+Home page: http://erratique.ch/software/jsonm  
+Contact: Daniel Bünzli `<daniel.buenzl i@erratique.ch>`"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The jsonm programmers"
+  license: "ISC"
+  tags: ["json" "codec" "org:erratique"]
+  homepage: "https://erratique.ch/software/jsonm"
+  doc: "https://erratique.ch/software/jsonm/doc/"
+  bug-reports: "https://github.com/dbuenzli/jsonm/issues"
+  depends: [
+    "ocaml" {>= "4.05.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.0.3"}
+    "uutf" {> "1.0.0"}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--dev-pkg" "%{dev}%"]
+  dev-repo: "git+https://erratique.ch/repos/jsonm.git"
+  url {
+    src: "https://erratique.ch/software/jsonm/releases/jsonm-1.0.2.tbz"
+    checksum:
+      "sha512=0072f5c31080202ed1cb996a8530d72c882723f26b597f784441033f59338ba8c0cbabf901794d5b1ae749a54af4d7ebf7b47987db43488c7f6ac7fe191a042f"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "jsont" {
+  opam-version: "2.0"
+  version: "0.4.0"
+  synopsis: "Declarative JSON data manipulation for OCaml"
+  description: """\
+Jsont is an OCaml library for declarative JSON data manipulation. It
+provides:
+
+- Combinators for describing JSON data using the OCaml values of your
+  choice. The descriptions can be used by generic functions to
+  decode, encode, query and update JSON data without having to
+  construct a generic JSON representation.
+- A JSON codec with optional text location tracking and layout
+  preservation. The codec is compatible with effect-based concurrency.
+
+The descriptions are independent from the codec and can be used by
+third-party processors or codecs.
+
+Jsont is distributed under the ISC license. It has no dependencies.
+The codec is optional and depends on the [`bytesrw`] library. The JavaScript
+support is optional and depends on the [`brr`] library. The type gist
+support is optional and depends on the [`typegist`] library.
+
+Homepage: <https://erratique.ch/software/jsont/>
+
+[`bytesrw`]: https://erratique.ch/software/bytesrw
+[`brr`]: https://erratique.ch/software/brr
+[`typegist`]: https://erratique.ch/software/typegist"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The jsont programmers"
+  license: "ISC"
+  tags: ["json" "codec" "org:erratique"]
+  homepage: "https://erratique.ch/software/jsont"
+  doc: "https://erratique.ch/software/jsont/doc"
+  bug-reports: "https://github.com/dbuenzli/jsont/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.1.0"}
+    "b0" {dev & with-test}
+  ]
+  depopts: ["cmdliner" "brr" "bytesrw" "typegist"]
+  conflicts: [
+    "cmdliner" {< "1.3.0"}
+    "brr" {< "0.0.6"}
+  ]
+  build: [
+    "ocaml"
+    "pkg/pkg.ml"
+    "build"
+    "--dev-pkg"
+    "%{dev}%"
+    "--with-cmdliner"
+    "%{cmdliner:installed}%"
+    "--with-bytesrw"
+    "%{bytesrw:installed}%"
+    "--with-brr"
+    "%{brr:installed}%"
+    "--with-typegist"
+    "%{typegist:installed}%"
+  ]
+  dev-repo: "git+https://erratique.ch/repos/jsont.git"
+  url {
+    src: "https://erratique.ch/software/jsont/releases/jsont-0.4.0.tbz"
+    checksum:
+      "sha512=5fa106aa3f610888b9c4034fe72aedd2dff37f53850bdcf155e7cd135fb3e46b08d6df3e57cd254a5142989d8bf9c6b15f34166a34841d0f5c7a2587bbbca302"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "kdf" {
+  opam-version: "2.0"
+  version: "1.1.2"
+  synopsis:
+    "Key Derivation Functions: HKDF RFC 5869, PBKDF RFC 2898, SCRYPT RFC 7914"
+  description: """\
+A pure OCaml implementation of [scrypt](https://tools.ietf.org/html/rfc7914),
+[PBKDF 1 and 2 as defined by PKCS#5](https://tools.ietf.org/html/rfc2898),
+and [HKDF](https://tools.ietf.org/html/rfc5869)."""
+  maintainer: [
+    "Alfredo Beaumont <alfredo.beaumont@gmail.com>"
+    "Hannes Mehnert <hannes@mehnert.org>"
+  ]
+  authors: [
+    "Alfredo Beaumont <alfredo.beaumont@gmail.com>"
+    "Sonia Meruelo <smeruelo@gmail.com>"
+    "Hannes Mehnert <hannes@mehnert.org>"
+  ]
+  license: "BSD-2-Clause"
+  homepage: "https://github.com/robur-coop/kdf"
+  doc: "https://robur-coop.github.io/kdf/doc"
+  bug-reports: "https://github.com/robur-coop/kdf/issues"
+  depends: [
+    "ocaml" {>= "4.13.0"}
+    "dune" {>= "1.8.0"}
+    "digestif" {>= "1.2.0"}
+    "mirage-crypto" {>= "1.0.0"}
+    "alcotest" {with-test & >= "0.8.1"}
+    "ohex" {with-test & >= "0.2.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/robur-coop/kdf.git"
+  url {
+    src:
+      "https://github.com/robur-coop/kdf/releases/download/v1.1.2/kdf-1.1.2.tbz"
+    checksum: [
+      "sha256=a327e1daab2d367d75b2fba85f5e827886295225f94c09e68e24a2e2a7508100"
+      "sha512=1f644f6a3dc734d981e1867ad6b5662c0d5e10b71b02029f7998cb54aaf037f2e03e9b5f1562e98862ba3d492d5b78b898d126fab46ed030653adbb43ff509dd"
+    ]
+  }
+  x-commit-hash: "6e2cad01ef7305ba6562a1a626d77e2da130970e"
+  x-maintenance-intent: ["(latest)"]
+}
+package "logs" {
+  opam-version: "2.0"
+  version: "0.10.0"
+  synopsis: "Logging infrastructure for OCaml"
+  description: """\
+Logs provides a logging infrastructure for OCaml. Logging is performed
+on sources whose reporting level can be set independently. Log message
+report is decoupled from logging and is handled by a reporter.
+
+A few optional log reporters are distributed with the base library and
+the API easily allows to implement your own.
+
+`Logs` has no dependencies. The optional `Logs_fmt` reporter on OCaml
+formatters depends on [Fmt][fmt].  The optional `Logs_browser`
+reporter that reports to the web browser console depends on
+[js_of_ocaml][jsoo]. The optional `Logs_cli` library that provides
+command line support for controlling Logs depends on
+[`Cmdliner`][cmdliner]. The optional `Logs_lwt` library that provides
+Lwt logging functions depends on [`Lwt`][lwt]
+
+Logs and its reporters are distributed under the ISC license.
+
+[fmt]: http://erratique.ch/software/fmt
+[jsoo]: http://ocsigen.org/js_of_ocaml/
+[cmdliner]: http://erratique.ch/software/cmdliner
+[lwt]: http://ocsigen.org/lwt/
+
+Home page: <http://erratique.ch/software/logs>"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The logs programmers"
+  license: "ISC"
+  tags: ["log" "system" "org:erratique"]
+  homepage: "https://erratique.ch/software/logs"
+  doc: "https://erratique.ch/software/logs/doc"
+  bug-reports: "https://github.com/dbuenzli/logs/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.1.0"}
+    "mtime" {with-test}
+  ]
+  depopts: ["cmdliner" "js_of_ocaml-compiler" "fmt" "lwt" "base-threads"]
+  conflicts: [
+    "cmdliner" {< "1.3.0"}
+    "js_of_ocaml-compiler" {< "5.5.0"}
+    "fmt" {< "0.9.0"}
+  ]
+  build: [
+    "ocaml"
+    "pkg/pkg.ml"
+    "build"
+    "--dev-pkg"
+    "%{dev}%"
+    "--with-js_of_ocaml-compiler"
+    "%{js_of_ocaml-compiler:installed}%"
+    "--with-fmt"
+    "%{fmt:installed}%"
+    "--with-cmdliner"
+    "%{cmdliner:installed}%"
+    "--with-lwt"
+    "%{lwt:installed}%"
+    "--with-base-threads"
+    "%{base-threads:installed}%"
+  ]
+  dev-repo: "git+https://erratique.ch/repos/logs.git"
+  url {
+    src: "https://erratique.ch/software/logs/releases/logs-0.10.0.tbz"
+    checksum:
+      "sha512=122b7a77bd07aee1e0cb8e07e82b195a12528cf015e72fa0dd5afaae26ce04bad9b29f32a6d3bd3547fe522b8a036608785e8adb900e31580a0d555719bbb7e7"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "lru" {
+  opam-version: "2.0"
+  version: "0.3.1"
+  synopsis: "Scalable LRU caches"
+  description: """\
+Lru provides weight-bounded finite maps that can remove the least-recently-used
+(LRU) bindings in order to maintain a weight constraint."""
+  maintainer: "David Kaloper Meršinjak <dk505@cam.ac.uk>"
+  authors: "David Kaloper Meršinjak <dk505@cam.ac.uk>"
+  license: "ISC"
+  homepage: "https://github.com/pqwy/lru"
+  doc: "https://pqwy.github.io/lru/doc"
+  bug-reports: "https://github.com/pqwy/lru/issues"
+  depends: [
+    "ocaml" {>= "4.03.0"}
+    "dune" {>= "1.7"}
+    "psq" {>= "0.2.0"}
+    "qcheck-core" {with-test}
+    "qcheck-alcotest" {with-test}
+    "alcotest" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name] {with-test & ocaml:version >= "4.07.0"}
+  ]
+  dev-repo: "git+https://github.com/pqwy/lru.git"
+  url {
+    src: "https://github.com/pqwy/lru/releases/download/v0.3.1/lru-0.3.1.tbz"
+    checksum: [
+      "sha256=6cbe23d27a7d5b244f869c0b88140d47f70f413a6462ef35c0009325d4b236fd"
+      "sha512=81144e258d6e488d4677ade91132401b6f8871c72aadf2f1c190c4dee918c71c5df10c4e690c5bf1ab0f364d87989d44aec3695310a3477f6473eb17c1261734"
+    ]
+  }
+  x-commit-hash: "cf049b90bfc5a36ad2c5fb01cf5bd04de80766e7"
+}
+package "lwt-dllist" {
+  opam-version: "2.0"
+  version: "1.1.0"
+  synopsis: "Mutable doubly-linked list with Lwt iterators"
+  description: """\
+A sequence is an object holding a list of elements which support
+the following operations:
+
+- adding an element to the left or the right in time and space O(1)
+- taking an element from the left or the right in time and space O(1)
+- removing a previously added element from a sequence in time and space O(1)
+- removing an element while the sequence is being transversed."""
+  maintainer: "Anil Madhavapeddy <anil@recoil.org>"
+  authors: ["Jérôme Vouillon" "Jérémie Dimino"]
+  license: "MIT"
+  homepage: "https://github.com/mirage/lwt-dllist"
+  doc: "https://mirage.github.io/lwt-dllist/"
+  bug-reports: "https://github.com/mirage/lwt-dllist/issues"
+  depends: [
+    "ocaml" {>= "4.02.0"}
+    "lwt" {with-test}
+    "dune"
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/lwt-dllist.git"
+  url {
+    src:
+      "https://github.com/mirage/lwt-dllist/releases/download/v1.1.0/lwt-dllist-1.1.0.tbz"
+    checksum: [
+      "sha256=b0200651e37eaa24f027177bc01e266db43da48aa18146973d1d18336c325d69"
+      "sha512=0a34795203d1d6601285b631ac5016beece436ffe49eb2896fdf730913b66b0dc6192fdad6bd3d5cc3ad22a19627a9d6198189597ecd520af44b0b3db5e81f00"
+    ]
+  }
+  x-commit-hash: "e6a7a5a105ab0b88788e67d901474b280b4eebe1"
+}
+package "macaddr" {
+  opam-version: "2.0"
+  version: "5.6.2"
+  synopsis: "A library for manipulation of MAC address representations"
+  description: """\
+A library for manipulation of MAC address representations.
+
+Features:
+
+ * ounit2-based tests
+ * MAC-48 (Ethernet) address support
+ * `Macaddr` is a `Map.OrderedType`
+ * All types have sexplib serializers/deserializers optionally via the `Macaddr_sexp` library."""
+  maintainer: "anil@recoil.org"
+  authors: ["David Sheets" "Anil Madhavapeddy" "Hugo Heuzard"]
+  license: "ISC"
+  tags: ["org:mirage" "org:xapi-project"]
+  homepage: "https://github.com/mirage/ocaml-ipaddr"
+  doc: "https://mirage.github.io/ocaml-ipaddr/"
+  bug-reports: "https://github.com/mirage/ocaml-ipaddr/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "1.9.0"}
+    "ounit2" {with-test}
+    "ppx_sexp_conv" {with-test & >= "v0.9.0"}
+  ]
+  conflicts: [
+    "ipaddr" {< "3.0.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-ipaddr.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-ipaddr/releases/download/v5.6.2/ipaddr-5.6.2.tbz"
+    checksum: [
+      "sha256=08a3fa6e6411490b6661e5b10229ea9ec6b8c3738e9f6b255859b13f145be136"
+      "sha512=719f32fd5a5c854ff5af2c668d20f9c4de4659a3d7d03d260e537ab402d9dd85a5350e611bfc3b8df10f6be02b5941d55a96cd2b4dccc0ad2710c95a51373bd8"
+    ]
+  }
+  x-commit-hash: "8332fff3deda91b231c6f90c03b8aba5c355f0c9"
+  x-maintenance-intent: ["(latest)"]
+}
+package "mirage-crypto" {
+  opam-version: "2.0"
+  version: "2.4.1"
+  synopsis: "Simple symmetric cryptography for the modern age"
+  description:
+    "Mirage-crypto provides symmetric ciphers (DES, AES, RC4, ChaCha20/Poly1305)."
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: [
+    "David Kaloper <dk505@cam.ac.uk>" "Hannes Mehnert <hannes@mehnert.org>"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/mirage/mirage-crypto"
+  doc: "https://mirage.github.io/mirage-crypto/doc"
+  bug-reports: "https://github.com/mirage/mirage-crypto/issues"
+  depends: [
+    "ocaml" {>= "4.13.0"}
+    "dune" {>= "2.7"}
+    "dune-configurator" {>= "2.0.0"}
+    "ounit2" {with-test}
+    "ohex" {with-test & >= "0.2.0"}
+    "eqaf" {>= "0.8"}
+  ]
+  conflicts: [
+    "ocaml-freestanding"
+    "result" {< "1.5"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/mirage-crypto.git"
+  url {
+    src:
+      "https://github.com/mirage/mirage-crypto/releases/download/v2.4.1/mirage-crypto-2.4.1.tbz"
+    checksum: [
+      "sha256=332886c365c6035077e3ce676a63da8f7500c15a1628b3c07e139b0e551f1f6f"
+      "sha512=cb8f4de93241cde0582bcd0283766c681a02dbcb9f3b4786eb0656c651f42ba2db467ff63bff79c5eacfd410e410d77dc31bfc51049c39e1e86685ec0a884c1f"
+    ]
+  }
+  x-commit-hash: "1712bcb7b0b42ec3b67b3948d0e34b20beaf349b"
+  x-maintenance-intent: ["(latest)"]
+}
+package "mirage-crypto-ec" {
+  opam-version: "2.0"
+  version: "2.4.1"
+  synopsis: "Elliptic Curve Cryptography with primitives taken from Fiat"
+  description: """\
+An implementation of key exchange (ECDH) and digital signature (ECDSA/EdDSA)
+algorithms using code from Fiat (<https://github.com/mit-plv/fiat-crypto>).
+
+The curves P256 (SECP256R1), P384 (SECP384R1),
+P521 (SECP521R1), and 25519 (X25519, Ed25519) are implemented by this package."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: [
+    "Hannes Mehnert <hannes@mehnert.org>"
+    "Nathan Rebours <nathan.p.rebours@gmail.com>"
+    "Clément Pascutto <clement@tarides.com>"
+    "Etienne Millon <me@emillon.org>"
+    "Virgile Robles <virgile.robles@protonmail.ch>"
+    "Andres Erbsen <andreser@mit.edu>"
+    "Google Inc."
+    "Jade Philipoom <jadep@mit.edu> <jade.philipoom@gmail.com>"
+    "Massachusetts Institute of Technology"
+    "Zoe Paraskevopoulou <zoe.paraskevopoulou@gmail.com>"
+  ]
+  license: "MIT"
+  tags: "org:mirage"
+  homepage: "https://github.com/mirage/mirage-crypto"
+  doc: "https://mirage.github.io/mirage-crypto/doc"
+  bug-reports: "https://github.com/mirage/mirage-crypto/issues"
+  depends: [
+    "dune" {>= "2.7"}
+    "ocaml" {>= "4.13.0"}
+    "dune-configurator"
+    "eqaf" {>= "0.7"}
+    "mirage-crypto-rng" {= version}
+    "digestif" {>= "1.2.0"}
+    "alcotest" {with-test & >= "0.8.1"}
+    "ppx_deriving_yojson" {with-test}
+    "ppx_deriving" {with-test}
+    "yojson" {with-test & >= "1.6.0"}
+    "asn1-combinators" {with-test & >= "0.3.1"}
+    "ohex" {with-test & >= "0.2.0"}
+    "ounit2" {with-test}
+  ]
+  conflicts: ["ocaml-freestanding"]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/mirage-crypto.git"
+  url {
+    src:
+      "https://github.com/mirage/mirage-crypto/releases/download/v2.4.1/mirage-crypto-2.4.1.tbz"
+    checksum: [
+      "sha256=332886c365c6035077e3ce676a63da8f7500c15a1628b3c07e139b0e551f1f6f"
+      "sha512=cb8f4de93241cde0582bcd0283766c681a02dbcb9f3b4786eb0656c651f42ba2db467ff63bff79c5eacfd410e410d77dc31bfc51049c39e1e86685ec0a884c1f"
+    ]
+  }
+  x-commit-hash: "1712bcb7b0b42ec3b67b3948d0e34b20beaf349b"
+  x-maintenance-intent: ["(latest)"]
+}
+package "mirage-crypto-pk" {
+  opam-version: "2.0"
+  version: "2.4.1"
+  synopsis: "Simple public-key cryptography for the modern age"
+  description:
+    "Mirage-crypto-pk provides public-key cryptography (RSA, DSA, DH)."
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: [
+    "David Kaloper <dk505@cam.ac.uk>" "Hannes Mehnert <hannes@mehnert.org>"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/mirage/mirage-crypto"
+  doc: "https://mirage.github.io/mirage-crypto/doc"
+  bug-reports: "https://github.com/mirage/mirage-crypto/issues"
+  depends: [
+    "conf-gmp-powm-sec" {build}
+    "ocaml" {>= "4.13.0"}
+    "dune" {>= "2.7"}
+    "ounit2" {with-test}
+    "randomconv" {with-test & >= "0.2.0"}
+    "ohex" {with-test & >= "0.2.0"}
+    "mirage-crypto" {= version}
+    "mirage-crypto-rng" {= version}
+    "digestif" {>= "1.2.0"}
+    "zarith" {>= "1.13"}
+    "eqaf" {>= "0.8"}
+  ]
+  conflicts: ["ocaml-freestanding"]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/mirage-crypto.git"
+  url {
+    src:
+      "https://github.com/mirage/mirage-crypto/releases/download/v2.4.1/mirage-crypto-2.4.1.tbz"
+    checksum: [
+      "sha256=332886c365c6035077e3ce676a63da8f7500c15a1628b3c07e139b0e551f1f6f"
+      "sha512=cb8f4de93241cde0582bcd0283766c681a02dbcb9f3b4786eb0656c651f42ba2db467ff63bff79c5eacfd410e410d77dc31bfc51049c39e1e86685ec0a884c1f"
+    ]
+  }
+  x-commit-hash: "1712bcb7b0b42ec3b67b3948d0e34b20beaf349b"
+  x-maintenance-intent: ["(latest)"]
+}
+package "mirage-crypto-rng" {
+  opam-version: "2.0"
+  version: "2.4.1"
+  synopsis: "A cryptographically secure PRNG"
+  description: """\
+Mirage-crypto-rng provides a random number generator interface, and
+implementations: Fortuna, HMAC-DRBG, getrandom/getentropy based (in the unix
+sublibrary)"""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: [
+    "David Kaloper <dk505@cam.ac.uk>" "Hannes Mehnert <hannes@mehnert.org>"
+  ]
+  license: "BSD-2-Clause"
+  homepage: "https://github.com/mirage/mirage-crypto"
+  doc: "https://mirage.github.io/mirage-crypto/doc"
+  bug-reports: "https://github.com/mirage/mirage-crypto/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "dune" {>= "2.7"}
+    "dune-configurator" {>= "2.0.0"}
+    "duration"
+    "logs"
+    "mirage-crypto" {= version}
+    "digestif" {>= "1.1.4"}
+    "ounit2" {with-test}
+    "randomconv" {with-test & >= "0.2.0"}
+    "ohex" {with-test & >= "0.2.0"}
+  ]
+  conflicts: [
+    "mirage-runtime" {< "3.8.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/mirage-crypto.git"
+  url {
+    src:
+      "https://github.com/mirage/mirage-crypto/releases/download/v2.4.1/mirage-crypto-2.4.1.tbz"
+    checksum: [
+      "sha256=332886c365c6035077e3ce676a63da8f7500c15a1628b3c07e139b0e551f1f6f"
+      "sha512=cb8f4de93241cde0582bcd0283766c681a02dbcb9f3b4786eb0656c651f42ba2db467ff63bff79c5eacfd410e410d77dc31bfc51049c39e1e86685ec0a884c1f"
+    ]
+  }
+  x-commit-hash: "1712bcb7b0b42ec3b67b3948d0e34b20beaf349b"
+  x-maintenance-intent: ["(latest)"]
+}
+package "mtime" {
+  opam-version: "2.0"
+  version: "2.2.0"
+  synopsis: "Monotonic wall-clock time for OCaml"
+  description: """\
+Mtime has platform independent support for monotonic wall-clock time
+in pure OCaml. This time increases monotonically and is not subject to
+operating system calendar time adjustments. The library has types to
+represent nanosecond precision timestamps and time spans.
+
+The additional Mtime_clock library provide access to a system
+monotonic clock.
+
+Mtime has a no dependency. Mtime_clock depends on your system library
+or JavaScript runtime system. Mtime and its libraries are distributed
+under the ISC license.
+
+Home page: <http://erratique.ch/software/mtime>"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The mtime programmers"
+  license: "ISC"
+  tags: ["time" "monotonic" "system" "org:erratique"]
+  homepage: "https://erratique.ch/software/mtime"
+  doc: "https://erratique.ch/software/mtime/doc/"
+  bug-reports: "https://github.com/dbuenzli/mtime/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build & != "0.9.0"}
+    "topkg" {build & >= "1.1.0"}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--dev-pkg" "%{dev}%"]
+  dev-repo: "git+https://erratique.ch/repos/mtime.git"
+  url {
+    src: "https://erratique.ch/software/mtime/releases/mtime-2.2.0.tbz"
+    checksum:
+      "sha512=c7d0ef764c3cc803b9c06216601057d5092b624ee313780df70f6a0a462f12671986af69c90e811038419cae4648c62acbef71398ceb8d0d3c9dcda6ff0fab80"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "num" {
+  opam-version: "2.0"
+  version: "1.6"
+  synopsis:
+    "The legacy Num library for arbitrary-precision integer and rational arithmetic"
+  maintainer: "Xavier Leroy <xavier.leroy@inria.fr>"
+  authors: ["Valérie Ménissier-Morain" "Pierre Weis" "Xavier Leroy"]
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://github.com/ocaml/num/"
+  bug-reports: "https://github.com/ocaml/num/issues"
+  depends: [
+    "ocaml" {>= "4.06.0"}
+  ]
+  conflicts: ["base-num"]
+  build: [
+    [
+      make
+      "PROFILE=release"
+      "opam-legacy" {!ocaml:preinstalled & ocaml:version < "5.0.0~~"}
+      "opam-modern" {ocaml:preinstalled | ocaml:version >= "5.0.0~~"}
+    ]
+    [make "test"] {with-test}
+  ]
+  dev-repo: "git+https://github.com/ocaml/num.git"
+  url {
+    src: "https://github.com/ocaml/num/archive/refs/tags/v1.6.tar.gz"
+    checksum: [
+      "sha256=b5cce325449aac746d5ca963d84688a627cca5b38d41e636cf71c68b60495b3e"
+      "sha512=5cb32dfa9a9f0ad375bfd89079e9b1422979f3c089f61ef2300ad9cc64fb1fc25ed1f86b0267eb017f12ae41a574a959df5bfa39ab22c2be2f1ac84c3c671bdf"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "ocaml" {
+  opam-version: "2.0"
+  version: "5.5.2"
+  synopsis: "The OCaml compiler (virtual package)"
+  description: """\
+This package requires a matching implementation of OCaml,
+and polls it to initialise specific variables like `ocaml:native-dynlink`"""
+  maintainer: "David Allsopp <dra27@dra27.uk>"
+  authors: [
+    "Xavier Leroy"
+    "Damien Doligez"
+    "Alain Frisch"
+    "Jacques Garrigue"
+    "Didier Rémy"
+    "KC Sivaramakrishnan"
+    "Jérôme Vouillon"
+  ]
+  license: "LGPL-2.1-or-later WITH OCaml-LGPL-linking-exception"
+  homepage: "https://ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    "ocaml-base-compiler" {>= "5.5.2~" & < "5.5.3~"} |
+    "ocaml-variants" {>= "5.5.2~" & < "5.5.3~"} |
+    "ocaml-system" {>= "5.5.2~" & < "5.5.3~"} |
+    "dkml-base-compiler" {>= "5.5.2~" & < "5.5.3~"}
+    ("ocaml-env-mingw64" {os = "win32"} | "ocaml-env-mingw32" {os = "win32"} |
+     "ocaml-env-msvc64" {os = "win32"} |
+     "ocaml-env-msvc32" {os = "win32"})
+  ]
+  setenv: [
+    [OCAMLTOP_INCLUDE_PATH += "%{toplevel}%"]
+    [OCAML_TOPLEVEL_PATH = "%{toplevel}%"]
+  ]
+  build: [
+    "ocaml"
+    "gen_ocaml_config.ml"
+    version
+    name
+    "%{ocaml-system:installed?system:}%%{ocaml-base-compiler:version}%%{dkml-base-compiler:version}%%{ocaml-variants:version}%"
+    ocaml-system:installed
+    "%{ocaml-option-32bit:installed?+32bit:}%"
+    "%{ocaml-option-afl:installed?+afl:}%"
+    "%{ocaml-option-bytecode-only:installed?+bytecode-only:}%"
+    "%{ocaml-option-fp:installed?+fp:}%"
+    "%{ocaml-option-flambda:installed?+flambda:}%"
+    "%{ocaml-option-musl:installed?+musl:}%"
+    "%{ocaml-option-no-flat-float-array:installed?+no-flat-float-array:}%"
+    "%{ocaml-option-static:installed?+static:}%"
+  ]
+  build-env: [
+    [CAML_LD_LIBRARY_PATH = ""]
+    [LSAN_OPTIONS = "detect_leaks=0,exitcode=0"]
+    [ASAN_OPTIONS = "detect_leaks=0,exitcode=0"]
+  ]
+  extra-source "gen_ocaml_config.ml" {
+    src:
+      "https://raw.githubusercontent.com/ocaml/ocaml/5799ec070df18cec96e5d828bc8e10b86cb0ed2c/tools/opam/gen_ocaml_config.ml"
+    checksum: [
+      "sha512=e679b89e87cda2f012fd13685807b7f1e1037fc0fc8f525aebec5a299d5634960f532a3dbf2fe519d9a5e19759f8dd99170999c252c35dd5762d4d0509f4179a"
+      "sha256=664da1ec2b19a7cfb55338ee10d9c8634cdca255d6cc46df66cd4d3e7e759969"
+    ]
+  }
+  x-env-path-rewrite: [
+    [OCAMLTOP_INCLUDE_PATH (";" {os = "win32"} ":" {os != "win32"}) "target"]
+  ]
+  x-revision: "8"
+}
+package "ocaml-compiler-libs" {
+  opam-version: "2.0"
+  version: "v0.17.0"
+  synopsis: "OCaml compiler libraries repackaged"
+  description: """\
+This packages exposes the OCaml compiler libraries repackages under
+the toplevel names Ocaml_common, Ocaml_bytecomp, Ocaml_optcomp, ..."""
+  maintainer: "opensource@janestreet.com"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/ocaml-compiler-libs"
+  bug-reports: "https://github.com/janestreet/ocaml-compiler-libs/issues"
+  depends: [
+    "ocaml" {>= "5.2.0"}
+    "dune" {>= "1.5.1"}
+  ]
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/ocaml-compiler-libs.git"
+  url {
+    src:
+      "https://github.com/janestreet/ocaml-compiler-libs/archive/refs/tags/v0.17.0.tar.gz"
+    checksum: [
+      "md5=aaf66efea8752475c25a942443579b41"
+      "sha512=c5cd418b0eb74e00c3f63235754bbdb3a3328ac743d6ae885424d8c50b4edaa7068572e689cb3456d222793283927f2984a1ff840b1bc3817f810b5314faf897"
+    ]
+  }
+}
+package "ocaml-syntax-shims" {
+  opam-version: "2.0"
+  version: "1.0.0"
+  synopsis: "Backport new syntax to older OCaml versions"
+  description: """\
+This packages backports new features of the language to older
+compilers, such as let+."""
+  maintainer: "jeremie@dimino.org"
+  authors: "Jérémie Dimino <jeremie@dimino.org>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml-ppx/ocaml-syntax-shims"
+  doc: "https://ocaml-ppx.github.io/ocaml-syntax-shims/"
+  bug-reports: "https://github.com/ocaml-ppx/ocaml-syntax-shims/issues"
+  depends: [
+    "dune" {>= "2.0"}
+    "ocaml" {>= "4.02.3"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-ppx/ocaml-syntax-shims.git"
+  url {
+    src:
+      "https://github.com/ocaml-ppx/ocaml-syntax-shims/releases/download/1.0.0/ocaml-syntax-shims-1.0.0.tbz"
+    checksum: [
+      "sha256=89b2e193e90a0c168b6ec5ddf6fef09033681bdcb64e11913c97440a2722e8c8"
+      "sha512=75c4c6b0bfa1267a8a49a82ba494d08cf0823fc8350863d6d3d4971528cb09e5a2a29e2981d04c75e76ad0f49360b05a432c9efeff9a4fbc1ec6b28960399852"
+    ]
+  }
+}
+package "ocaml-system" {
+  opam-version: "2.0"
+  version: "5.5.2"
+  synopsis: "The OCaml compiler (system version, from outside of opam)"
+  maintainer: [
+    "David Allsopp <dra27@dra27.uk>"
+    "Florian Angeletti <florian.angeletti@inria.fr>"
+  ]
+  authors: "Xavier Leroy and many contributors"
+  license: "LGPL-2.1-or-later WITH OCaml-LGPL-linking-exception"
+  homepage: "https://ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam-repository/issues"
+  depends: [
+    "ocaml" {= "5.5.2" & post}
+    "base-unix" {post}
+    "base-bigarray" {post}
+    "base-threads" {post}
+    "base-domains" {post}
+    "base-nnp" {post}
+    "base-effects" {post}
+    "host-arch-x86_32"
+      {os = "win32" & ?sys-ocaml-arch & sys-ocaml-arch = "i686" & post}
+    "host-arch-x86_64"
+      {os = "win32" & ?sys-ocaml-arch & sys-ocaml-arch = "x86_64" & post}
+    "host-arch-unknown"
+      {os = "win32" &
+       ((!?sys-ocaml-arch) |
+        sys-ocaml-arch != "i686" & sys-ocaml-arch != "x86_64") &
+       post}
+    "host-system-mingw"
+      {os = "win32" & ?sys-ocaml-arch & sys-ocaml-libc = "msvc" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "host-system-msvc"
+      {os = "win32" & ?sys-ocaml-arch & sys-ocaml-cc = "msvc" & post}
+    "host-system-other"
+      {os = "win32" & ?sys-ocaml-arch & sys-ocaml-libc != "msvc" & post}
+    "conf-mingw-w64-gcc-x86_64"
+      {?sys-ocaml-arch & sys-ocaml-arch = "x86_64" & sys-ocaml-libc = "msvc" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "conf-mingw-w64-gcc-i686"
+      {?sys-ocaml-arch & sys-ocaml-arch = "i686" & sys-ocaml-libc = "msvc" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "conf-mingw-w64-zstd-x86_64"
+      {?sys-ocaml-arch & sys-ocaml-arch = "x86_64" & sys-ocaml-libc = "msvc" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "conf-mingw-w64-zstd-i686"
+      {?sys-ocaml-arch & sys-ocaml-arch = "i686" & sys-ocaml-libc = "msvc" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "ocaml-env-mingw32"
+      {?sys-ocaml-arch & sys-ocaml-libc = "msvc" & sys-ocaml-arch = "i686" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "ocaml-env-mingw64"
+      {?sys-ocaml-arch & sys-ocaml-libc = "msvc" & sys-ocaml-arch = "x86_64" &
+       sys-ocaml-cc = "cc" &
+       post}
+    "ocaml-env-msvc32"
+      {?sys-ocaml-arch & sys-ocaml-arch = "i686" & sys-ocaml-cc = "msvc" &
+       post}
+    "ocaml-env-msvc64"
+      {?sys-ocaml-arch & sys-ocaml-arch = "x86_64" & sys-ocaml-cc = "msvc" &
+       post}
+  ]
+  conflict-class: "ocaml-core-compiler"
+  available:
+    sys-ocaml-version = "5.5.2" & (os != "win32" | sys-ocaml-libc = "msvc")
+  flags: [compiler avoid-version]
+  build: ["ocaml" "gen_ocaml_config.ml"]
+  substs: "gen_ocaml_config.ml"
+  dev-repo: "git+https://github.com/ocaml/ocaml"
+  extra-source "gen_ocaml_config.ml.in" {
+    src:
+      "https://raw.githubusercontent.com/ocaml/ocaml/bcb802e851a1391ac6fff957d63b0edbf849225a/tools/opam/gen_ocaml-system_config.ml.in"
+    checksum: [
+      "sha256=71bcd3d35e28cbf71eda81991c8741268f4b87ced71573b2e75f64f136cebfc1"
+      "md5=093e7bec1ec95f9e4c6a313d73c5d840"
+    ]
+  }
+  x-revision: "3"
+}
+package "ocaml_intrinsics_kernel" {
+  opam-version: "2.0"
+  version: "v0.17.3"
+  synopsis: "Intrinsics"
+  description: """\
+Provides functions to invoke amd64 instructions (such as cmov, min/maxsd, popcnt)
+     when available, or compatible software implementation on other targets.
+     See also ocaml_intrinsics library."""
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/ocaml_intrinsics_kernel"
+  doc:
+    "https://ocaml.janestreet.com/ocaml-core/latest/doc/ocaml_intrinsics_kernel/index.html"
+  bug-reports: "https://github.com/janestreet/ocaml_intrinsics_kernel/issues"
+  depends: [
+    "ocaml" {>= "5.1.0"}
+    "dune" {>= "3.11.0"}
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/ocaml_intrinsics_kernel.git"
+  url {
+    src:
+      "https://github.com/janestreet/ocaml_intrinsics_kernel/archive/refs/tags/v0.17.3.tar.gz"
+    checksum: [
+      "md5=738ca3780892c3b30eafeb934d7026eb"
+      "sha512=2833fba8b5216fec2a68f5fea26b9dfdaefa225db825bcb54fa12b3cda4d1633c10cab8770b78ad83981873b75ea13ed446f33f0f66d6ee36da10cd2b55c0755"
+    ]
+  }
+}
+package "ocamlbuild" {
+  opam-version: "2.0"
+  version: "0.16.1"
+  synopsis:
+    "OCamlbuild is a build system with builtin rules to easily build most OCaml projects"
+  maintainer: "Gabriel Scherer <gabriel.scherer@gmail.com>"
+  authors: ["Nicolas Pouillard" "Berke Durak"]
+  license: "LGPL-2.0-or-later WITH OCaml-LGPL-linking-exception"
+  homepage: "https://github.com/ocaml/ocamlbuild/"
+  doc: "https://github.com/ocaml/ocamlbuild/blob/master/manual/manual.adoc"
+  bug-reports: "https://github.com/ocaml/ocamlbuild/issues"
+  depends: [
+    "ocaml" {>= "4.08"}
+    "ocamlfind" {with-test}
+    "menhirLib" {with-test}
+  ]
+  conflicts: [
+    "base-ocamlbuild"
+    "ocamlfind" {< "1.6.2"}
+    "relocatable"
+  ]
+  build: [
+    [
+      make
+      "-f"
+      "configure.make"
+      "all"
+      "OCAMLBUILD_PREFIX=%{prefix}%"
+      "OCAMLBUILD_BINDIR=%{bin}%"
+      "OCAMLBUILD_LIBDIR=%{lib}%"
+      "OCAMLBUILD_MANDIR=%{man}%"
+      "OCAML_NATIVE=%{ocaml:native}%"
+      "OCAML_NATIVE_TOOLS=%{ocaml:native}%"
+    ]
+    [make "check-if-preinstalled" "all" "opam-install"]
+  ]
+  dev-repo: "git+https://github.com/ocaml/ocamlbuild.git"
+  url {
+    src:
+      "https://github.com/ocaml/ocamlbuild/archive/refs/tags/0.16.1.tar.gz"
+    checksum:
+      "sha512=e918b9a0081f271e507c7a4f4d5d5a7cdf818ca51c52acec1bac85ddad5f6cad078cb3c568252fbcf5401c2d75323ed8f50fdd881bda1c9632840320408393ae"
+  }
+}
+package "ocamlfind" {
+  opam-version: "2.0"
+  version: "1.9.9~preview"
+  synopsis: "A library manager for OCaml"
+  description: """\
+Findlib is a library manager for OCaml. It provides a convention how
+to store libraries, and a file format ("META") to describe the
+properties of libraries. There is also a tool (ocamlfind) for
+interpreting the META files, so that it is very easy to use libraries
+in programs and scripts."""
+  maintainer: "Thomas Gazagnaire <thomas@gazagnaire.org>"
+  authors: "Gerd Stolpmann <gerd@gerd-stolpmann.de>"
+  license: "MIT"
+  homepage: "https://projects.camlcity.org/projects/findlib.html"
+  bug-reports: "https://github.com/ocaml/ocamlfind/issues"
+  depends: [
+    "ocaml" {>= "3.08.0"}
+  ]
+  depopts: ["graphics"]
+  flags: avoid-version
+  build: [
+    ["sed" "-ib" "-e" "s/1.9.8/1.9.9~preview/" "opam"]
+    [
+      "./configure"
+      "-bindir"
+      bin
+      "-sitelib"
+      "."
+      "-mandir"
+      man
+      "-config"
+      "%{lib}%/findlib.conf"
+      "-no-custom"
+      "-no-camlp4" {!ocaml:preinstalled & ocaml:version >= "4.02.0"}
+      "-no-topfind" {ocaml:preinstalled}
+    ]
+    [make "all"]
+    [make "opt"] {ocaml:native}
+  ]
+  install: [
+    [make "install"]
+    ["install" "-m" "0755" "ocaml-stub" "%{bin}%/ocaml"] {ocaml:preinstalled}
+  ]
+  dev-repo: "git+https://github.com/ocaml/ocamlfind.git"
+  url {
+    src:
+      "https://github.com/ocaml/ocamlfind/archive/1faecd4016c615e1d8806643c8e4eb3d08dcdf97.tar.gz"
+    checksum: [
+      "sha256=7ffd8b8003bc0596cae2d9da65b859303f80336df1e1f5e9ae5eef86359e8d88"
+      "sha512=1995b65c58b1df217d0e439dc8f8d54537abc17ffc514d3d0d289c3a70c6f66ae73cb6470b6577b508f30973cd6c80de279e475a6f0c177299f27be0e641b377"
+    ]
+  }
+}
+package "ocamlgraph" {
+  opam-version: "2.0"
+  version: "2.2.0"
+  synopsis: "A generic graph library for OCaml"
+  description: "Provides both graph data structures and graph algorithms"
+  maintainer: "jean-christophe.filliatre@cnrs.fr"
+  authors: ["Sylvain Conchon" "Jean-Christophe Filliâtre" "Julien Signoles"]
+  license: "LGPL-2.1-only"
+  tags: [
+    "graph"
+    "library"
+    "algorithms"
+    "directed graph"
+    "vertice"
+    "edge"
+    "persistent"
+    "imperative"
+    "data-structures"
+  ]
+  homepage: "https://github.com/backtracking/ocamlgraph/"
+  doc: "https://backtracking.github.io/ocamlgraph"
+  bug-reports: "https://github.com/backtracking/ocamlgraph/issues/new"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "2.0"}
+    "graphics" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/backtracking/ocamlgraph.git"
+  url {
+    src:
+      "https://github.com/backtracking/ocamlgraph/releases/download/2.2.0/ocamlgraph-2.2.0.tbz"
+    checksum: [
+      "sha256=b0956210863cc24f480203ba3c2ef06dfae5579536a05744364e7de58822b230"
+      "sha512=257cdd5fb90337b3e3682cade1269c1d181f3124e569a731909f49bbfbe581ab529ac401472fb9ef57166ac34d8ebadfa6a32c93665f38f5a335982d5e5dc0e1"
+    ]
+  }
+  x-commit-hash: "710007690fb2286f9f2ce10e19fa47a67b634670"
+}
+package "ohex" {
+  opam-version: "2.0"
+  version: "0.2.0"
+  synopsis: "Hexadecimal encoding and decoding"
+  description: "A library to encode and decode hexadecimal byte sequences."
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: "Hannes Mehnert <hannes@mehnert.org>"
+  license: "BSD-2-Clause"
+  homepage: "https://git.robur.coop/robur/ohex"
+  doc: "https://robur-coop.github.io/ohex/doc"
+  bug-reports: "https://git.robur.coop/robur/ohex/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "2.7"}
+    "alcotest" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://git.robur.coop/robur/ohex.git"
+  url {
+    src:
+      "https://github.com/ocaml/opam-source-archives/raw/main/ohex-0.2.0.tar.gz"
+    checksum: [
+      "md5=77f2cbe75b9efd528a2b3478a8d4f3d4"
+      "sha512=af72a9699f81878cc7d247a92a28332a8e34f247ad6bd477f8c7ae7f2970b73c4750a31eedf8eeb43ca8d19ae3c4c4f8a9d5421a40b73eb1f1711f44b14ff3e6"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "opam-audit" {
+  opam-version: "2.0"
+  version: "0.0.2"
+  synopsis: "Audit your opam switch for known security issues"
+  description: """\
+Opam audit downloads the OCaml security advisory database from
+https://github.com/ocaml/security-advisories and investigates whether the active
+ opam switch has any vulnerable opam packages installed."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: "Hannes Mehnert <hannes@mehnert.org>"
+  license: "AGPL-3.0-or-later"
+  homepage: "https://github.com/hannesm/opam-audit"
+  doc: "https://hannesm.github.io/opam-audit/doc"
+  bug-reports: "https://github.com/hannesm/opam-audit/issues"
+  depends: [
+    "ocaml" {>= "4.11.0"}
+    "dune" {>= "1.0"}
+    "logs" {>= "0.10.0"}
+    "bos" {>= "0.2.1"}
+    "fmt" {>= "0.11.0"}
+    "cmdliner" {>= "2.1.0"}
+    "opam-format" {>= "2.5.0"}
+    "jsont" {>= "0.2.0"}
+    "bytesrw" {>= "0.2.0"}
+    "opam-state" {>= "2.5.2"}
+  ]
+  flags: plugin
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/hannesm/opam-audit.git"
+  url {
+    src:
+      "https://github.com/hannesm/opam-audit/releases/download/0.0.2/opam-audit-0.0.2.tbz"
+    checksum: [
+      "sha256=250794d9081f17ca63a5e6f875e2e6a6a9f38cd30c95c9bd7895b79e83b05f15"
+      "sha512=2badc85c189cab5de9e5beae5ba80e64d32d2a4f737fc1f5434e3f980e1bd7ddaea39eb04d93b80c28d75b9240beb94473edd13dc8bcca19f981c7fa527aa7b6"
+    ]
+  }
+  x-commit-hash: "1bf50dc3dad38f8fa603a35dd9bb57565578e118"
+  x-maintenance-intent: ["(latest)"]
+}
+package "opam-core" {
+  opam-version: "2.0"
+  version: "2.6.1"
+  synopsis: "Core library for opam 2.6"
+  description:
+    "Small standard library extensions, and generic system interaction modules used by opam."
+  maintainer: "opam-devel@lists.ocaml.org"
+  authors: [
+    "David Allsopp <david@tarides.com>"
+    "Vincent Bernardoff <vb@luminar.eu.org>"
+    "Raja Boujbel <raja.boujbel@ocamlpro.com>"
+    "Kate Deplaix <kit-ty-kate@exn.st>"
+    "Roberto Di Cosmo <roberto@dicosmo.org>"
+    "Thomas Gazagnaire <thomas@gazagnaire.org>"
+    "Louis Gesbert <louis.gesbert@ocamlpro.com>"
+    "Fabrice Le Fessant <Fabrice.Le_fessant@inria.fr>"
+    "Anil Madhavapeddy <anil@recoil.org>"
+    "Guillem Rieu <guillem.rieu@ocamlpro.com>"
+    "Ralf Treinen <ralf.treinen@pps.jussieu.fr>"
+    "Frederic Tuong <tuong@users.gforge.inria.fr>"
+  ]
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://opam.ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam/issues"
+  depends: [
+    "ocaml" {>= "4.11.0"}
+    "dune" {>= "2.8.0"}
+    "base-unix"
+    "ocamlgraph" {>= "1.8.8"}
+    "re" {>= "1.10.0"}
+    "sha" {>= "1.13"}
+    "jsonm" {>= "1.0.2"}
+    "swhid_core" {>= "0.1"}
+    "patch" {>= "3.0.0"}
+    "uutf" {>= "1.0.3"}
+    (("host-system-mingw" {os = "win32" & os-distribution != "cygwinports"} &
+      "conf-mingw-w64-gcc-i686"
+        {os = "win32" & os-distribution != "cygwinports"} &
+      "conf-mingw-w64-gcc-x86_64"
+        {os = "win32" & os-distribution != "cygwinports"}) |
+     ("host-system-msvc" {os = "win32" & os-distribution != "cygwinports"} &
+      "conf-msvc32" {os = "win32" & os-distribution != "cygwinports"} &
+      "conf-msvc64" {os = "win32" & os-distribution != "cygwinports"}))
+  ]
+  conflicts: ["extlib-compat"]
+  build: [
+    ["./configure" "--disable-checks" "--prefix" prefix]
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/ocaml/opam.git"
+  url {
+    src: "https://github.com/ocaml/opam/archive/refs/tags/2.6.1.tar.gz"
+    checksum: [
+      "md5=5bf39a9d5668d6140018c8fb79354fb8"
+      "sha512=c5b0ec8e87388278ee2a560f1b4c53523619d77c42228f09852f3b16a4cba3221fc0ceee997b88c7d44987e90c4f7801430fca0d2dccc3a4d64b0a8713d0384a"
+    ]
+  }
+}
+package "opam-file-format" {
+  opam-version: "2.0"
+  version: "2.1.6"
+  synopsis: "Parser and printer for the opam file syntax"
+  maintainer: "Louis Gesbert <louis.gesbert@ocamlpro.com>"
+  authors: "Louis Gesbert <louis.gesbert@ocamlpro.com>"
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://opam.ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam-file-format/issues"
+  depends: [
+    "ocaml" {>= "3.09.0"}
+    "alcotest" {with-test}
+  ]
+  depopts: ["dune"]
+  conflicts: [
+    "dune" {< "1.3.0"}
+  ]
+  build: [
+    [make "byte" {!ocaml:native} "all" {ocaml:native}] {!dune:installed}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+      {dune:installed}
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test & dune:installed}
+  ]
+  install: [make "install" "PREFIX=%{prefix}%"] {!dune:installed}
+  dev-repo: "git+https://github.com/ocaml/opam-file-format"
+  url {
+    src:
+      "https://github.com/ocaml/opam-file-format/archive/refs/tags/2.1.6.tar.gz"
+    checksum: [
+      "md5=706ce5fc3e77db746a4c8b11d79cefef"
+      "sha512=89148dceacc523bcd3b65ecc60cbef2270a9618f7d97c5655060adef5c99986fa37910c9622d328a6371a0409a371158cec919f5100cf6d85110cd7cfdf2bb85"
+    ]
+  }
+}
+package "opam-format" {
+  opam-version: "2.0"
+  version: "2.6.1"
+  synopsis: "Format library for opam 2.6"
+  description: "Definition of opam datastructures and its file interface."
+  maintainer: "opam-devel@lists.ocaml.org"
+  authors: [
+    "David Allsopp <david@tarides.com>"
+    "Vincent Bernardoff <vb@luminar.eu.org>"
+    "Raja Boujbel <raja.boujbel@ocamlpro.com>"
+    "Kate Deplaix <kit-ty-kate@exn.st>"
+    "Roberto Di Cosmo <roberto@dicosmo.org>"
+    "Thomas Gazagnaire <thomas@gazagnaire.org>"
+    "Louis Gesbert <louis.gesbert@ocamlpro.com>"
+    "Fabrice Le Fessant <Fabrice.Le_fessant@inria.fr>"
+    "Anil Madhavapeddy <anil@recoil.org>"
+    "Guillem Rieu <guillem.rieu@ocamlpro.com>"
+    "Ralf Treinen <ralf.treinen@pps.jussieu.fr>"
+    "Frederic Tuong <tuong@users.gforge.inria.fr>"
+  ]
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://opam.ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam/issues"
+  depends: [
+    "ocaml" {>= "4.11.0"}
+    "dune" {>= "2.8.0"}
+    "opam-core" {= version}
+    "opam-file-format" {>= "2.1.4"}
+  ]
+  build: [
+    ["./configure" "--disable-checks" "--prefix" prefix]
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/ocaml/opam.git"
+  url {
+    src: "https://github.com/ocaml/opam/archive/refs/tags/2.6.1.tar.gz"
+    checksum: [
+      "md5=5bf39a9d5668d6140018c8fb79354fb8"
+      "sha512=c5b0ec8e87388278ee2a560f1b4c53523619d77c42228f09852f3b16a4cba3221fc0ceee997b88c7d44987e90c4f7801430fca0d2dccc3a4d64b0a8713d0384a"
+    ]
+  }
+}
+package "opam-repository" {
+  opam-version: "2.0"
+  version: "2.6.1"
+  synopsis: "Repository library for opam 2.6"
+  description:
+    "This library includes repository and remote sources handling, including curl/wget, rsync, git, mercurial, darcs backends."
+  maintainer: "opam-devel@lists.ocaml.org"
+  authors: [
+    "David Allsopp <david@tarides.com>"
+    "Vincent Bernardoff <vb@luminar.eu.org>"
+    "Raja Boujbel <raja.boujbel@ocamlpro.com>"
+    "Kate Deplaix <kit-ty-kate@exn.st>"
+    "Roberto Di Cosmo <roberto@dicosmo.org>"
+    "Thomas Gazagnaire <thomas@gazagnaire.org>"
+    "Louis Gesbert <louis.gesbert@ocamlpro.com>"
+    "Fabrice Le Fessant <Fabrice.Le_fessant@inria.fr>"
+    "Anil Madhavapeddy <anil@recoil.org>"
+    "Guillem Rieu <guillem.rieu@ocamlpro.com>"
+    "Ralf Treinen <ralf.treinen@pps.jussieu.fr>"
+    "Frederic Tuong <tuong@users.gforge.inria.fr>"
+  ]
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://opam.ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam/issues"
+  depends: [
+    "ocaml" {>= "4.11.0"}
+    "dune" {>= "2.8.0"}
+    "opam-format" {= version}
+    "patch" {>= "3.0.0"}
+    "tar" {>= "3.5.0"}
+    "checkseum" {>= "0.5.2"}
+    "decompress" {>= "1.5.1"}
+  ]
+  build: [
+    ["./configure" "--disable-checks" "--prefix" prefix]
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/ocaml/opam.git"
+  url {
+    src: "https://github.com/ocaml/opam/archive/refs/tags/2.6.1.tar.gz"
+    checksum: [
+      "md5=5bf39a9d5668d6140018c8fb79354fb8"
+      "sha512=c5b0ec8e87388278ee2a560f1b4c53523619d77c42228f09852f3b16a4cba3221fc0ceee997b88c7d44987e90c4f7801430fca0d2dccc3a4d64b0a8713d0384a"
+    ]
+  }
+}
+package "opam-state" {
+  opam-version: "2.0"
+  version: "2.6.1"
+  synopsis: "State library for opam 2.6"
+  description:
+    "Handling of the ~/.opam hierarchy, repository and switch states."
+  maintainer: "opam-devel@lists.ocaml.org"
+  authors: [
+    "David Allsopp <david@tarides.com>"
+    "Vincent Bernardoff <vb@luminar.eu.org>"
+    "Raja Boujbel <raja.boujbel@ocamlpro.com>"
+    "Kate Deplaix <kit-ty-kate@exn.st>"
+    "Roberto Di Cosmo <roberto@dicosmo.org>"
+    "Thomas Gazagnaire <thomas@gazagnaire.org>"
+    "Louis Gesbert <louis.gesbert@ocamlpro.com>"
+    "Fabrice Le Fessant <Fabrice.Le_fessant@inria.fr>"
+    "Anil Madhavapeddy <anil@recoil.org>"
+    "Guillem Rieu <guillem.rieu@ocamlpro.com>"
+    "Ralf Treinen <ralf.treinen@pps.jussieu.fr>"
+    "Frederic Tuong <tuong@users.gforge.inria.fr>"
+  ]
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://opam.ocaml.org"
+  bug-reports: "https://github.com/ocaml/opam/issues"
+  depends: [
+    "ocaml" {>= "4.11.0"}
+    "dune" {>= "2.8.0"}
+    "opam-repository" {= version}
+    "spdx_licenses" {>= "1.4.0"}
+    "patch" {>= "3.0.0"}
+  ]
+  build: [
+    ["./configure" "--disable-checks" "--prefix" prefix]
+    ["dune" "build" "-p" name "-j" jobs]
+  ]
+  dev-repo: "git+https://github.com/ocaml/opam.git"
+  url {
+    src: "https://github.com/ocaml/opam/archive/refs/tags/2.6.1.tar.gz"
+    checksum: [
+      "md5=5bf39a9d5668d6140018c8fb79354fb8"
+      "sha512=c5b0ec8e87388278ee2a560f1b4c53523619d77c42228f09852f3b16a4cba3221fc0ceee997b88c7d44987e90c4f7801430fca0d2dccc3a4d64b0a8713d0384a"
+    ]
+  }
+}
+package "optint" {
+  opam-version: "2.0"
+  version: "0.3.1"
+  synopsis: "Efficient integer types on 64-bit architectures"
+  description: """\
+This library provides two new integer types, `Optint.t` and `Optint.Int63.t`,
+which guarantee efficient representation on 64-bit architectures and provide a
+best-effort boxed representation on 32-bit architectures.
+
+Implementation depends on target architecture."""
+  maintainer: "romain.calascibetta@gmail.com"
+  authors: "Romain Calascibetta"
+  license: "ISC"
+  homepage: "https://github.com/mirage/optint"
+  doc: "https://mirage.github.io/optint/"
+  bug-reports: "https://github.com/mirage/optint/issues"
+  depends: [
+    "ocaml" {>= "4.07.0"}
+    "dune" {>= "3.17.0"}
+    "crowbar" {with-test & >= "0.2"}
+    "monolith" {with-test}
+    "fmt" {with-test}
+  ]
+  build: ["dune" "build" "-p" name "-j" jobs]
+  run-test: ["dune" "runtest" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/mirage/optint.git"
+  url {
+    src:
+      "https://github.com/mirage/optint/releases/download/v0.3.1/optint-0.3.1.tbz"
+    checksum: [
+      "sha256=e0cd981dc4b3518129bee460cb5dc52c6142cf04b9c37303d29256081ae9ad5a"
+      "sha512=8828b663094627d9dba7a5d3053036f931cced8275033726612ec1f9999c7b92ca6aaa1a8cf3456bb0d1bb68f8fd93748ccfa985c4c910d3e71f2c11c32c831b"
+    ]
+  }
+  x-commit-hash: "e7adc03ac77e854a9fc60d0dd5510e6d1cdb1d68"
+  x-maintenance-intent: ["(latest)"]
+}
+package "ordering" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Element ordering"
+  description: "Element ordering"
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "ocaml" {>= "4.14"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["none"]
+}
+package "parsexp" {
+  opam-version: "2.0"
+  version: "v0.17.0"
+  synopsis: "S-expression parsing library"
+  description: """\
+This library provides generic parsers for parsing S-expressions from
+strings or other medium.
+
+The library is focused on performances but still provide full generic
+parsers that can be used with strings, bigstrings, lexing buffers,
+character streams or any other sources effortlessly.
+
+It provides three different class of parsers:
+- the normal parsers, producing [Sexp.t] or [Sexp.t list] values
+- the parsers with positions, building compact position sequences so
+  that one can recover original positions in order to report properly
+  located errors at little cost
+- the Concrete Syntax Tree parsers, produce values of type
+  [Parsexp.Cst.t] which record the concrete layout of the s-expression
+  syntax, including comments
+
+This library is portable and doesn't provide IO functions. To read
+s-expressions from files or other external sources, you should use
+parsexp_io."""
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/parsexp"
+  doc:
+    "https://ocaml.janestreet.com/ocaml-core/latest/doc/parsexp/index.html"
+  bug-reports: "https://github.com/janestreet/parsexp/issues"
+  depends: [
+    "ocaml" {>= "5.1.0"}
+    "sexplib0" {>= "v0.17" & < "v0.18~"}
+    "dune" {>= "3.11.0"}
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/parsexp.git"
+  url {
+    src:
+      "https://github.com/janestreet/parsexp/archive/refs/tags/v0.17.0.tar.gz"
+    checksum:
+      "sha256=a3d10edbc4f98d16357b644d550fd1c06f4d9aa4990ab8ee6da01276c24d55b5"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "patch" {
+  opam-version: "2.0"
+  version: "3.1.2"
+  synopsis: "Patch library purely in OCaml"
+  description: """\
+This is a library which parses unified diff and git diff output, and can
+apply a patch in memory."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: [
+    "Hannes Mehnert <hannes@mehnert.org>" "Kate <kit-ty-kate@exn.st>"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/hannesm/patch"
+  doc: "https://hannesm.github.io/patch/"
+  bug-reports: "https://github.com/hannesm/patch/issues"
+  depends: [
+    "ocaml" {>= "4.08"}
+    "dune" {>= "3.0"}
+    "alcotest" {with-test & >= "1.7.0"}
+    "crowbar" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/hannesm/patch.git"
+  url {
+    src:
+      "https://github.com/hannesm/patch/releases/download/v3.1.2/patch-3.1.2.tbz"
+    checksum: [
+      "sha256=1eb66902d88403a4ca14f0fe9417c3f67258faf7919a8305a4c02bf95923b5e2"
+      "sha512=d175184e2203febc0afb0ee094ad105d9c8b2c62175afcec3db02b6d49ec22790733760cf3d18cb8c38366a6339b06b553b5aa385cac2b613cd9cc0b8ce330fd"
+    ]
+  }
+  x-commit-hash: "1b977a11d5e3c80c325aed6ea8a85a9801cbe57c"
+  x-maintenance-intent: ["(latest)"]
+}
+package "postgresql" {
+  opam-version: "2.0"
+  version: "5.4.0+framework1"
+  synopsis: "Bindings to the PostgreSQL library"
+  description:
+    "Postgresql offers library functions for accessing PostgreSQL databases."
+  maintainer: "Markus Mottl <markus.mottl@gmail.com>"
+  authors: [
+    "Alain Frisch <alain.frisch@lexifi.com>"
+    "Markus Mottl <markus.mottl@gmail.com>"
+    "Petter Urkedal <paurkedal@gmail.com>"
+  ]
+  license: "LGPL-2.1-or-later WITH OCaml-LGPL-linking-exception"
+  homepage: "https://mmottl.github.io/postgresql-ocaml"
+  doc: "https://mmottl.github.io/postgresql-ocaml/api"
+  bug-reports: "https://github.com/mmottl/postgresql-ocaml/issues"
+  depends: [
+    "dune" {>= "2.7"}
+    "ocaml" {>= "5.00"}
+    "dune-compiledb"
+    "dune-configurator"
+    "conf-postgresql" {build}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  patches: "bytecode-query-abi.patch"
+  dev-repo: "git+https://github.com/mmottl/postgresql-ocaml.git"
+  extra-files: [
+    "bytecode-query-abi.patch"
+    "sha256=1d75d33801d860e595092e7831aa572f435d8227803ad6a7afeaf0b57da89524"
+  ]
+  url {
+    src:
+      "https://github.com/mmottl/postgresql-ocaml/releases/download/5.4.0/postgresql-5.4.0.tbz"
+    checksum: [
+      "sha256=ce4248be9b09a6a04a6ba09ef6009c699ee996ec9a2ba5755bc252e5045fc6c0"
+      "sha512=e0e7c79900988457f441f2b901a76b877608397f31e71db6707fe25d0f7a8b72dec564d3f71de2ee9cccb8c233836bbdf3ad2b753d2b571b6514e273aa24da38"
+    ]
+  }
+  x-commit-hash: "2016e29dbed31a7fb3da80838e2ed3c31f5ec4d1"
+}
+package "pp" {
+  opam-version: "2.0"
+  version: "2.0.0"
+  synopsis: "Pretty-printing library"
+  description: """\
+This library provides a lean alternative to the Format [1] module of
+the OCaml standard library. It aims to make it easy for users to do
+the right thing. If you have tried Format before but find its API
+complicated and difficult to use, then Pp might be a good choice for
+you.
+
+Pp uses the same concepts of boxes and break hints, and the final
+rendering is done to formatter from the Format module. However it
+defines its own algebra which some might find easier to work with and
+reason about. No previous knowledge is required to start using this
+library, however the various guides for the Format module such as this
+one [2] should be applicable to Pp as well.
+
+[1]: https://caml.inria.fr/pub/docs/manual-ocaml/libref/Format.html
+[2]: http://caml.inria.fr/resources/doc/guides/format.en.html"""
+  maintainer: "Jeremie Dimino <jeremie@dimino.org>"
+  authors: [
+    "Jane Street Group, LLC <opensource@janestreet.com>"
+    "Jeremie Dimino <jeremie@dimino.org>"
+  ]
+  license: "MIT"
+  homepage: "https://github.com/ocaml-dune/pp"
+  doc: "https://ocaml-dune.github.io/pp/"
+  bug-reports: "https://github.com/ocaml-dune/pp/issues"
+  depends: [
+    "dune" {>= "2.8"}
+    "ocaml" {>= "4.08"}
+    "ppx_expect" {with-test}
+    "ocamlformat" {with-dev-setup & = "0.26.2"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-dune/pp.git"
+  url {
+    src:
+      "https://github.com/ocaml-dune/pp/releases/download/2.0.0/pp-2.0.0.tbz"
+    checksum: [
+      "sha256=8651351518b092b4a2def4e08171c276152f92fb6a84a8b19b6b929ccdb44419"
+      "sha512=78cb68f35c0b975dd1e91bd83d5e33bcec1ee642431585d55864c483c70a032755dfcf21ec5697691e7e7554381ddb580639fd149e28ba6f74d04d2ee43d360d"
+    ]
+  }
+  x-commit-hash: "b6741dd41ef5fc5bda8b3640097ac29818a43577"
+}
+package "ppx_derivers" {
+  opam-version: "2.0"
+  version: "1.2.1"
+  synopsis: "Shared [@@deriving] plugin registry"
+  description: """\
+Ppx_derivers is a tiny package whose sole purpose is to allow
+ppx_deriving and ppx_type_conv to inter-operate gracefully when linked
+as part of the same ocaml-migrate-parsetree driver."""
+  maintainer: "jeremie@dimino.org"
+  authors: "Jérémie Dimino"
+  license: "BSD-3-Clause"
+  homepage: "https://github.com/ocaml-ppx/ppx_derivers"
+  bug-reports: "https://github.com/ocaml-ppx/ppx_derivers/issues"
+  depends: ["ocaml" "dune"]
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/ocaml-ppx/ppx_derivers.git"
+  url {
+    src: "https://github.com/ocaml-ppx/ppx_derivers/archive/1.2.1.tar.gz"
+    checksum: [
+      "sha256=b6595ee187dea792b31fc54a0e1524ab1e48bc6068d3066c45215a138cc73b95"
+      "md5=5dc2bf130c1db3c731fe0fffc5648b41"
+    ]
+  }
+}
+package "ppx_sexp_conv" {
+  opam-version: "2.0"
+  version: "v0.17.1"
+  synopsis:
+    "[@@deriving] plugin to generate S-expression conversion functions"
+  description: "Part of the Jane Street's PPX rewriters collection."
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/ppx_sexp_conv"
+  doc:
+    "https://ocaml.janestreet.com/ocaml-core/latest/doc/ppx_sexp_conv/index.html"
+  bug-reports: "https://github.com/janestreet/ppx_sexp_conv/issues"
+  depends: [
+    "ocaml" {>= "5.1.0"}
+    "base" {>= "v0.17" & < "v0.18~"}
+    "ppxlib_jane" {>= "v0.17" & < "v0.18~"}
+    "sexplib0" {>= "v0.17" & < "v0.18~"}
+    "dune" {>= "3.11.0"}
+    "ppxlib" {>= "0.36.0"}
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/ppx_sexp_conv.git"
+  url {
+    src:
+      "https://github.com/janestreet/ppx_sexp_conv/archive/refs/tags/v0.17.1.tar.gz"
+    checksum: [
+      "md5=acbe8a2727a29c8f2fa8da42046f5861"
+      "sha512=036582cbcd49aad0737bbbdf5f680192e55a9f3051c8dece439a6c6ea989b59077c88130d833b01a38d990e563f7dde9f5be7e1cd0ffaaf59bd913d6fbd63bb3"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "ppxlib" {
+  opam-version: "2.0"
+  version: "0.39.0"
+  synopsis: "Standard infrastructure for ppx rewriters"
+  description: """\
+Ppxlib is the standard infrastructure for ppx rewriters
+and other programs that manipulate the in-memory representation of
+OCaml programs, a.k.a the "Parsetree".
+
+It also comes bundled with two ppx rewriters that are commonly used to
+write tools that manipulate and/or generate Parsetree values;
+`ppxlib.metaquot` which allows to construct Parsetree values using the
+OCaml syntax directly and `ppxlib.traverse` which provides various
+ways of automatically traversing values of a given type, in particular
+allowing to inject a complex structured value into generated code."""
+  maintainer: "opensource@janestreet.com"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml-ppx/ppxlib"
+  doc: "https://ocaml-ppx.github.io/ppxlib/"
+  bug-reports: "https://github.com/ocaml-ppx/ppxlib/issues"
+  depends: [
+    "dune" {>= "3.8"}
+    "ocaml" {>= "4.08.0" & < "5.7.0"}
+    "ocaml-compiler-libs" {>= "v0.11.0"}
+    "ppx_derivers" {>= "1.0"}
+    "sexplib0" {>= "v0.15"}
+    "ocamlfind" {with-test}
+    "re" {with-test & >= "1.9.0"}
+    "cinaps" {with-test & >= "v0.12.1"}
+    "ocamlformat" {with-dev-setup & = "0.28.1"}
+    "odoc" {with-doc}
+  ]
+  conflicts: [
+    "ocaml-migrate-parsetree" {< "2.0.0"}
+    "ocaml-base-compiler" {= "5.1.0~alpha1"}
+    "ocaml-variants" {= "5.1.0~alpha1+options"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-ppx/ppxlib.git"
+  url {
+    src:
+      "https://github.com/ocaml-ppx/ppxlib/releases/download/0.39.0/ppxlib-0.39.0.tbz"
+    checksum: [
+      "sha256=441a2814dbac3f5dc0c8dcefca263548e9b4d6dda1ef2990ce6a4999e108be3c"
+      "sha512=55ace8f9c8ddb6b495ace105c1b594b983fc37946bd3d9531c1c45160341d2b06e679785e2db76d885eaf481dbf11806e7d9674281c1599f28c38f39ba6b7ae6"
+    ]
+  }
+  x-commit-hash: "f93d06e7b72136fca9faf45ff6393f80190081e2"
+  x-maintenance-intent: ["(latest)"]
+}
+package "ppxlib_jane" {
+  opam-version: "2.0"
+  version: "v0.17.4"
+  synopsis: "Utilities for working with Jane Street AST constructs"
+  description: "Part of the Jane Street's PPX rewriters collection."
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/ppxlib_jane"
+  doc:
+    "https://ocaml.janestreet.com/ocaml-core/latest/doc/ppxlib_jane/index.html"
+  bug-reports: "https://github.com/janestreet/ppxlib_jane/issues"
+  depends: [
+    "ocaml" {>= "5.3.0"}
+    "dune" {>= "3.11.0"}
+    "ppxlib" {>= "0.36.0"}
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/ppxlib_jane.git"
+  url {
+    src:
+      "https://github.com/janestreet/ppxlib_jane/archive/refs/tags/v0.17.4.tar.gz"
+    checksum: [
+      "md5=d572c6d6c3b4da9e480c65ba85d3c50a"
+      "sha512=e2931de633d9dcce2ca121e1cf117e159af4ccc52a7e420c328021da0145b6b90194e4545f97afe9cd032c04c6bc2563faa2d852ad45b041b014c688153799d6"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "psq" {
+  opam-version: "2.0"
+  version: "0.2.1"
+  synopsis: "Functional Priority Search Queues"
+  description: """\
+Typical applications are searches, schedulers and caches. If you ever scratched
+your head because that A* didn't look quite right, a PSQ is what you needed."""
+  maintainer: "David Kaloper Meršinjak <dk505@cam.ac.uk>"
+  authors: "David Kaloper Meršinjak <dk505@cam.ac.uk>"
+  license: "ISC"
+  homepage: "https://github.com/pqwy/psq"
+  doc: "https://pqwy.github.io/psq/doc"
+  bug-reports: "https://github.com/pqwy/psq/issues"
+  depends: [
+    "ocaml" {>= "4.03.0"}
+    "dune" {>= "1.7"}
+    "seq"
+    "qcheck-core" {with-test}
+    "qcheck-alcotest" {with-test}
+    "alcotest" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name] {with-test & ocaml:version >= "4.07.0"}
+  ]
+  dev-repo: "git+https://github.com/pqwy/psq.git"
+  url {
+    src: "https://github.com/pqwy/psq/releases/download/v0.2.1/psq-0.2.1.tbz"
+    checksum: [
+      "sha256=42005f533eabe74b1799ee32b8905654cd66a22bed4af2bd266b28d8462cd344"
+      "sha512=8a8dfe20dc77e1cf38a7b1a7fc76f815c71a4ffe04627151b855feaba8f1ae742594739d1b7a45580b5b24a2cd99b58516f6b5c8d858aa314201f4a6422101ee"
+    ]
+  }
+  x-commit-hash: "b2eb86165712da210bcffec385bb7e031e54045e"
+}
+package "ptime" {
+  opam-version: "2.0"
+  version: "1.2.0"
+  synopsis: "POSIX time for OCaml"
+  description: """\
+Ptime has platform independent POSIX time support in pure OCaml. It
+provides a type to represent a well-defined range of POSIX timestamps
+with picosecond precision, conversion with date-time values,
+conversion with [RFC 3339 timestamps][rfc3339] and pretty printing to
+a human-readable, locale-independent representation.
+
+The additional Ptime_clock library provides access to a system POSIX
+clock and to the system's current time zone offset.
+
+Ptime is not a calendar library.
+
+Ptime has no dependency. Ptime_clock depends on your system library or
+JavaScript runtime system. Ptime and its libraries are distributed
+under the ISC license.
+
+[rfc3339]: http://tools.ietf.org/html/rfc3339
+
+Home page: <http://erratique.ch/software/ptime>"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The ptime programmers"
+  license: "ISC"
+  tags: ["time" "posix" "system" "org:erratique"]
+  homepage: "https://erratique.ch/software/ptime"
+  doc: "https://erratique.ch/software/ptime/doc/"
+  bug-reports: "https://github.com/dbuenzli/ptime/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build & != "0.9.0"}
+    "topkg" {build & >= "1.0.3"}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--dev-pkg" "%{dev}%"]
+  dev-repo: "git+https://erratique.ch/repos/ptime.git"
+  url {
+    src: "https://erratique.ch/software/ptime/releases/ptime-1.2.0.tbz"
+    checksum:
+      "sha512=b0c3240dd9e777a5e60b5269eb2e312fc644d29ef55e257d2f2538c03bf62274173ed36e13858c44d2dbee8fe375c9c483e705706e4aa5b3b5c4609ca6324a5c"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "re" {
+  opam-version: "2.0"
+  version: "1.14.0"
+  synopsis: "RE is a regular expression library for OCaml"
+  description: """\
+Pure OCaml regular expressions with:
+* Perl-style regular expressions (module Re.Perl)
+* Posix extended regular expressions (module Re.Posix)
+* Emacs-style regular expressions (module Re.Emacs)
+* Shell-style file globbing (module Re.Glob)
+* Compatibility layer for OCaml's built-in Str module (module Re.Str)"""
+  maintainer: "Rudi Grinberg <me@rgrinberg.com>"
+  authors: [
+    "Jerome Vouillon"
+    "Thomas Gazagnaire"
+    "Anil Madhavapeddy"
+    "Rudi Grinberg"
+    "Gabriel Radanne"
+  ]
+  license: "LGPL-2.1-or-later WITH OCaml-LGPL-linking-exception"
+  homepage: "https://github.com/ocaml/ocaml-re"
+  bug-reports: "https://github.com/ocaml/ocaml-re/issues"
+  depends: [
+    "dune" {>= "3.17"}
+    "ocaml" {>= "4.13.0"}
+    "ppx_expect" {with-test & >= "v0.17.0"}
+    "ounit2" {with-test}
+    "js_of_ocaml" {with-test}
+    "conf-npm" {with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml/ocaml-re.git"
+  url {
+    src: "https://github.com/ocaml/ocaml-re/archive/refs/tags/1.14.0.tar.gz"
+    checksum: [
+      "md5=03f4a83100cb9229a796b85c698076e1"
+      "sha512=cd2cc39f951ca6b7be631bbb5531ed13bc040e629842671bf6fef3911b20ef1653fa9a1f0aa23b094d252cffc9a9efe7ffca69e50d362ab935bc0cc447548124"
+    ]
+  }
+}
+package "rresult" {
+  opam-version: "2.0"
+  version: "0.7.0"
+  synopsis: "Result value combinators for OCaml"
+  description: """\
+Rresult is an OCaml module for handling computation results and errors
+in an explicit and declarative manner, without resorting to
+exceptions. It defines combinators to operate on the `result` type
+available from OCaml 4.03 in the standard library.
+
+OCaml 4.08 provides the `Stdlib.Result` module which you should prefer
+to Rresult.
+
+Rresult is distributed under the ISC license.
+
+Home page: http://erratique.ch/software/rresult  
+Contact: Daniel Bünzli `<daniel.buenzl i@erratique.ch>`"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The rresult programmers"
+  license: "ISC"
+  tags: ["result" "error" "org:erratique"]
+  homepage: "https://erratique.ch/software/rresult"
+  doc: "https://erratique.ch/software/rresult/doc/Rresult"
+  bug-reports: "https://github.com/dbuenzli/rresult/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.0.3"}
+  ]
+  build: ["ocaml" "pkg/pkg.ml" "build" "--dev-pkg" "%{dev}%"]
+  dev-repo: "git+https://erratique.ch/repos/rresult.git"
+  url {
+    src: "https://erratique.ch/software/rresult/releases/rresult-0.7.0.tbz"
+    checksum:
+      "sha512=f1bb631c986996388e9686d49d5ae4d8aaf14034f6865c62a88fb58c48ce19ad2eb785327d69ca27c032f835984e0bd2efd969b415438628a31f3e84ec4551d3"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "seq" {
+  opam-version: "2.0"
+  version: "base"
+  synopsis:
+    "Compatibility package for OCaml's standard iterator type starting from 4.07."
+  maintainer: " "
+  authors: " "
+  homepage: " "
+  bug-reports: "https://caml.inria.fr/mantis/main_page.php"
+  depends: [
+    "ocaml" {>= "4.07.0"}
+  ]
+  dev-repo: "git+https://github.com/ocaml/ocaml.git"
+  extra-source "META.seq" {
+    src:
+      "https://raw.githubusercontent.com/ocaml/opam-source-archives/main/patches/seq/META.seq"
+    checksum: [
+      "sha256=e95062b4d0519ef8335c02f7d0f1952d11b814c7ab7e6d566a206116162fa2be"
+      "md5=b33c8a1a6c7ed797816ce27df4855107"
+    ]
+  }
+  extra-source "seq.install" {
+    src:
+      "https://raw.githubusercontent.com/ocaml/opam-source-archives/main/patches/seq/seq.install"
+    checksum: [
+      "sha256=fff926c2c4d5a82b6c94c60c4c35eb06e3d39975893ebe6b1f0e6557cbe34904"
+      "md5=026b31e1df290373198373d5aaa26e42"
+    ]
+  }
+}
+package "sexplib" {
+  opam-version: "2.0"
+  version: "v0.17.0"
+  synopsis: "Library for serializing OCaml values to and from S-expressions"
+  description: """\
+Part of Jane Street's Core library
+The Core suite of libraries is an industrial strength alternative to
+OCaml's standard library that was developed by Jane Street, the
+largest industrial user of OCaml."""
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/sexplib"
+  doc:
+    "https://ocaml.janestreet.com/ocaml-core/latest/doc/sexplib/index.html"
+  bug-reports: "https://github.com/janestreet/sexplib/issues"
+  depends: [
+    "ocaml" {>= "5.1.0"}
+    "parsexp" {>= "v0.17" & < "v0.18~"}
+    "sexplib0" {>= "v0.17" & < "v0.18~"}
+    "dune" {>= "3.11.0"}
+    "num"
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/sexplib.git"
+  url {
+    src:
+      "https://github.com/janestreet/sexplib/archive/refs/tags/v0.17.0.tar.gz"
+    checksum:
+      "sha256=da863b42b81235fdcf45eb32c04fb8bde22ff446a779cfb6f989730a35103160"
+  }
+}
+package "sexplib0" {
+  opam-version: "2.0"
+  version: "v0.17.0"
+  synopsis:
+    "Library containing the definition of S-expressions and some base converters"
+  description: """\
+Part of Jane Street's Core library
+The Core suite of libraries is an industrial strength alternative to
+OCaml's standard library that was developed by Jane Street, the
+largest industrial user of OCaml."""
+  maintainer: "Jane Street developers"
+  authors: "Jane Street Group, LLC"
+  license: "MIT"
+  homepage: "https://github.com/janestreet/sexplib0"
+  doc:
+    "https://ocaml.janestreet.com/ocaml-core/latest/doc/sexplib0/index.html"
+  bug-reports: "https://github.com/janestreet/sexplib0/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "dune" {>= "3.11.0"}
+  ]
+  available: arch != "x86_32"
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/janestreet/sexplib0.git"
+  url {
+    src:
+      "https://github.com/janestreet/sexplib0/archive/refs/tags/v0.17.0.tar.gz"
+    checksum: [
+      "md5=abafe8fd1d6302e55a315f4d78960d2a"
+      "sha512=ad387e40789fe70a11473db7e85fe017b801592624414e9030730b2e92ea08f98095fb6e9236430f33c801605ebee0a2a6284e0f618a26a7da4599d4fd9d395d"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "sha" {
+  opam-version: "2.0"
+  version: "1.15.4"
+  synopsis: "Binding to the SHA cryptographic functions"
+  description: """\
+This is the binding for SHA interface code in OCaml. Offering the same
+interface than the MD5 digest included in the OCaml standard library.
+It's currently providing SHA1, SHA256 and SHA512 hash functions."""
+  maintainer: "dave@recoil.org"
+  authors: [
+    "Vincent Hanquez"
+    "Thomas Gazagnaire"
+    "Goswin von Brederlow"
+    "Eric Cooper"
+    "Florent Monnier"
+    "Forrest L Norvell"
+    "Vincent Bernadoff"
+    "David Scott"
+    "Olaf Hering"
+    "Arthur Teisseire"
+    "Nicolás Ojeda Bär"
+    "Christopher Zimmermann"
+    "Thomas Leonard"
+    "Antonin Décimo"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/djs55/ocaml-sha"
+  bug-reports: "https://github.com/djs55/ocaml-sha/issues"
+  depends: [
+    "dune" {>= "2.9"}
+    "ocaml" {>= "4.02"}
+    "stdlib-shims" {>= "0.3.0"}
+    "ounit2" {with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "--promote-install-files=false"
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+    ["dune" "install" "-p" name "--create-install-files" name]
+  ]
+  dev-repo: "git+https://github.com/djs55/ocaml-sha.git"
+  url {
+    src:
+      "https://github.com/djs55/ocaml-sha/releases/download/v1.15.4/sha-1.15.4.tbz"
+    checksum: [
+      "sha256=6de5b12139b1999ce9df4cc78a5a31886c2a547c9d448bf2853f8b53bcf1f1b1"
+      "sha512=dbb31b523ba0bace023bc1b0558a8f572a0ec20fb3f19f783935be755cd161e09aba352eda2bcf7c4e5ab838c7f874cfbfaed9debf0813df25d9dbe7b9314fdf"
+    ]
+  }
+  x-commit-hash: "c743398abee8f822fc0d12f229121e431d60dd5d"
+}
+package "spdx_licenses" {
+  opam-version: "2.0"
+  version: "1.6.0"
+  synopsis: "A library providing a strict SPDX License Expression parser"
+  description: """\
+An OCaml library aiming to provide an up-to-date and strict SPDX License Expression parser.
+It implements the format described in: https://spdx.github.io/spdx-spec/v3.0.1/annexes/spdx-license-expressions/
+See https://spdx.org/licenses/ for more details."""
+  maintainer: "Kate <kit-ty-kate@exn.st>"
+  authors: "Kate <kit-ty-kate@exn.st>"
+  license: "MIT"
+  homepage: "https://github.com/kit-ty-kate/spdx_licenses"
+  bug-reports: "https://github.com/kit-ty-kate/spdx_licenses/issues"
+  depends: [
+    "ocaml" {>= "4.08"}
+    "dune" {>= "2.3"}
+    "alcotest" {with-test & >= "1.4.0"}
+  ]
+  build: ["dune" "build" "-p" name "-j" jobs]
+  run-test: ["dune" "runtest" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/kit-ty-kate/spdx_licenses.git"
+  url {
+    src:
+      "https://github.com/kit-ty-kate/spdx_licenses/releases/download/v1.6.0/spdx_licenses-1.6.0.tar.gz"
+    checksum: [
+      "md5=05972e474a00db6cfc00a7b125663464"
+      "sha512=0ae6a00112fbe985aa3505be338b1ee27a1db448d9d08d3a39e033f65c737d242552ed4933aa544dd042f7db8ef4861119c5af408dfd3409b438411509dedd25"
+    ]
+  }
+}
+package "stdlib-shims" {
+  opam-version: "2.0"
+  version: "0.3.0"
+  synopsis: "Backport some of the new stdlib features to older compiler"
+  description: """\
+Backport some of the new stdlib features to older compiler,
+such as the Stdlib module.
+
+This allows projects that require compatibility with older compiler to
+use these new features in their code."""
+  maintainer: "The stdlib-shims programmers"
+  authors: "The stdlib-shims programmers"
+  license: "LGPL-2.1-only WITH OCaml-LGPL-linking-exception"
+  tags: ["stdlib" "compatibility" "org:ocaml"]
+  homepage: "https://github.com/ocaml/stdlib-shims"
+  doc: "https://ocaml.github.io/stdlib-shims/"
+  bug-reports: "https://github.com/ocaml/stdlib-shims/issues"
+  depends: [
+    "dune"
+    "ocaml" {>= "4.02.3"}
+  ]
+  build: ["dune" "build" "-p" name "-j" jobs]
+  dev-repo: "git+https://github.com/ocaml/stdlib-shims.git"
+  url {
+    src:
+      "https://github.com/ocaml/stdlib-shims/releases/download/0.3.0/stdlib-shims-0.3.0.tbz"
+    checksum: [
+      "sha256=babf72d3917b86f707885f0c5528e36c63fccb698f4b46cf2bab5c7ccdd6d84a"
+      "sha512=1151d7edc8923516e9a36995a3f8938d323aaade759ad349ed15d6d8501db61ffbe63277e97c4d86149cf371306ac23df0f581ec7e02611f58335126e1870980"
+    ]
+  }
+  x-commit-hash: "fb6815e5d745f07fd567c11671149de6ef2e74c8"
+}
+package "stdune" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Dune's unstable standard library"
+  description:
+    "This library offers no backwards compatibility guarantees. Use at your own risk."
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "ocaml" {>= "4.14"}
+    "base-unix"
+    "csexp" {>= "1.5.0"}
+    "dyn" {= version}
+    "fs-io" {= version}
+    "ordering" {= version}
+    "pp" {>= "2.0.0"}
+    "top-closure" {= version}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["none"]
+}
+package "stringext" {
+  opam-version: "2.0"
+  version: "1.6.0"
+  synopsis: "Extra string functions for OCaml"
+  description: """\
+Extra string functions for OCaml. Mainly splitting. All functions are in the
+Stringext module."""
+  maintainer: "rudi.grinberg@gmail.com"
+  authors: "Rudi Grinberg"
+  license: "MIT"
+  homepage: "https://github.com/rgrinberg/stringext"
+  bug-reports: "https://github.com/rgrinberg/stringext/issues"
+  depends: [
+    "ocaml" {>= "4.02.3"}
+    "dune" {>= "1.0"}
+    "ounit" {with-test}
+    "qtest" {with-test & >= "2.2"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/rgrinberg/stringext.git"
+  url {
+    src:
+      "https://github.com/rgrinberg/stringext/releases/download/1.6.0/stringext-1.6.0.tbz"
+    checksum: [
+      "sha256=db41f5d52e9eab17615f110b899dfeb27dd7e7f89cd35ae43827c5119db206ea"
+      "sha512=d8ebe40f42b598a9bd99f1ef4b00ba93458385a4accd121af66a0bf3b3f8d7135f576740adf1a43081dd409977c2219fd4bdbb5b3d1308890d301d553ed49900"
+    ]
+  }
+}
+package "swhid_core" {
+  opam-version: "2.0"
+  version: "0.1"
+  synopsis: "OCaml library to work with swhids"
+  description: """\
+swhid_core is an OCaml library to with with Software Heritage persistent identifiers (swhids).
+This is the core library, for most use cases you should use the swhid library instead."""
+  maintainer: "redianthus <leo@ocaml.pro>"
+  authors: [
+    "redianthus <leo@ocaml.pro>" "Dario Pinto <dario.pinto@ocamlpro.com>"
+  ]
+  license: "ISC"
+  homepage: "https://github.com/ocamlpro/swhid_core"
+  bug-reports: "https://github.com/ocamlpro/swhid_core/issues"
+  depends: [
+    "ocaml" {>= "4.03"}
+    "dune" {>= "1.11"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocamlpro/swhid_core.git"
+  url {
+    src:
+      "https://github.com/OCamlPro/swhid_core/archive/refs/tags/0.1.tar.gz"
+    checksum: [
+      "sha256=8718b4eb97c9f0acd6d9162a9efa2f6af82474a0bd186f622fda3294f773bccf"
+      "sha512=ec72cc946c662dc8230f4ef8c85bb41df56c3f46bc49276feca434199cd482f11901be902fc5c243244866d4a167474f18245f83ad0b0cf46eb35406ad1f1b5c"
+    ]
+  }
+}
+package "tar" {
+  opam-version: "2.0"
+  version: "3.5.0"
+  synopsis: "Decode and encode tar format files in pure OCaml"
+  description: """\
+tar is a library to read and write tar files with an emphasis on
+streaming.
+
+This is pure OCaml code, no C bindings."""
+  maintainer: ["Reynir Björnsson <reynir@reynir.dk>" "dave@recoil.org"]
+  authors: [
+    "Dave Scott"
+    "Thomas Gazagnaire"
+    "David Allsopp"
+    "Antonin Décimo"
+    "Reynir Björnsson"
+    "Hannes Mehnert"
+  ]
+  license: "ISC"
+  tags: ["org:xapi-project" "org:mirage"]
+  homepage: "https://github.com/mirage/ocaml-tar"
+  doc: "https://mirage.github.io/ocaml-tar/"
+  bug-reports: "https://github.com/mirage/ocaml-tar/issues"
+  depends: [
+    "dune" {>= "2.9"}
+    "ocaml" {>= "4.08.0"}
+    "decompress" {>= "1.5.1"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "--promote-install-files=false"
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+    ["dune" "install" "-p" name "--create-install-files" name]
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-tar.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-tar/releases/download/v3.5.0/tar-3.5.0.tbz"
+    checksum: [
+      "sha256=85a2a61d30eef81e4bf81e0b429d213ceb5dd6eaedcd60c979e1cbb91149f90c"
+      "sha512=07949e3ed9d95744e8e9e1744863aa3b791cb0ac24bcee8b9cdb0b942eb56fe2a3dfc933f6e94ebc8c0274ee77cf16377e63150231985382a460b20469ef2c01"
+    ]
+  }
+  x-commit-hash: "9918230709cd4f3c96551190b17c0549ff366e53"
+  x-maintenance-intent: ["(latest)"]
+}
+package "thread-table" {
+  opam-version: "2.0"
+  version: "1.0.0"
+  synopsis: "A lock-free thread-safe integer keyed hash table"
+  description:
+    "A minimalist lock-free thread-safe integer keyed hash table with zero synchronization overhead on lookups designed for associating thread specific state with threads within a domain."
+  maintainer: "Vesa Karvonen <vesa.a.j.k@gmail.com>"
+  authors: "Vesa Karvonen <vesa.a.j.k@gmail.com>"
+  license: "ISC"
+  homepage: "https://github.com/ocaml-multicore/thread-table"
+  bug-reports: "https://github.com/ocaml-multicore/thread-table/issues"
+  depends: [
+    "dune" {>= "3.3"}
+    "ocaml" {>= "4.08"}
+    "alcotest" {>= "1.7.0" & with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-multicore/thread-table.git"
+  url {
+    src:
+      "https://github.com/ocaml-multicore/thread-table/releases/download/1.0.0/thread-table-1.0.0.tbz"
+    checksum: [
+      "sha256=a48cd88463597df9442c4baa69ccc06091ca77ba71e438d3609fbae0f3b81ddd"
+      "sha512=f857cec49a59cba206b8cc2c580f8c5252c95c7676e81b4c5326d07fc6a7da592785cf011c91d4e6f39f8c5766e280f559c58e02a5077d472577784d646cc2e5"
+    ]
+  }
+  x-commit-hash: "7a31ebaad645cd8e99e0742d21b61d3014dbe265"
+}
+package "top-closure" {
+  opam-version: "2.0"
+  version: "3.25.0"
+  synopsis: "Topological Closure"
+  description: "Generic Topological Closure"
+  maintainer: "Jane Street Group, LLC <opensource@janestreet.com>"
+  authors: "Jane Street Group, LLC <opensource@janestreet.com>"
+  license: "MIT"
+  homepage: "https://github.com/ocaml/dune"
+  doc: "https://dune.readthedocs.io/"
+  bug-reports: "https://github.com/ocaml/dune/issues"
+  depends: [
+    "dune" {>= "3.25"}
+    "ocaml" {>= "4.14"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs "@install" "@doc" {with-doc}]
+  ]
+  dev-repo: "git+https://github.com/ocaml/dune.git"
+  url {
+    src:
+      "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz"
+    checksum: [
+      "sha256=1d706779fa8405769a1ae667e4baaf4220ed87ec9d8be9d4fea0cf75bd79013b"
+      "sha512=5a03cac721d558b75d68888be0fab149bff7dd3e21a42ea7ac127e44d82b1d6b0454eb4fc9d2395815c5faecd66d4b553e6226508b788bd5a60530b457ecbd19"
+    ]
+  }
+  x-commit-hash: "b845053f93d094f89c2ca933f960d853e3588e52"
+  x-maintenance-intent: ["none"]
+}
+package "topkg" {
+  opam-version: "2.0"
+  version: "1.1.1"
+  synopsis: "The transitory OCaml software packager"
+  description: """\
+**Warning** Topkg is in maintenance mode and should not longer be used.
+
+Topkg is a packager for distributing OCaml software. It provides an
+API to describe the files a package installs in a given build
+configuration and to specify information about the package's
+distribution, creation and publication procedures.
+
+The optional topkg-care package provides the `topkg` command line tool
+which helps with various aspects of a package's life cycle: creating
+and linting a distribution, releasing it on the WWW, publish its
+documentation, add it to the OCaml opam repository, etc.
+
+Topkg is distributed under the ISC license and has **no**
+dependencies. This is what your packages will need as a *build*
+dependency.
+
+Topkg-care is distributed under the ISC license it depends on
+[fmt][fmt], [logs][logs], [bos][bos], [cmdliner][cmdliner],
+[webbrowser][webbrowser] and `opam-format`.
+
+[fmt]: http://erratique.ch/software/fmt
+[logs]: http://erratique.ch/software/logs
+[bos]: http://erratique.ch/software/bos
+[cmdliner]: http://erratique.ch/software/cmdliner
+[webbrowser]: http://erratique.ch/software/webbrowser
+
+Home page: <http://erratique.ch/software/topkg>"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The topkg programmers"
+  license: "ISC"
+  tags: ["packaging" "ocamlbuild" "org:erratique"]
+  homepage: "https://erratique.ch/software/topkg"
+  doc: "https://erratique.ch/software/topkg/doc"
+  bug-reports: "https://github.com/dbuenzli/topkg/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "ocamlfind" {build & >= "1.6.1"}
+    "ocamlbuild"
+  ]
+  build: [
+    "ocaml" "pkg/pkg.ml" "build" "--pkg-name" name "--dev-pkg" "%{dev}%"
+  ]
+  dev-repo: "git+https://erratique.ch/repos/topkg.git"
+  url {
+    src: "https://erratique.ch/software/topkg/releases/topkg-1.1.1.tbz"
+    checksum:
+      "sha512=c36c549a362ddf5b7fe3f6ff91c79b7ab531c43633bb9737576370bcbd69db7e1625d247c278a869b503d45a175e9753231ccf595e5bfa4e3b7e2602ac3d3b42"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "tyxml" {
+  opam-version: "2.0"
+  version: "5.0.0"
+  synopsis: "A library for building correct HTML and SVG documents"
+  description:
+    "TyXML provides a set of convenient combinators that uses the OCaml type system to ensure the validity of the generated documents. TyXML can be used with any representation of HTML and SVG: the textual one, provided directly by this package, or DOM trees (`js_of_ocaml-tyxml`) virtual DOM (`virtual-dom`) and reactive or replicated trees (`eliom`). You can also create your own representation and use it to instantiate a new set of combinators."
+  maintainer: "Ocsigen team <dev@ocsigen.org>"
+  authors: "Ocsigen team <dev@ocsigen.org>"
+  license: "LGPL-2.1-only with OCaml-LGPL-linking-exception"
+  homepage: "https://github.com/ocsigen/tyxml"
+  doc: "https://ocsigen.org/tyxml/latest/"
+  bug-reports: "https://github.com/ocsigen/tyxml/issues"
+  depends: [
+    "dune" {>= "3.18"}
+    "ocaml" {>= "4.08"}
+    "re" {>= "1.5.0"}
+    "uutf" {>= "1.0.0"}
+    "seq"
+    "alcotest" {with-test}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocsigen/tyxml.git"
+  url {
+    src:
+      "https://github.com/ocsigen/tyxml/releases/download/5.0.0/tyxml-5.0.0.tbz"
+    checksum: [
+      "sha256=c725bb8918ff1b601e7926b7b6b4799f8f4ab70f5fba9f0970da657cb82c07f2"
+      "sha512=61881aa7101b5072b887802e78897920516c9c2b484d51ac281509e83c79969c7654caa31b125ad843b45740dfe143ed5218fd7e4d98dfba8e0b24b272308ed6"
+    ]
+  }
+  x-commit-hash: "309ba6d2bea1212c884a98b95b3b1bc6f4b4fd38"
+  x-maintenance-intent: ["(latest)"]
+}
+package "uri" {
+  opam-version: "2.0"
+  version: "4.4.0"
+  synopsis: "An RFC3986 URI/URL parsing library"
+  description: """\
+This is an OCaml implementation of the [RFC3986](http://tools.ietf.org/html/rfc3986) specification
+for parsing URI or URLs."""
+  maintainer: "anil@recoil.org"
+  authors: ["Anil Madhavapeddy" "David Sheets" "Rudi Grinberg"]
+  license: "ISC"
+  tags: ["url" "uri" "org:mirage" "org:xapi-project"]
+  homepage: "https://github.com/mirage/ocaml-uri"
+  doc: "https://mirage.github.io/ocaml-uri/"
+  bug-reports: "https://github.com/mirage/ocaml-uri/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "dune" {>= "1.2.0"}
+    "ounit2" {with-test & >= "1.0.2"}
+    "ppx_sexp_conv" {with-test & >= "v0.9.0"}
+    "crowbar" {with-test & >= "0.2"}
+    "stringext" {>= "1.4.0"}
+    "angstrom" {>= "0.14.0"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test & os != "macos"}
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-uri.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-uri/releases/download/v4.4.0/uri-4.4.0.tbz"
+    checksum: [
+      "sha256=cdabaf6ef5cd2161e59cc7b74c6e4a68ecb80a9f4e96002e338e1b6bf17adec4"
+      "sha512=88374143e0d8aaf6d40aa3cbd7593f9832e9c9727738c6e651498125150c83d5646e13b5737d5c3e81484dd041127f67f8acea13fdc0300ac4e46107559f8ae2"
+    ]
+  }
+  x-commit-hash: "c336c796f4deb8979a4c7ceea3bef34b46240623"
+  x-maintenance-intent: ["(latest)"]
+}
+package "uri-sexp" {
+  opam-version: "2.0"
+  version: "4.4.0"
+  synopsis: "An RFC3986 URI/URL parsing library"
+  description: "ocaml-uri with sexp support"
+  maintainer: "anil@recoil.org"
+  authors: ["Anil Madhavapeddy" "David Sheets" "Rudi Grinberg"]
+  license: "ISC"
+  tags: ["url" "uri" "org:mirage" "org:xapi-project"]
+  homepage: "https://github.com/mirage/ocaml-uri"
+  doc: "https://mirage.github.io/ocaml-uri/"
+  bug-reports: "https://github.com/mirage/ocaml-uri/issues"
+  depends: [
+    "uri" {= version}
+    "dune" {>= "1.2.0"}
+    "ppx_sexp_conv" {>= "v0.13.0"}
+    "sexplib0"
+    "ounit2" {with-test}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirage/ocaml-uri.git"
+  url {
+    src:
+      "https://github.com/mirage/ocaml-uri/releases/download/v4.4.0/uri-4.4.0.tbz"
+    checksum: [
+      "sha256=cdabaf6ef5cd2161e59cc7b74c6e4a68ecb80a9f4e96002e338e1b6bf17adec4"
+      "sha512=88374143e0d8aaf6d40aa3cbd7593f9832e9c9727738c6e651498125150c83d5646e13b5737d5c3e81484dd041127f67f8acea13fdc0300ac4e46107559f8ae2"
+    ]
+  }
+  x-commit-hash: "c336c796f4deb8979a4c7ceea3bef34b46240623"
+}
+package "uunf" {
+  opam-version: "2.0"
+  version: "18.0.0"
+  synopsis: "Unicode text normalization for OCaml"
+  description: """\
+Uunf is an OCaml library for normalizing Unicode text. It supports all
+Unicode [normalization forms]. The library is independent from any IO
+mechanism or Unicode text data structure and it can process text
+without a complete in-memory representation.
+
+Uunf is distributed under the ISC license. It has no dependency.
+
+[normalization forms]: http://www.unicode.org/reports/tr15/
+
+Homepage: <http://erratique.ch/software/uunf>"""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The uunf programmers"
+  license: "ISC"
+  tags: ["unicode" "text" "normalization" "org:erratique"]
+  homepage: "https://erratique.ch/software/uunf"
+  doc: "https://erratique.ch/software/uunf/doc/Uunf"
+  bug-reports: "https://github.com/dbuenzli/uunf/issues"
+  depends: [
+    "ocaml" {>= "4.14.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.1.0"}
+    "uucd" {dev & >= "18.0.0" & < "19.0.0"}
+  ]
+  depopts: ["uutf" "cmdliner"]
+  conflicts: [
+    "uutf" {< "1.0.0"}
+    "cmdliner" {< "1.1.0"}
+  ]
+  build: [
+    "ocaml"
+    "pkg/pkg.ml"
+    "build"
+    "--dev-pkg"
+    "%{dev}%"
+    "--with-uutf"
+    "%{uutf:installed}%"
+    "--with-cmdliner"
+    "%{cmdliner:installed}%"
+  ]
+  post-messages:
+    "If the build fails with \"ocamlopt.opt got signal and exited\", issue 'ulimit -s unlimited' and retry."
+      {failure & (arch = "ppc64" | arch = "arm64")}
+  dev-repo: "git+https://erratique.ch/repos/uunf.git"
+  url {
+    src: "https://erratique.ch/software/uunf/releases/uunf-18.0.0.tbz"
+    checksum:
+      "sha512=739434317d84fb2f60f195d5645093fce5cfeb8ebb7e491345c80799528768a255cc39be05d12f873f028a302bbe0716b0591b8f47c6fe04fe309c6e6c93069c"
+  }
+  x-ci-accept-failures: ["debian-13"]
+  x-maintenance-intent: ["(latest)"]
+}
+package "uutf" {
+  opam-version: "2.0"
+  version: "1.0.4"
+  synopsis: "Non-blocking streaming Unicode codec for OCaml"
+  description: """\
+**Warning.** You are encouraged not to use this library.
+
+- As of OCaml 4.14, both UTF encoding and decoding are available
+  in the standard library, see the `String` and `Buffer` modules.
+- If you are looking for a stream abstraction compatible with
+  effect based concurrency look into [`bytesrw`] package."""
+  maintainer: "Daniel Bünzli <daniel.buenzl i@erratique.ch>"
+  authors: "The uutf programmers"
+  license: "ISC"
+  tags: ["unicode" "text" "utf-8" "utf-16" "codec" "org:erratique"]
+  homepage: "https://erratique.ch/software/uutf"
+  doc: "https://erratique.ch/software/uutf/doc/"
+  bug-reports: "https://github.com/dbuenzli/uutf/issues"
+  depends: [
+    "ocaml" {>= "4.08.0"}
+    "ocamlfind" {build}
+    "ocamlbuild" {build}
+    "topkg" {build & >= "1.0.3"}
+  ]
+  depopts: ["cmdliner"]
+  conflicts: [
+    "cmdliner" {< "1.3.0"}
+  ]
+  build: [
+    "ocaml"
+    "pkg/pkg.ml"
+    "build"
+    "--dev-pkg"
+    "%{dev}%"
+    "--with-cmdliner"
+    "%{cmdliner:installed}%"
+  ]
+  dev-repo: "git+https://erratique.ch/repos/uutf.git"
+  url {
+    src: "https://erratique.ch/software/uutf/releases/uutf-1.0.4.tbz"
+    checksum:
+      "sha512=e35f408bc971cd8da3077e6c3321e0d8f4eb569898e0e219fde62dae78fbd0a0095cb7f036287656f6a1b346584f7b9f0c6dec0a5a092180da36e43247027598"
+  }
+  x-maintenance-intent: ["(latest)"]
+}
+package "x509" {
+  opam-version: "2.0"
+  version: "1.3.0"
+  synopsis: "Public Key Infrastructure (RFC 5280, PKCS) purely in OCaml"
+  description: """\
+X.509 is a public key infrastructure used mostly on the Internet.  It consists
+of certificates which include public keys and identifiers, signed by an
+authority. Authorities must be exchanged over a second channel to establish the
+trust relationship. This library implements most parts of RFC5280 and RFC6125.
+The Public Key Cryptography Standards (PKCS) defines encoding and decoding
+(in ASN.1 DER and PEM format), which is also implemented by this library -
+namely PKCS 1, PKCS 5, PKCS 7, PKCS 8, PKCS 9, PKCS 10, and PKCS 12."""
+  maintainer: "Hannes Mehnert <hannes@mehnert.org>"
+  authors: [
+    "Hannes Mehnert <hannes@mehnert.org>" "David Kaloper <dk505@cam.ac.uk>"
+  ]
+  license: "BSD-2-Clause"
+  tags: "org:mirage"
+  homepage: "https://github.com/mirleft/ocaml-x509"
+  doc: "https://mirleft.github.io/ocaml-x509/doc"
+  bug-reports: "https://github.com/mirleft/ocaml-x509/issues"
+  depends: [
+    "ocaml" {>= "4.13.0"}
+    "dune" {>= "2.0"}
+    "asn1-combinators" {>= "0.4.0"}
+    "ptime"
+    "base64" {>= "3.3.0"}
+    "mirage-crypto" {>= "1.0.0"}
+    "mirage-crypto-pk"
+    "mirage-crypto-ec" {>= "0.10.7"}
+    "mirage-crypto-rng"
+    "mirage-crypto-rng" {with-test & >= "1.2.0"}
+    "fmt" {>= "0.8.7"}
+    "alcotest" {with-test}
+    "gmap" {>= "0.3.0"}
+    "domain-name" {>= "0.3.0"}
+    "logs"
+    "kdf" {>= "1.0.0"}
+    "ohex" {>= "0.2.0"}
+    "ipaddr" {>= "5.2.0"}
+  ]
+  conflicts: [
+    "result" {< "1.5"}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    ["dune" "build" "-p" name "-j" jobs]
+    ["dune" "runtest" "-p" name "-j" jobs] {with-test}
+  ]
+  dev-repo: "git+https://github.com/mirleft/ocaml-x509.git"
+  url {
+    src:
+      "https://github.com/mirleft/ocaml-x509/releases/download/v1.3.0/x509-1.3.0.tbz"
+    checksum: [
+      "sha256=1921c649d8a155dfe9197b7f4a4aa78c98f8930dbf4303c7ef7d21bcf03eb31e"
+      "sha512=e4c4542a189d24478e6ab9d237690dfeefd946a9548631e1b7bf9b493eef66f27ccfc0989fd293ad0c592bebfd5a14ba28dbed7bfc71d00c07c892b60b7da840"
+    ]
+  }
+  x-commit-hash: "a74fa6c16ca8287852c8d5aca4593dd5f799b943"
+  x-maintenance-intent: ["(latest)"]
+}
+package "yojson" {
+  opam-version: "2.0"
+  version: "3.0.0"
+  synopsis:
+    "Yojson is an optimized parsing and printing library for the JSON format"
+  description: """\
+Yojson is an optimized parsing and printing library for the JSON format.
+
+ydump is a pretty-printing command-line program provided with the
+yojson package."""
+  maintainer: [
+    "paul-elliot@tarides.com" "nathan@tarides.com" "marek@tarides.com"
+  ]
+  authors: "Martin Jambon"
+  license: "BSD-3-Clause"
+  homepage: "https://github.com/ocaml-community/yojson"
+  doc: "https://ocaml.org/p/yojson/latest"
+  bug-reports: "https://github.com/ocaml-community/yojson/issues"
+  depends: [
+    "dune" {>= "2.7"}
+    "ocaml" {>= "4.08"}
+    "alcotest" {with-test & >= "0.8.5"}
+    "odoc" {with-doc}
+  ]
+  build: [
+    ["dune" "subst"] {dev}
+    [
+      "dune"
+      "build"
+      "-p"
+      name
+      "-j"
+      jobs
+      "@install"
+      "@runtest" {with-test}
+      "@doc" {with-doc}
+    ]
+  ]
+  dev-repo: "git+https://github.com/ocaml-community/yojson.git"
+  url {
+    src:
+      "https://github.com/ocaml-community/yojson/releases/download/3.0.0/yojson-3.0.0.tbz"
+    checksum: [
+      "sha256=99414da7609b92a02474ef4b49ecda15edc8cbba5229341b124e7e4695c39610"
+      "sha512=896d0ea829a36ccadba6628800369c1a3ab9e7c64dbda8b76331889c9db481cd64e137f467481ae80a8dd5fca45d748bfa71f58641806cc1bb1a007f8291789f"
+    ]
+  }
+  x-commit-hash: "b2193e8e0c88c6501710d08b836b3219673383f3"
+}
+package "zarith" {
+  opam-version: "2.0"
+  version: "1.14"
+  synopsis:
+    "Implements arithmetic and logical operations over arbitrary-precision integers"
+  description: """\
+The Zarith library implements arithmetic and logical operations over
+arbitrary-precision integers. It uses GMP to efficiently implement
+arithmetic over big integers. Small integers are represented as Caml
+unboxed integers, for speed and space economy."""
+  maintainer: "Xavier Leroy <xavier.leroy@inria.fr>"
+  authors: ["Antoine Miné" "Xavier Leroy" "Pascal Cuoq"]
+  license: "LGPL-2.0-only WITH OCaml-LGPL-linking-exception"
+  homepage: "https://github.com/ocaml/Zarith"
+  bug-reports: "https://github.com/ocaml/Zarith/issues"
+  depends: [
+    "ocaml" {>= "4.07.0"}
+    "ocamlfind"
+    "conf-pkg-config"
+    "conf-gmp"
+  ]
+  build: [
+    ["./configure"]
+    [make]
+  ]
+  install: [make "install"]
+  dev-repo: "git+https://github.com/ocaml/Zarith.git"
+  url {
+    src: "https://github.com/ocaml/Zarith/archive/release-1.14.tar.gz"
+    checksum: [
+      "sha256=5db9dcbd939153942a08581fabd846d0f3f2b8c67fe68b855127e0472d4d1859"
+      "sha512=8a7f3e82dfa5699c8dda54dd5398c712f3ac4fe04f5208d43d8ba198fb8152de5f91cbb59c15c0a4ba010d4dfcc79f52e405bdd0abbf2798167e9e4216bcb3dd"
+    ]
+  }
+  x-maintenance-intent: ["(latest)"]
+}

@@ -1,0 +1,6 @@
+(library
+ (name account_registration_browser)
+ (public_name framework-account-registration.browser)
+ (libraries framework-account-registration framework-auth.browser framework-auth.service
+  framework-auth.model framework-auth.admission framework-core framework-http framework-http.internal
+  framework-crypto eio mtime))

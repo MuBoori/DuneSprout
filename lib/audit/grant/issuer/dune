@@ -1,0 +1,16 @@
+(library
+ (name framework_grant_issuer)
+ (public_name framework-grant.issuer)
+ (modules framework_grant_issuer)
+ (libraries framework_grant framework_audit framework_crypto framework-crypto.bootstrap base64 cstruct
+  yojson eio eio_main unix))
+
+(install
+ (package framework-grant)
+ (section doc)
+ (files (../../../../docs/grants.md as grants.md)))
+
+(install
+ (package framework-grant)
+ (section share)
+ (files (../../../../docs/grant-output-v1.schema.json as grant-output-v1.schema.json)))

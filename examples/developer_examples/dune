@@ -1,0 +1,138 @@
+(library
+ (name developer_examples)
+ (modules source schemas public_route typed_migration)
+ (libraries framework-core framework-http framework-db framework-migrate))
+
+(rule
+ (target source.ml)
+ (action (with-stdout-to %{target}
+  (progn
+   (echo "let public_route = {fw_doc|")
+   (cat %{dep:public_route.ml})
+   (echo "|fw_doc}\nlet typed_migration = {fw_doc|")
+   (cat %{dep:typed_migration.ml})
+   (echo "|fw_doc}\n")))))
+
+(rule
+ (target schemas.ml)
+ (deps (:documents
+   ../../docs/audit-output-v1.schema.json
+   ../../docs/audit-output-v2.schema.json
+   ../../docs/audit-output-v3.schema.json
+   ../../docs/audit-output-v4.schema.json
+   ../../docs/capabilities-output-v1.schema.json
+   ../../docs/capabilities-output-v2.schema.json
+   ../../docs/capabilities-output-v3.schema.json
+   ../../docs/cli-output-v1.schema.json
+   ../../docs/db-columns-v1.schema.json
+   ../../docs/db-columns-v2.schema.json
+   ../../docs/db-columns-v3.schema.json
+   ../../docs/db-columns-v4.schema.json
+   ../../docs/db-has-index-v1.schema.json
+   ../../docs/db-has-index-v2.schema.json
+   ../../docs/db-has-index-v3.schema.json
+   ../../docs/db-has-index-v4.schema.json
+   ../../docs/db-indexes-v1.schema.json
+   ../../docs/db-indexes-v2.schema.json
+   ../../docs/db-indexes-v3.schema.json
+   ../../docs/db-indexes-v4.schema.json
+   ../../docs/db-show-v1.schema.json
+   ../../docs/db-show-v2.schema.json
+   ../../docs/db-show-v3.schema.json
+   ../../docs/db-show-v4.schema.json
+   ../../docs/db-table-v1.schema.json
+   ../../docs/db-table-v2.schema.json
+   ../../docs/db-table-v3.schema.json
+   ../../docs/db-table-v4.schema.json
+   ../../docs/docs-output-v1.schema.json
+   ../../docs/grant-output-v1.schema.json
+   ../../docs/inspect-output-v1.schema.json
+   ../../docs/inspect-output-v10.schema.json
+   ../../docs/inspect-output-v11.schema.json
+   ../../docs/inspect-output-v12.schema.json
+   ../../docs/inspect-output-v13.schema.json
+   ../../docs/inspect-output-v14.schema.json
+   ../../docs/inspect-output-v15.schema.json
+   ../../docs/inspect-output-v16.schema.json
+   ../../docs/inspect-output-v17.schema.json
+   ../../docs/inspect-output-v18.schema.json
+   ../../docs/inspect-output-v19.schema.json
+   ../../docs/inspect-output-v20.schema.json
+   ../../docs/inspect-output-v21.schema.json
+   ../../docs/inspect-output-v22.schema.json
+   ../../docs/inspect-output-v23.schema.json
+   ../../docs/inspect-output-v24.schema.json
+   ../../docs/inspect-output-v25.schema.json
+   ../../docs/inspect-output-v26.schema.json
+   ../../docs/inspect-output-v27.schema.json
+   ../../docs/inspect-output-v28.schema.json
+   ../../docs/inspect-output-v29.schema.json
+   ../../docs/inspect-output-v30.schema.json
+   ../../docs/inspect-output-v2.schema.json
+   ../../docs/inspect-output-v3.schema.json
+   ../../docs/inspect-output-v4.schema.json
+   ../../docs/inspect-output-v5.schema.json
+   ../../docs/inspect-output-v6.schema.json
+   ../../docs/inspect-output-v7.schema.json
+   ../../docs/inspect-output-v8.schema.json
+   ../../docs/inspect-output-v9.schema.json
+   ../../docs/make-job-output-v1.schema.json
+   ../../docs/make-package-output-v1.schema.json
+   ../../docs/make-policy-output-v1.schema.json
+   ../../docs/make-resource-output-v1.schema.json
+   ../../docs/make-repository-output-v1.schema.json
+   ../../docs/make-migration-output-v1.schema.json
+   ../../docs/make-migration-output-v2.schema.json
+   ../../docs/migrate-bootstrap-v1.schema.json
+   ../../docs/migrate-output-v1.schema.json
+   ../../docs/migrate-index-output-v1.schema.json
+   ../../docs/migrate-snapshots-v1.schema.json
+   ../../docs/notes-output-v1.schema.json
+   ../../docs/notes-output-v2.schema.json
+   ../../docs/notes-output-v3.schema.json
+   ../../docs/notes-output-v4.schema.json
+   ../../docs/ops-status-output-v1.schema.json
+   ../../docs/ops-status-output-v2.schema.json
+   ../../docs/ops-status-output-v3.schema.json
+   ../../docs/outbound-status-output-v1.schema.json
+   ../../docs/process-status-output-v1.schema.json
+   ../../docs/pq-postgres-container-hosts-result-v1.schema.json
+   ../../docs/pq-postgres-config-check-v1.schema.json
+   ../../docs/pq-postgres-private-pair-check-v1.schema.json
+   ../../docs/pq-postgres-private-pair-input-v1.schema.json
+   ../../docs/pq-postgres-deployment-result-v1.schema.json
+   ../../docs/pq-postgres-private-standby-input-v1.schema.json
+   ../../docs/pq-postgres-private-standby-output-v1.schema.json
+   ../../docs/event-output-v1.schema.json
+   ../../docs/event-output-v2.schema.json
+   ../../docs/event-output-v3.schema.json
+   ../../docs/queue-failed-output-v1.schema.json
+   ../../docs/queue-failed-output-v2.schema.json
+   ../../docs/queue-prune-output-v1.schema.json
+   ../../docs/queue-prune-output-v2.schema.json
+   ../../docs/queue-prune-output-v3.schema.json
+   ../../docs/queue-submission-output-v1.schema.json
+   ../../docs/queue-submission-output-v2.schema.json
+   ../../docs/queue-submission-output-v3.schema.json
+   ../../docs/queue-work-output-v1.schema.json
+   ../../docs/queue-work-output-v2.schema.json
+   ../../docs/queue-work-output-v3.schema.json
+   ../../docs/queue-work-output-v4.schema.json
+   ../../docs/queue-retry-output-v1.schema.json
+   ../../docs/queue-retry-output-v2.schema.json
+   ../../docs/queue-retry-output-v3.schema.json
+   ../../docs/routes-output-v5.schema.json
+   ../../docs/routes-output-v6.schema.json
+   ../../docs/routes-output-v7.schema.json
+   ../../docs/routes-output-v8.schema.json
+   ../../docs/routes-output-v9.schema.json
+   ../../docs/routes-output-v10.schema.json
+   ../../docs/routes-output-v11.schema.json
+   ../../docs/routes-output-v12.schema.json
+   ../../docs/routes-output-v13.schema.json
+   ../../docs/routes-output-v14.schema.json
+   ../../docs/routes-output-v15.schema.json
+   ../../docs/schema-output-v1.schema.json
+   ../../docs/verify-output-v1.schema.json
+ ))
+ (action (with-stdout-to %{target} (run %{exe:../../bin/embed_schemas.exe} %{documents}))))

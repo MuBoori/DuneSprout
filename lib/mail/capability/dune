@@ -1,0 +1,4 @@
+(library
+ (name mail_capability)
+ (public_name framework-mail.internal)
+ (libraries framework-view base64 ptime))

@@ -1,0 +1,4 @@
+(library
+ (name framework_signed_url_once_internal)
+ (public_name framework-signed-url-once.internal)
+ (libraries framework-db framework-migrate))

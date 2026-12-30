@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Outbound endpoint trust state v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "operation": {
+      "const": "outbound:status"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ready"
+          },
+          {
+            "$ref": "#/$defs/disabled"
+          }
+        ]
+      }
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_configuration",
+            "operation_failed"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      }
+    },
+    {
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      },
+      "properties": {
+        "ok": {
+          "const": true
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "endpoint-name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z](?:[a-z0-9-]*[a-z0-9])?(?![\\s\\S])"
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+    },
+    "ready": {
+      "type": "object",
+      "required": [
+        "name",
+        "root_sha256",
+        "revocation"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/endpoint-name"
+        },
+        "root_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "revocation": {
+          "oneOf": [
+            {
+              "const": "no_revocation"
+            },
+            {
+              "type": "object",
+              "required": [
+                "crl"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "crl": {
+                  "$ref": "#/$defs/sha256"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "disabled": {
+      "type": "object",
+      "required": [
+        "name",
+        "disabled"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/endpoint-name"
+        },
+        "disabled": {
+          "enum": [
+            "not_configured",
+            "trust_manifest_invalid",
+            "root_unreadable",
+            "root_algorithm",
+            "root_invalid",
+            "root_validity",
+            "crl_unreadable",
+            "crl_algorithm",
+            "crl_signature",
+            "crl_stale",
+            "profile_unavailable",
+            "helper_refused"
+          ]
+        }
+      }
+    }
+  }
+}

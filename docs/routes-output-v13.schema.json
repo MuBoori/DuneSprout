@@ -1,0 +1,1149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Framework compiled routes output 13",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "operation",
+    "ok"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "operation": {
+      "const": "routes"
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "data": {
+      "$ref": "#/$defs/manifest"
+    },
+    "error": {
+      "type": "object",
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "const": "invalid_route_registry"
+        },
+        "message": {
+          "const": "Invalid route registry"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "ok": {
+          "const": true
+        }
+      },
+      "required": [
+        "data"
+      ],
+      "not": {
+        "required": [
+          "error"
+        ]
+      }
+    },
+    {
+      "properties": {
+        "ok": {
+          "const": false
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "not": {
+        "required": [
+          "data"
+        ]
+      }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "route-identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_.-]*(?![\\s\\S])"
+    },
+    "route-path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?:/|(?:/(?!\\.{1,2}(?:/|(?![\\s\\S])))[A-Za-z0-9._~-]+)+)(?![\\s\\S])"
+    },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "manifest_version",
+        "routes"
+      ],
+      "properties": {
+        "manifest_version": {
+          "type": "integer",
+          "const": 13
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/route"
+          },
+          "maxItems": 256,
+          "contains": {
+            "$ref": "#/$defs/limited-route"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "numbered-parameter": {
+      "type": "object",
+      "required": [
+        "type",
+        "required",
+        "minimum",
+        "maximum",
+        "default"
+      ],
+      "properties": {
+        "type": {
+          "const": "integer"
+        },
+        "required": {
+          "const": false
+        },
+        "minimum": {
+          "const": 1
+        },
+        "maximum": {
+          "type": "integer"
+        },
+        "default": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "numbered-query": {
+      "type": "object",
+      "required": [
+        "kind",
+        "encoding",
+        "unknown_parameters",
+        "duplicate_parameters",
+        "parameters"
+      ],
+      "properties": {
+        "kind": {
+          "const": "numbered_page"
+        },
+        "encoding": {
+          "const": "canonical_unsigned_decimal"
+        },
+        "unknown_parameters": {
+          "const": "reject"
+        },
+        "duplicate_parameters": {
+          "const": "reject"
+        },
+        "parameters": {
+          "type": "object",
+          "required": [
+            "page",
+            "per_page"
+          ],
+          "properties": {
+            "page": {
+              "$ref": "#/$defs/numbered-parameter",
+              "properties": {
+                "maximum": {
+                  "const": 10000
+                },
+                "default": {
+                  "const": 1
+                }
+              }
+            },
+            "per_page": {
+              "$ref": "#/$defs/numbered-parameter",
+              "properties": {
+                "maximum": {
+                  "const": 100
+                },
+                "default": {
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "cursor-query": {
+      "const": {
+        "kind": "keyset_cursor",
+        "encoding": "canonical_unpadded_base64url",
+        "unknown_parameters": "reject",
+        "duplicate_parameters": "reject",
+        "parameters": {
+          "cursor": {
+            "type": "string",
+            "required": false,
+            "min_bytes": 2,
+            "max_bytes": 1536
+          }
+        }
+      }
+    },
+    "json-api-name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z](?:[a-z0-9_-]*[a-z0-9])?(?![\\s\\S])"
+    },
+    "json-api-members": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/json-api-name"
+      }
+    },
+    "json-api-include-paths": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 194,
+        "pattern": "^[a-z](?:[a-z0-9_-]{0,62}[a-z0-9])?(?:\\.[a-z](?:[a-z0-9_-]{0,62}[a-z0-9])?){0,2}(?![\\s\\S])"
+      }
+    },
+    "json-api-query": {
+      "type": "object",
+      "required": [
+        "kind",
+        "encoding",
+        "unknown_parameters",
+        "duplicate_parameters",
+        "max_bytes",
+        "primary_type",
+        "fields",
+        "includes"
+      ],
+      "properties": {
+        "kind": {
+          "const": "json_api"
+        },
+        "encoding": {
+          "const": "percent_encoded"
+        },
+        "unknown_parameters": {
+          "const": "reject"
+        },
+        "duplicate_parameters": {
+          "const": "reject"
+        },
+        "max_bytes": {
+          "const": 4096
+        },
+        "primary_type": {
+          "$ref": "#/$defs/json-api-name"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 97,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "names"
+            ],
+            "properties": {
+              "type": {
+                "$ref": "#/$defs/json-api-name"
+              },
+              "names": {
+                "$ref": "#/$defs/json-api-members"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "includes": {
+          "$ref": "#/$defs/json-api-include-paths"
+        }
+      },
+      "additionalProperties": false
+    },
+    "access": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "public"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^(?=[ -~]*[!-~])[ -~]+(?![\\s\\S])"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "policy"
+          ],
+          "properties": {
+            "kind": {
+              "const": "protected"
+            },
+            "policy": {
+              "$ref": "#/$defs/route-identifier"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "route": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/exact-route"
+        },
+        {
+          "$ref": "#/$defs/numeric-route"
+        },
+        {
+          "$ref": "#/$defs/slug-route"
+        },
+        {
+          "$ref": "#/$defs/language-route"
+        },
+        {
+          "$ref": "#/$defs/limited-route"
+        }
+      ]
+    },
+    "exact-route": {
+      "type": "object",
+      "required": [
+        "name",
+        "method",
+        "path",
+        "access",
+        "csrf"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/route-identifier"
+        },
+        "method": {
+          "enum": [
+            "GET",
+            "HEAD",
+            "POST"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/route-path"
+        },
+        "access": {
+          "$ref": "#/$defs/access"
+        },
+        "csrf": {
+          "enum": [
+            "safe_method",
+            "required"
+          ]
+        },
+        "query": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/numbered-query"
+            },
+            {
+              "$ref": "#/$defs/cursor-query"
+            },
+            {
+              "$ref": "#/$defs/json-api-query"
+            },
+            {
+              "$ref": "#/$defs/paged-json-api-query"
+            }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "method": {
+              "const": "GET"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "public"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "GET"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            },
+            "query": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/json-api-query"
+                },
+                {
+                  "$ref": "#/$defs/paged-json-api-query"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "HEAD"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "public"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "HEAD"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "POST"
+            },
+            "csrf": {
+              "const": "required"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "numeric-route": {
+      "type": "object",
+      "required": [
+        "name",
+        "method",
+        "path",
+        "access",
+        "csrf",
+        "path_parameter"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/route-identifier"
+        },
+        "method": {
+          "const": "GET"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 271,
+          "pattern": "^(?=.{1,237}\\{)(?:/(?!\\.{1,2}/)[A-Za-z0-9._~-]+)*/\\{[a-z][a-z0-9_]{0,31}\\}(?![\\s\\S])"
+        },
+        "access": {
+          "$ref": "#/$defs/access"
+        },
+        "csrf": {
+          "const": "safe_method"
+        },
+        "path_parameter": {
+          "type": "object",
+          "required": [
+            "name",
+            "encoding",
+            "max_bytes"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}(?![\\s\\S])"
+            },
+            "encoding": {
+              "const": "canonical_positive_int64_decimal"
+            },
+            "max_bytes": {
+              "const": 19
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "method": {
+              "const": "GET"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "public"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "GET"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            },
+            "query": {
+              "$ref": "#/$defs/json-api-query"
+            }
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "HEAD"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "public"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "HEAD"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "POST"
+            },
+            "csrf": {
+              "const": "required"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "slug-route": {
+      "type": "object",
+      "required": [
+        "name",
+        "method",
+        "path",
+        "access",
+        "csrf",
+        "path_parameter"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/route-identifier"
+        },
+        "method": {
+          "const": "GET"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 226,
+          "pattern": "^(?=.{1,192}\\{)(?:/(?!\\.{1,2}/)[A-Za-z0-9._~-]+)*/\\{[a-z][a-z0-9_]{0,31}\\}(?![\\s\\S])"
+        },
+        "access": {
+          "$ref": "#/$defs/access"
+        },
+        "csrf": {
+          "const": "safe_method"
+        },
+        "path_parameter": {
+          "type": "object",
+          "required": [
+            "name",
+            "encoding",
+            "max_bytes"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,31}(?![\\s\\S])"
+            },
+            "encoding": {
+              "const": "canonical_lowercase_ascii_slug"
+            },
+            "max_bytes": {
+              "const": 64
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "method": {
+              "const": "GET"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "public"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "GET"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            },
+            "query": {
+              "$ref": "#/$defs/json-api-query"
+            }
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "HEAD"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "public"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "HEAD"
+            },
+            "csrf": {
+              "const": "safe_method"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        },
+        {
+          "properties": {
+            "method": {
+              "const": "POST"
+            },
+            "csrf": {
+              "const": "required"
+            },
+            "access": {
+              "properties": {
+                "kind": {
+                  "const": "protected"
+                }
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "query"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "language-route": {
+      "type": "object",
+      "required": [
+        "name",
+        "method",
+        "path",
+        "access",
+        "csrf",
+        "language_preferences"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/route-identifier"
+        },
+        "method": {
+          "const": "GET"
+        },
+        "path": {
+          "$ref": "#/$defs/route-path"
+        },
+        "access": {
+          "$ref": "#/$defs/access",
+          "properties": {
+            "kind": {
+              "const": "public"
+            }
+          }
+        },
+        "csrf": {
+          "const": "safe_method"
+        },
+        "language_preferences": {
+          "$ref": "#/$defs/language-preferences"
+        }
+      },
+      "additionalProperties": false
+    },
+    "language-preferences": {
+      "type": "object",
+      "required": [
+        "header",
+        "max_bytes",
+        "max_ranges",
+        "field_occurrences",
+        "invalid_ranges",
+        "duplicate_ranges",
+        "over_limit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "header": {
+          "const": "accept-language"
+        },
+        "max_bytes": {
+          "const": 256
+        },
+        "max_ranges": {
+          "const": 16
+        },
+        "field_occurrences": {
+          "const": "combine_in_order"
+        },
+        "invalid_ranges": {
+          "const": "ignore"
+        },
+        "duplicate_ranges": {
+          "const": "highest_quality_zero_excludes"
+        },
+        "over_limit": {
+          "const": "ignore_header"
+        }
+      }
+    },
+    "paged-json-api-query": {
+      "type": "object",
+      "required": [
+        "kind",
+        "encoding",
+        "unknown_parameters",
+        "duplicate_parameters",
+        "max_bytes",
+        "primary_type",
+        "fields",
+        "includes",
+        "max_link_bytes",
+        "page_encoding",
+        "parameters"
+      ],
+      "properties": {
+        "kind": {
+          "const": "json_api_numbered_page"
+        },
+        "encoding": {
+          "const": "percent_encoded"
+        },
+        "unknown_parameters": {
+          "const": "reject"
+        },
+        "duplicate_parameters": {
+          "const": "reject"
+        },
+        "max_bytes": {
+          "const": 4096
+        },
+        "primary_type": {
+          "$ref": "#/$defs/json-api-name"
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 97,
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "required": [
+              "type",
+              "names"
+            ],
+            "properties": {
+              "type": {
+                "$ref": "#/$defs/json-api-name"
+              },
+              "names": {
+                "$ref": "#/$defs/json-api-members"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "includes": {
+          "$ref": "#/$defs/json-api-include-paths"
+        },
+        "max_link_bytes": {
+          "const": 2048
+        },
+        "page_encoding": {
+          "const": "canonical_unsigned_decimal"
+        },
+        "parameters": {
+          "type": "object",
+          "required": [
+            "page[number]",
+            "page[size]"
+          ],
+          "properties": {
+            "page[number]": {
+              "type": "object",
+              "required": [
+                "type",
+                "required",
+                "minimum",
+                "maximum",
+                "default"
+              ],
+              "properties": {
+                "type": {
+                  "const": "integer"
+                },
+                "required": {
+                  "const": false
+                },
+                "minimum": {
+                  "const": 1
+                },
+                "maximum": {
+                  "const": 10000
+                },
+                "default": {
+                  "const": 1
+                }
+              },
+              "additionalProperties": false
+            },
+            "page[size]": {
+              "type": "object",
+              "required": [
+                "type",
+                "required",
+                "minimum",
+                "maximum",
+                "default"
+              ],
+              "properties": {
+                "type": {
+                  "const": "integer"
+                },
+                "required": {
+                  "const": false
+                },
+                "minimum": {
+                  "const": 1
+                },
+                "maximum": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "default": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "paged-json-api-route": {
+      "type": "object",
+      "required": [
+        "method",
+        "query"
+      ],
+      "properties": {
+        "method": {
+          "const": "GET"
+        },
+        "query": {
+          "$ref": "#/$defs/paged-json-api-query"
+        }
+      }
+    },
+    "limited-route": {
+      "type": "object",
+      "required": [
+        "name",
+        "method",
+        "path",
+        "access",
+        "csrf",
+        "rate_limit"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/route-identifier"
+        },
+        "method": {
+          "const": "GET"
+        },
+        "path": {
+          "$ref": "#/$defs/route-path"
+        },
+        "access": {
+          "type": "object",
+          "required": [
+            "kind",
+            "reason"
+          ],
+          "properties": {
+            "kind": {
+              "const": "public"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^(?=[ -~]*[!-~])[ -~]+(?![\\s\\S])"
+            }
+          },
+          "additionalProperties": false
+        },
+        "csrf": {
+          "const": "safe_method"
+        },
+        "rate_limit": {
+          "$ref": "#/$defs/rate-limit"
+        }
+      },
+      "additionalProperties": false
+    },
+    "rate-limit": {
+      "type": "object",
+      "required": [
+        "policy",
+        "backend",
+        "key",
+        "window_seconds",
+        "limit",
+        "on_unavailable",
+        "on_exhausted"
+      ],
+      "properties": {
+        "policy": {
+          "type": "string",
+          "maxLength": 48,
+          "pattern": "^[a-z][a-z0-9_.-]*(?![\\s\\S])"
+        },
+        "backend": {
+          "const": "postgresql"
+        },
+        "key": {
+          "const": "direct_ipv4"
+        },
+        "window_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "on_unavailable": {
+          "const": 503
+        },
+        "on_exhausted": {
+          "const": 429
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

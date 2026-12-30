@@ -1,0 +1,28 @@
+(test
+ (name test_text)
+ (modules test_text)
+ (build_if %{lib-available:uunf})
+ (libraries framework-text alcotest))
+
+(test
+ (name test_text_boundaries)
+ (modules test_text_boundaries)
+ (build_if %{lib-available:uunf})
+ (libraries framework-text framework-core framework-crypto framework-db alcotest))
+
+(rule
+ (alias runtest)
+ (enabled_if %{lib-available:framework-text})
+ (deps
+  check_boundaries.py
+  (glob_files ../../lib/core/.framework_core.objs/byte/*.cmi)
+  (glob_files ../../lib/db/.framework_db.objs/byte/*.cmi)
+  (glob_files ../../lib/crypto/.framework_crypto.objs/byte/*.cmi)
+  (glob_files ../../lib/crypto/.framework_crypto_internal.objs/byte/*.cmi))
+ (action
+  (run python3 -B %{dep:check_boundaries.py} %{ocamlc}
+   %{lib:framework-text:framework_text.cmi}
+   %{lib:framework-core:framework_core.cmi}
+   %{lib:framework-db:framework_db.cmi}
+   %{lib:framework-crypto:framework_crypto.cmi}
+   %{lib:framework-crypto.internal:framework_crypto_internal.cmi})))

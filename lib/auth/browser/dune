@@ -1,0 +1,6 @@
+(library
+ (name account_browser)
+ (public_name framework-auth.browser)
+ (modules account_browser account_bridge)
+ (private_modules account_bridge)
+ (libraries framework-auth.service framework-core framework-http framework-http.internal eio))

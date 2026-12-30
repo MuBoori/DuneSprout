@@ -1,0 +1,360 @@
+--- caqti-driver-postgresql.3.1.0
++++ framework_pg_driver.ml
+@@ -24,8 +24,7 @@
+ let ( |>? ) = Result.bind
+ let ( %>? ) f g x = match f x with Ok y -> g y | Error _ as r -> r
+
+-let pct_encoder =
+-  Uri.pct_encoder ~query_value:(`Custom (`Query_value, "", "=")) ()
++let framework_scheme = "framework-postgresql"
+
+ module Q = struct
+   open Caqti.Templater
+@@ -158,34 +157,43 @@
+     String.iter aux s;
+     Buffer.contents buf
+
+-  let pop_uri_param present absent param uri =
+-    (match Uri.get_query_param uri param with
+-     | None ->
+-        Ok (absent, uri)
+-     | Some value_str ->
+-        (match present value_str with
+-         | value -> Ok (value, Uri.remove_query_param uri param)
+-         | exception Failure msg ->
+-            let msg = Caqti.Error.Msg msg in
+-            Error (Caqti.Error.connect_rejected ~uri msg)))
+-
+-  let parse_notice_processing = function
+-   | "quiet" -> `Quiet
+-   | "stderr" -> `Stderr
+-   | _ -> failwith "Invalid argument for notice_processing."
+-
+   let parse_uri uri =
+-    pop_uri_param parse_notice_processing `Quiet "notice_processing" uri
+-      |>? fun (notice_processing, uri) ->
+-    pop_uri_param bool_of_string false "use_single_row_mode" uri
+-      |>? fun (use_single_row_mode, uri) ->
+-    let conninfo =
+-      if Uri.host uri <> None then Uri.to_string ~pct_encoder uri else
+-      let mkparam k v = k ^ " = '" ^ escaped_connvalue v ^ "'" in
+-      let mkparams (k, vs) = List.map (mkparam k) vs in
+-      String.concat " " (List.flatten (List.map mkparams (Uri.query uri)))
++    let reject message = Error (Caqti.Error.connect_rejected ~uri (Caqti.Error.Msg message)) in
++    let allowed = ["host"; "port"; "dbname"; "user"; "password"; "sslmode"; "sslrootcert";
++      "connect_timeout"; "application_name"; "notice_processing"] in
++    let query = Uri.query uri in
++    let keys = List.map fst query in
++    let valid_field = function
++      | key, [value] -> List.mem key allowed && not (String.contains value '\000')
++      | _ -> false
+     in
+-    Ok (conninfo, notice_processing, use_single_row_mode)
++    let get key default = match List.assoc_opt key query with Some [value] -> value | _ -> default in
++    let host = get "host" "" and dbname = get "dbname" "" and user = get "user" "" in
++    if Uri.scheme uri <> Some framework_scheme || Uri.host uri <> None || Uri.path uri <> "" ||
++       Uri.userinfo uri <> None || Uri.port uri <> None || Uri.fragment uri <> None ||
++       List.length keys <> List.length (List.sort_uniq String.compare keys) ||
++       not (List.for_all valid_field query) ||
++       not (String.starts_with ~prefix:"/" host) || String.contains host ',' ||
++       dbname = "" || user = "" || get "notice_processing" "quiet" <> "quiet"
++    then reject "Expected a canonical framework Unix-socket connection."
++    (* libpq consults service files before applying its other defaults. Even an
++       empty PGSERVICE selects a service, so its presence must be rejected. *)
++    else if Sys.getenv_opt "PGSERVICE" <> None || Option.value ~default:"" (Sys.getenv_opt "PGSERVICEFILE") <> ""
++    then reject "Ambient PostgreSQL service configuration is unavailable."
++    else match int_of_string_opt (get "port" "5432") with
++    | Some port when port >= 1 && port <= 65535 ->
++        (* An empty hostaddr prevents libpq from preferring PGHOSTADDR to the
++           Unix-socket path. A path beneath /dev/null cannot be a password file. *)
++        let fields = ["host", host; "hostaddr", ""; "port", string_of_int port;
++          "dbname", dbname; "user", user; "password", get "password" "";
++          "passfile", "/dev/null/framework.pgpass"; "options", "";
++          "connect_timeout", get "connect_timeout" "5"; "application_name", get "application_name" "framework";
++          "sslmode", get "sslmode" "disable"; "sslrootcert", get "sslrootcert" "";
++          "gssencmode", "disable"; "target_session_attrs", "any"] in
++        let conninfo = fields |> List.map (fun (key, value) -> key ^ " = '" ^ escaped_connvalue value ^ "'")
++          |> String.concat " " in
++        Ok conninfo
++    | _ -> reject "Invalid framework Unix-socket port."
+ end
+
+ let bool_oid = Pg.oid_of_ftype Pg.BOOL
+@@ -313,6 +321,7 @@
+
+ let decode_row ~uri row_type =
+   let read_value ~uri ft (resp, i, j) =
++    if resp#getisnull i j then raise (Row_type.Reject "Unexpected SQL NULL.");
+     let y = decode_field ~uri ft (resp#getvalue i j) in
+     (y, (resp, i, j + 1))
+   in
+@@ -325,6 +334,8 @@
+   fun (resp, i) ->
+     (match decode (resp, i, 0) with
+      | (y, (_, _, j)) -> assert (j = Row_type.length row_type); Ok y
++     | exception Row_type.Reject message ->
++         Error (Caqti.Error.decode_rejected ~uri ~typ:row_type (Caqti.Error.Msg message))
+      | exception Caqti.Error.Exn (`Decode_rejected _ as err) -> Error err)
+
+ type queries_info =
+@@ -360,6 +371,13 @@
+   open Fiber_utils.Make (System.Fiber)
+   open System_unix
+
++  (* Framework patch: native diagnostics can contain credentials/values. *)
++  module Log = struct
++    let err ?src:_ _ = Fiber.return ()
++    let warn ?src:_ _ = Fiber.return ()
++    let debug ?src:_ _ = Fiber.return ()
++  end
++
+   let ( let/? ) m f = match m with Ok x -> f x | Error _ as r -> Fiber.return r
+   let ( >|>=? ) m f = m >|= function Ok x -> f x | Error _ as r -> r
+   let ( let+*? ) = ( >|>=? )
+@@ -369,28 +387,30 @@
+   module Pg_io = struct
+
+     let communicate ~stdenv db step =
+-      let aux fd =
+-        let rec loop = function
+-         | Pg.Polling_reading ->
+-            let* _ = Unix.poll ~stdenv ~read:true fd in
+-            (match step () with
++      let rec loop = function
++        | (Pg.Polling_reading | Pg.Polling_writing) as status ->
++            (* libpq may replace its socket when connect_poll advances. *)
++            (match db#socket_descr with
+              | exception Pg.Error msg -> Fiber.return (Error msg)
+-             | ps -> loop ps)
+-         | Pg.Polling_writing ->
+-            let* _ = Unix.poll ~stdenv ~write:true fd in
+-            (match step () with
+-             | exception Pg.Error msg -> Fiber.return (Error msg)
+-             | ps -> loop ps)
+-         | Pg.Polling_failed | Pg.Polling_ok ->
+-            Fiber.return (Ok ())
+-        in
+-        loop Pg.Polling_writing
++             | socket ->
++                 let read = status = Pg.Polling_reading in
++                 let* _ = Unix.wrap_fd (Unix.poll ~stdenv ~read ~write:(not read)) socket in
++                 match step () with
++                 | exception Pg.Error msg -> Fiber.return (Error msg)
++                 | next -> loop next)
++        | Pg.Polling_failed | Pg.Polling_ok ->
++            Fiber.return (Ok ())
+       in
+-      (match db#socket with
+-       | exception Pg.Error msg -> Fiber.return (Error msg)
+-       | socket -> Unix.wrap_fd aux (Obj.magic socket))
++      loop Pg.Polling_writing
+
+     let get_next_result ~stdenv ~uri ~query db =
++      let rec flush fd =
++        db#consume_input;
++        match db#flush with
++        | Pg.Successful -> Fiber.return ()
++        | Pg.Data_left_to_send ->
++            Unix.poll ~stdenv ~read:true ~write:true fd >>= fun _ -> flush fd
++      in
+       let rec retry fd =
+         db#consume_input;
+         if db#is_busy then
+@@ -398,7 +418,7 @@
+         else
+           Fiber.return (Ok db#get_result)
+       in
+-      try Unix.wrap_fd retry (Obj.magic db#socket)
++      try Unix.wrap_fd (fun fd -> flush fd >>= fun () -> retry fd) db#socket_descr
+       with Pg.Error err ->
+         let msg = extract_communication_error db err in
+         Fiber.return (Error (Caqti.Error.request_failed ~uri ~query msg))
+@@ -524,37 +544,8 @@
+           let msg = extract_communication_error db err in
+           Error (Caqti.Error.request_failed ~uri ~query msg)
+
+-    let reset () =
+-      Log.warn (fun p ->
+-        p "Lost connection to <%a>, reconnecting." Caqti.Error.pp_uri uri)
+-        >>= fun () ->
+-      in_transaction := false;
+-      (match db#reset_start with
+-       | exception Pg.Error _ -> Fiber.return false
+-       | true ->
+-          Pcache.clear_and_discard pcache;
+-          Pg_io.communicate ~stdenv db (fun () -> db#reset_poll) >|=
+-          (function
+-           | Error _ -> false
+-           | Ok () -> (try db#status = Pg.Ok with Pg.Error _ -> false))
+-       | false ->
+-          Fiber.return false)
+-
+-    let rec retry_on_connection_error
+-        ?(n = 1) (f : unit -> (_, [> Caqti.Error.call]) result Fiber.t) =
+-      if !in_transaction then f () else
+-      Fiber.return (wrap_pg ~query:"" (fun () -> db#consume_input)) >>=? f >>=
+-      (function
+-       | Error (`Request_failed
+-            {Caqti.Error.msg = Connection_error_msg
+-              {error = Postgresql.Connection_failure _; _}; _})
+-            as r when n > 0 ->
+-          let* reset_ok = reset () in
+-          if reset_ok then
+-            retry_on_connection_error ~n:(n - 1) f
+-          else
+-            Fiber.return r
+-       | r -> Fiber.return r)
++    (* Framework patch: no reconnect or replay, including COMMIT. *)
++    let retry_on_connection_error f = f ()
+
+     let send_simple_query_or_retry query =
+       retry_on_connection_error begin fun () ->
+@@ -949,7 +940,11 @@
+       in_use := true;
+       Fiber.cleanup
+         (fun () -> f () >|= fun res -> in_use := false; res)
+-        (fun () -> reset () >|= fun _ -> in_use := false)
++        (fun () ->
++          (* No network wait in cancellation cleanup; discard protocol state. *)
++          in_use := false;
++          (try db#finish with Pg.Error _ | Failure _ -> ());
++          Fiber.return ())
+
+     let deallocate request = using_db @@ fun () ->
+       (match Request.prepare_policy request with
+@@ -969,17 +964,12 @@
+       fetch_type_oids (Request.param_type req) >>=? fun () ->
+       call_without_oids ~f req param
+
+-    let disconnect () = using_db @@ fun () ->
+-      try db#finish; Fiber.return () with Pg.Error err ->
+-        Log.warn (fun p ->
+-          p "While disconnecting from <%a>: %s"
+-            Caqti.Error.pp_uri uri (Pg.string_of_error err))
++    let disconnect () =
++      (try db#finish with Pg.Error _ | Failure _ -> ());
++      Fiber.return ()
+
+     let validate () = using_db @@ fun () ->
+-      if (try db#consume_input; db#status = Pg.Ok with Pg.Error _ -> false) then
+-        Fiber.return true
+-      else
+-        reset ()
++      Fiber.return (try db#consume_input; db#status = Pg.Ok with Pg.Error _ -> false)
+
+     let check f = f (try db#status = Pg.Ok with Pg.Error _ -> false)
+
+@@ -1019,9 +1009,9 @@
+           | Pg.Put_copy_not_queued ->
+               Unix.poll ~stdenv ~write:true fd >>= fun _ -> loop fd
+         in
+-        (match db#socket with
++        (match db#socket_descr with
+          | exception Pg.Error msg -> pg_error msg
+-         | socket -> Unix.wrap_fd loop (Obj.magic socket))
++         | socket -> Unix.wrap_fd loop socket)
+       in
+       let copy_row row =
+         let params = Array.make param_length "\\N" in
+@@ -1061,9 +1051,9 @@
+             | Pg.Put_copy_queued ->
+                 Fiber.return (Ok ())
+           in
+-          (match db#socket with
++          (match db#socket_descr with
+            | exception Pg.Error msg -> pg_error msg
+-           | socket -> Unix.wrap_fd copy_end_loop (Obj.magic socket))
++           | socket -> Unix.wrap_fd copy_end_loop socket)
+         >>=? fun () ->
+           (* After ending the copy, there will be a new result for the initial
+            * query.
+@@ -1074,12 +1064,14 @@
+
+   let connect ~sw:_ ~stdenv ~subst ~config uri =
+     Fiber.return (Pg_ext.parse_uri uri)
+-      >>=? fun (conninfo, notice_processing, use_single_row_mode) ->
+-    (match new Pg.connection ~conninfo () with
++      >>=? fun conninfo ->
++    (match new Pg.connection ~conninfo ~startonly:true () with
+      | exception Pg.Error err ->
+         let msg = extract_connect_error err in
+         Fiber.return (Error (Caqti.Error.connect_failed ~uri msg))
+      | db ->
++        let close () = (try db#finish with Pg.Error _ | Failure _ -> ()); Fiber.return () in
++        Fiber.cleanup (fun () ->
+         Pg_io.communicate ~stdenv db (fun () -> db#connect_poll) >>=
+         (function
+          | Error err ->
+@@ -1094,7 +1086,8 @@
+                 let msg = Caqti.Error.Msg db#error_message in
+                 Fiber.return (Error (Caqti.Error.connect_failed ~uri msg))
+              | false ->
+-                db#set_notice_processing notice_processing;
++                db#set_notice_processing `Quiet;
++                db#set_nonblocking true;
+                 let server_version =
+                   let v0, v1, v2 = db#server_version in
+                   Version.of_string_unsafe
+@@ -1112,7 +1105,7 @@
+                     let stdenv = stdenv
+                     let uri = uri
+                     let db = db
+-                    let use_single_row_mode = use_single_row_mode
++                    let use_single_row_mode = false
+                     let dynamic_capacity =
+                       Caqti.Connect.Config.(get dynamic_prepare_capacity) config
+                     let annotate =
+@@ -1128,10 +1121,12 @@
+                 Connection.exec Q.set_timezone_to_utc () >|=
+                 (function
+                  | Ok () -> Ok (module Connection : CONNECTION)
+-                 | Error err -> Error (`Post_connect err)))))
++                 | Error err -> Error (`Post_connect err)))) >>= fun result ->
++        (match result with
++         | Ok _ -> Fiber.return result
++         | Error _ -> close () >|= fun () -> result)) close)
+ end
+
+ let () =
+   let open Caqti_platform_unix.Driver_loader in
+-  register "postgres" (module Connect_functor);
+-  register "postgresql" (module Connect_functor)
++  register framework_scheme (module Connect_functor)
+--- caqti_driver_postgresql.mli
++++ framework_pg_driver.mli
+@@ -20,30 +20,12 @@
+     This driver is implemented in terms of the postgresql OPAM package which
+     provides bindings for the PostgreSQL C client library.
+
+-    It handles URIs of the form
+-    {[
+-      postgresql://<user>:<password>@<host>:<port>/<rest>
+-    ]}
+-    which are passed verbatim to {!Postgresql.connection}, except as noted
+-    below, and URIs of the form [postgresql://<query>] which are first split
+-    into [<key> = '<value>'] form.
++    The driver registers the private [framework-postgresql] scheme. It expects
++    query-only URIs with an explicit absolute Unix-socket directory, database and
++    user. The driver constructs a libpq connection string with fixed endpoint
++    defaults and suppresses libpq notices. Framework applications use the typed
++    database facade. *)
+
+-    In addition to libpq parameters, the following will be interpreted by Caqti
+-    and stripped of before passing the URI to libpq:
+-
+-      - [notice_processing] can be set to [quite] (the default) to suppress
+-        notices or to [stderr] to let libpq emit notices to standard error.
+-
+-      - [use_single_row_mode] can be set to [true] to enable single row mode for
+-        queries which may return more than one row.  The default is [false]
+-        because it is significantly faster.  Single row mode is needed if query
+-        results may exceed whan can be stored in memory, but consider batching
+-        the results with [LIMIT] and [OFFSET] instead for better perfomance.
+-
+-    The interface provided by this module {e should normally not be used by
+-    applications}, but provides access to some PostgreSQL specifics in case they
+-    are needed. *)
+-
+ (** {1 Error Details}
+
+     The following gives access to diagnostics collected from the PostgreSQL

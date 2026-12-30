@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pure framework extension package source generation v1",
+  "type": "object",
+  "required": ["schema_version", "operation", "ok"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": 1},
+    "operation": {"enum": ["make:package", "make:package:preview"]},
+    "ok": {"type": "boolean"},
+    "data": {
+      "type": "object",
+      "required": ["name", "package", "module", "version", "destination"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "package": {"$ref": "#/$defs/package"},
+        "module": {"type": "string", "maxLength": 47, "pattern": "^Fw_ext_[a-z][a-z0-9]*(?:_[a-z0-9]+)*(?![\\s\\S])"},
+        "version": {"const": "0.1.0"},
+        "destination": {"$ref": "#/$defs/package"},
+        "complete": {"const": true},
+        "files": {
+          "type": "array", "minItems": 7, "maxItems": 7, "uniqueItems": true,
+          "items": {
+            "type": "object", "required": ["path", "content"], "additionalProperties": false,
+            "properties": {
+              "path": {"type": "string", "maxLength": 64,
+                       "pattern": "^(?:\\.framework-package-generated|README\\.md|dune-project|fw-ext-[a-z][a-z0-9]*(?:-[a-z0-9]+)*\\.opam|lib/(?:dune|heading\\.ml\\.in|fw_ext_[a-z][a-z0-9]*(?:_[a-z0-9]+)*\\.mli))(?![\\s\\S])"},
+              "content": {"type": "string", "maxLength": 8192}
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "type": "object", "required": ["code", "message"], "additionalProperties": false,
+      "properties": {
+        "code": {"enum": ["invalid_package_name", "unsafe_parent", "destination_exists",
+                         "workspace_unavailable", "publication_interrupted"]},
+        "message": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "oneOf": [
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:package:preview"}, "ok": {"const": true},
+                    "data": {"required": ["files"], "not": {"required": ["complete"]}}}},
+    {"required": ["data"], "not": {"required": ["error"]},
+     "properties": {"operation": {"const": "make:package"}, "ok": {"const": true},
+                    "data": {"required": ["complete"], "not": {"required": ["files"]}}}},
+    {"required": ["error"], "not": {"required": ["data"]}, "properties": {"ok": {"const": false}}}
+  ],
+  "$defs": {
+    "name": {"type": "string", "maxLength": 40, "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\\s\\S])"},
+    "package": {"type": "string", "maxLength": 47, "pattern": "^fw-ext-[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?![\\s\\S])"}
+  }
+}

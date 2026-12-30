@@ -1,0 +1,16 @@
+(copy_files ../../examples/demo/{cli_output,route_report}.ml)
+
+(executable
+ (name fixture)
+ (modules fixture cli_output route_report)
+ (libraries framework-kit.shared_tenant_notes framework-kit.demo_data
+  framework-auth.bootstrap framework-auth.browser framework-auth.service
+  framework-core framework-db framework-http framework-http.bootstrap framework-http.internal
+  framework-rate-limit framework-migrate caqti-eio eio eio_main yojson))
+
+(rule
+ (alias runtest)
+ (deps ../account_commit_gate.py ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:check.py}
+  %{exe:../account_login_setup.exe} %{exe:fixture.exe} %{dep:../../config/postgresql/tenant-rate-limit-grants.sql}
+  %{dep:../../docs/routes-output-v15.schema.json})))

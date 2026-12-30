@@ -1,0 +1,16 @@
+(copy_files ../db_pq/native/cert_policy.h)
+
+(install
+ (package framework-db-pq-server)
+ (section bin)
+ (files (build_guard.py as framework-pq-build-server-guard)))
+
+(install
+ (package framework-db-pq-server)
+ (section share)
+ (files server_guard.c cert_policy.h private_pair.h))
+
+(install
+ (package framework-db-pq-server)
+ (section doc)
+ (files (../../docs/verification/pq-postgres-sql-server-guard.md as operator.md)))

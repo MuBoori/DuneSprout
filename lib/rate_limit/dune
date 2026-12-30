@@ -1,0 +1,4 @@
+(library
+ (name framework_rate_limit)
+ (public_name framework-rate-limit)
+ (libraries framework-core framework-http framework-http.internal framework-db caqti-eio eio))

@@ -1,0 +1,7 @@
+; scripts/linux_tests.py with a stand-in docker command: what it refuses, what
+; it asks the engine for, its exit status and its cleanup. No engine is used;
+; the real runs are started by hand (docs/development.md).
+(rule
+ (alias runtest)
+ (deps (universe))
+ (action (run python3 -B %{dep:test_linux_tests.py} %{dep:../../scripts/linux_tests.py})))

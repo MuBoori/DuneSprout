@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private PostgreSQL standby probe output",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "check-private-standby"
+          ]
+        },
+        "ok": {
+          "const": true
+        }
+      },
+      "required": [
+        "schema_version",
+        "operation",
+        "ok"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "project-private-standby"
+          ]
+        },
+        "ok": {
+          "const": true
+        },
+        "snapshot": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1536
+        },
+        "policy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "schema_version",
+        "operation",
+        "ok",
+        "snapshot",
+        "policy"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "qualify-private-standby"
+          ]
+        },
+        "ok": {
+          "const": true
+        },
+        "phase": {
+          "enum": [
+            "paused",
+            "caught_up"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "operation",
+        "ok",
+        "phase"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "check-private-standby",
+            "project-private-standby"
+          ]
+        },
+        "ok": {
+          "const": false
+        },
+        "stage": {
+          "enum": [
+            "configuration",
+            "input_unavailable"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "operation",
+        "ok",
+        "stage"
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "operation": {
+          "enum": [
+            "qualify-private-standby"
+          ]
+        },
+        "ok": {
+          "const": false
+        },
+        "stage": {
+          "enum": [
+            "configuration",
+            "primary_observation",
+            "standby_operator",
+            "standby_activation",
+            "router",
+            "standby_observation",
+            "cleanup",
+            "deadline",
+            "unavailable"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "operation",
+        "ok",
+        "stage"
+      ]
+    }
+  ]
+}

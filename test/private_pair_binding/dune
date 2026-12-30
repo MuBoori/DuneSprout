@@ -1,0 +1,24 @@
+(executable
+ (name consumer)
+ (modules consumer)
+
+ (libraries framework-db-pq.operator caqti-eio eio_main))
+
+
+(rule
+ (alias private_pair_binding)
+ (deps ../authority_standby.py ../test_account_catalog.py ../account_commit_gate.py
+       admission_fixture.py ../wal_floor/reader-view.sql)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B
+    %{dep:qualify.py} %{exe:consumer.exe} %{dep:../../lib/db_pq/private_pair/schema.sql}
+    %{exe:admission.exe} %{dep:../wal_floor/schema.sql})))
+
+(alias
+ (name runtest)
+ (deps (alias private_pair_binding)))
+
+(executable
+ (name admission)
+ (modules admission)
+ (libraries framework-db-pq.operator eio_main))

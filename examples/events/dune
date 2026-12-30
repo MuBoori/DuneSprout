@@ -1,0 +1,4 @@
+(library
+ (name demo_report_plan)
+ (modules demo_report_plan)
+ (libraries framework-events.bootstrap framework-events.plan framework-queue.declaration))

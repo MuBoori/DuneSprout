@@ -1,0 +1,5 @@
+(library (name feature_page) (modules feature_page) (libraries framework-flags))
+(library (name feature_flags_deployment) (modules deployment)
+ (libraries framework-flags framework-flags.bootstrap framework-flags.postgres))
+(install (section share) (package framework-flags)
+ (files (feature_page.ml as examples/feature_page.ml) (deployment.ml as examples/deployment.ml)))

@@ -1,0 +1,37 @@
+(test
+ (name test_sync)
+ (modules test_sync)
+ (libraries framework-events framework-events.bootstrap framework-events.testing alcotest eio))
+
+(rule
+ (alias authority)
+ (action (run python3 -B %{dep:test_authority.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-events:framework_events.cmi} %{lib:framework-events.internal:event_capability.cmi}
+   %{lib:framework-events.bootstrap:event_bootstrap.cmi} %{lib:framework-events.testing:event_testing.cmi} %{lib:framework-events.plan:event_plan.cmi}
+   %{lib:framework-events.after-commit:event_after_commit.cmi} %{lib:framework-db:framework_db.cmi}
+   %{lib:framework-core.request-context:framework_request_context.cmi})))
+
+(alias (name runtest) (deps (alias authority)))
+
+(test
+ (name test_plan)
+ (modules test_plan)
+ (libraries demo_report_plan framework-events.bootstrap framework-events.plan framework-queue.bootstrap framework-queue.declaration alcotest))
+
+(library
+ (name event_listener_example)
+ (modules event_listener_example)
+ (libraries framework-events framework-http framework-core framework-storage framework-cache.scoped))
+
+(test
+ (name request_isolation)
+ (modules request_isolation)
+ (libraries event_listener_example framework-events framework-events.bootstrap framework-events.plan
+            framework-queue.bootstrap framework-http framework-http.internal framework-core
+            framework-storage framework-storage.bootstrap framework-cache framework-cache.scoped
+            eio eio_main mtime unix))
+
+(test
+ (name catalog_contract)
+ (modules catalog_contract)
+ (libraries framework-events.bootstrap framework-events.plan framework-events.discovery framework-queue.bootstrap yojson))

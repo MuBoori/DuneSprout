@@ -1,0 +1,3 @@
+(lang dune 3.20)
+(name installed_auth_consumer)
+(implicit_transitive_deps false)

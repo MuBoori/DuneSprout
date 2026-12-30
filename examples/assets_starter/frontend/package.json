@@ -1,0 +1,14 @@
+{
+  "name": "framework-assets-starter",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --mode production",
+    "build:dev": "vite build --mode development",
+    "watch": "vite build --watch --mode development"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

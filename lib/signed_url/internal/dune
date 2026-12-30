@@ -1,0 +1,5 @@
+(library
+ (name framework_signed_url_internal)
+ (public_name framework-signed-url.internal)
+ (libraries framework_core framework_http framework_http_internal framework_crypto
+  framework_crypto_internal framework_crypto_bootstrap base64))

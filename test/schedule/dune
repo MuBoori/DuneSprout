@@ -1,0 +1,58 @@
+(test
+ (name test_schedule)
+ (modules test_schedule)
+ (libraries framework-schedule framework-queue.declaration yojson))
+
+(copy_files ../../examples/queue/work_item_repository.ml)
+
+(executable
+ (name schedule_fixture)
+ (modules schedule_fixture work_item_repository)
+ (libraries framework-schedule framework-schedule.postgres framework-db framework-migrate
+  framework-queue.producer framework-kit.demo_data demo_work_registry demo_work_submission demo_work_tables
+  caqti-eio eio_main yojson))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+  %{dep:test_postgres.py} %{exe:schedule_fixture.exe} %{exe:../../examples/demo/main.exe}
+  %{dep:../../config/postgresql/queue-grants.sql})))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py ../account_commit_gate.py ../discovery_schema.py
+  ../../docs/schedule/schedule-operator-output-v1.schema.json
+  ../../docs/schedule/schedule-operator-output-v2.schema.json
+  ../../docs/schedule/schedule-operator-output-v3.schema.json ../../docs/audit-output-v2.schema.json
+  ../../docs/audit-output-v3.schema.json)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+  %{dep:test_operator.py} %{exe:../../examples/schedule_operator/main.exe}
+  %{dep:../../examples/schedule_operator/grants.sql}
+  %{dep:../../docs/schedule/schedule-operator-output-v4.schema.json}
+  %{dep:../../docs/audit-output-v4.schema.json} %{exe:../../bin/framework_grant.exe}
+  %{exe:../audit/audit_fixture.exe} %{dep:../../docs/capabilities-output-v1.schema.json})))
+
+;; The 1440-use unattended bound: 1440 real granted schedule:run invocations
+;; and the 1441st grant_exhausted, on its own with a 600 s suite timeout so
+;; the rest of test_operator.py stays well under the default 180 s.
+(rule
+ (alias schedule_unattended_bound)
+ (deps ../test_account_catalog.py ../discovery_schema.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync --suite-timeout 600 --owned-tree python3 -B
+  %{dep:test_unattended_bound.py} %{exe:../../examples/schedule_operator/main.exe}
+  %{dep:../../examples/schedule_operator/grants.sql}
+  %{dep:../../docs/schedule/schedule-operator-output-v4.schema.json}
+  %{dep:../../docs/audit-output-v4.schema.json} %{exe:../../bin/framework_grant.exe})))
+
+(alias (name runtest) (deps (alias schedule_unattended_bound)))
+
+(test
+ (name test_zones)
+ (modules test_zones)
+ (libraries framework-schedule framework-queue.declaration yojson))
+
+(executable
+ (name timezone_bench)
+ (modules timezone_bench)
+ (libraries framework-schedule framework-queue.declaration mtime.clock.os))

@@ -1,0 +1,24 @@
+(test
+ (name test_prompts)
+ (modules test_prompts)
+ (libraries framework-console cmdliner))
+
+(executable
+ (name fixture_main)
+ (modules fixture_main prompt_fixture)
+ (libraries framework-console framework-console-eio framework-console-terminal cmdliner eio eio_main))
+
+(rule
+ (alias wire)
+ (action (run python3 -B %{dep:test_cli.py} %{exe:fixture_main.exe})))
+
+(alias (name runtest) (deps (alias wire)))
+
+(rule
+ (alias policy)
+ (action (run python3 -B %{dep:test_policy.py}
+   %{exe:../../bin/policy_main.exe} %{lib:framework-console:framework_console.cmi}
+   %{lib:framework-console-terminal:framework_console_terminal.cmi}
+   %{lib:cmdliner:cmdliner.cmi} %{lib:yojson:yojson.cmi})))
+
+(alias (name runtest) (deps (alias policy)))

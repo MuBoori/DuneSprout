@@ -1,0 +1,28 @@
+(executable
+ (name routing_fixture)
+ (modules routing_fixture)
+ (libraries framework-db caqti-eio eio_main))
+
+(rule
+ (alias routing)
+ (deps ../test_account_catalog.py ../account_commit_gate.py tenant_fence_scenario.py)
+ (action
+  (run python3 -B %{dep:../with_postgres.py} --fsync --owned-tree python3 -B
+   %{dep:test_routing.py} %{exe:routing_fixture.exe}
+   %{dep:../../config/postgresql/read-fence-observer.sql} %{exe:repository_fence_fixture.exe}
+   --tenant-fixture %{exe:tenant_fence_fixture.exe})))
+
+(alias (name runtest) (deps (alias routing)))
+
+(executable
+ (name repository_fence_fixture)
+ (modules repository_fence_fixture)
+ (libraries demo_data framework-db framework_migrate caqti-eio eio eio_main))
+
+(copy_files ../../examples/demo/m20261203000001_create_notes.ml)
+(copy_files ../../database/migrations/m20261204050000_create_tenant_storage.ml)
+
+(executable
+ (name tenant_fence_fixture)
+ (modules tenant_fence_fixture m20261203000001_create_notes m20261204050000_create_tenant_storage)
+ (libraries tenant_notes framework-db framework_migrate caqti-eio eio_main))

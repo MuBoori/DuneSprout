@@ -1,0 +1,37 @@
+(test
+ (name test_memory)
+ (modules test_memory)
+ (libraries framework-cache unix))
+
+(executable
+ (name pg_fixture)
+ (modules pg_fixture)
+ (libraries framework-cache framework-cache.scoped framework-db framework-migrate caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_cache_postgres.py}
+          %{exe:pg_fixture.exe})))
+
+(test
+ (name test_fill)
+ (modules test_fill)
+ (libraries framework-cache framework-cache.scoped eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_cache_lifecycle.py}
+          %{exe:pg_fixture.exe})))
+
+(executable
+ (name durable_fixture)
+ (modules durable_fixture)
+ (libraries framework-cache framework-cache.scoped framework-db framework-migrate caqti-eio eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} --fsync python3 -B %{dep:test_cache_durable.py}
+          %{exe:durable_fixture.exe})))

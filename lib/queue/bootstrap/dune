@@ -1,0 +1,4 @@
+(library
+ (name queue_bootstrap)
+ (public_name framework-queue.bootstrap)
+ (libraries framework-core.request-context framework-queue.chain_submission framework-queue.batch_submission framework-core framework-queue.declaration eio))

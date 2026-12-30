@@ -1,0 +1,4 @@
+(library
+ (name framework_console_eio)
+ (public_name framework-console-eio)
+ (libraries eio))

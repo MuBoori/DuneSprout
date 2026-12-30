@@ -1,0 +1,5 @@
+(library
+ (name queue_testing)
+ (public_name framework-queue.testing)
+ (libraries framework-core framework-queue.chain_submission framework-queue.batch_submission framework-queue.submission framework-queue.submission_internal
+            framework-queue.bootstrap framework-queue.declaration))

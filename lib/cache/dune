@@ -1,0 +1,5 @@
+(library
+ (name framework_cache)
+ (public_name framework-cache)
+ (private_modules cache_engine cache_memory cache_postgres cache_fill cache_invalidation cache_durable)
+ (libraries framework-db eio mtime mtime.clock))

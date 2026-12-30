@@ -1,0 +1,44 @@
+(executable
+ (name composition_fixture)
+ (modules composition_fixture)
+ (libraries framework-mail framework-mail.testing framework-view))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_composition.py} %{exe:composition_fixture.exe})))
+
+(executable
+ (name transport_fixture)
+ (modules transport_fixture)
+ (libraries framework-mail framework-mail.bootstrap eio eio_main))
+
+(rule
+ (target capture_mta)
+ (action (run cc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -o %{target} %{dep:capture_mta.c})))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_transport.py} %{exe:transport_fixture.exe} %{dep:capture_mta})))
+
+(rule
+ (alias authority)
+ (action (run python3 -B %{dep:test_policy.py} %{exe:../../bin/policy_main.exe}
+   %{lib:framework-mail:framework_mail.cmi} %{lib:framework-view:framework_view.cmi}
+   %{lib:framework-mail.internal:mail_capability.cmi}
+   %{lib:framework-mail.testing:mail_testing.cmi}
+   %{lib:framework-mail.bootstrap:mail_bootstrap.cmi})))
+(alias (name runtest) (deps (alias authority)))
+
+(executable
+ (name localized_fixture)
+ (modules localized_fixture)
+ (libraries framework-core framework-mail framework-mail.testing))
+
+(rule
+ (alias runtest)
+ (action (run python3 -B %{dep:test_localized.py} %{exe:localized_fixture.exe})))
+
+(test
+ (name test_assertions)
+ (modules test_assertions)
+ (libraries framework-core framework-mail framework-mail.testing framework-view base64 unix))

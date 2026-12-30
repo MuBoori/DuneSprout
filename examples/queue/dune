@@ -1,0 +1,22 @@
+(library
+ (name demo_work_submission)
+ (modules demo_work_submission work_item_repository)
+ (private_modules work_item_repository)
+ (libraries demo_work_tables framework-queue.producer framework-queue.lifecycle framework-queue.declaration framework-queue.bootstrap framework-db))
+
+(library
+ (name demo_work_tables)
+ (modules demo_work_tables)
+ (libraries framework-db framework-queue.storage))
+
+(library
+ (name demo_work_pruning)
+ (modules demo_work_pruning)
+ (libraries framework-db framework-queue.maintenance framework-queue.lifecycle
+            framework-queue.declaration demo_work_tables demo_work_submission))
+
+(library
+ (name demo_work_retry)
+ (modules demo_work_retry)
+ (libraries framework-db framework-queue.storage framework-queue.producer framework-queue.bootstrap
+            framework-queue.lifecycle framework-queue.declaration demo_work_tables demo_work_submission))

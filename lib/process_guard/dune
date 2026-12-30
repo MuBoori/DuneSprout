@@ -1,0 +1,38 @@
+; The native process guard (outbound-02), its digest module and provenance
+; record, and the restricted startup and bootstrap libraries (Task 4). Only the
+; bootstrap names the digest module.
+(rule
+ (targets framework-process-guard process_guard_digest.ml provenance-v1.json)
+ (deps (universe))
+ (action
+  (run python3 -B %{dep:native/build_guard.py} --source %{dep:native/guard.c} -- %{cc})))
+
+(install
+ (package framework-process)
+ (section libexec)
+ (files framework-process-guard))
+
+(install
+ (package framework-process)
+ (section share)
+ (files provenance-v1.json))
+
+; The system this build is for: it decides the file format of a native program
+; and what the guard can prove.
+(rule
+ (with-stdout-to process_system.ml
+  (progn (echo "let name = \"") (echo %{system}) (echo "\"\n"))))
+
+(library
+ (name framework_process_startup)
+ (public_name framework-process.startup)
+ (modules framework_process_startup process_system)
+ (private_modules process_system)
+ (libraries framework-core framework-core.custody framework-process.internal eio eio.unix unix yojson))
+
+(library
+ (name framework_process_bootstrap)
+ (public_name framework-process.bootstrap)
+ (modules framework_process_bootstrap process_guard_digest)
+ (private_modules process_guard_digest)
+ (libraries framework-core framework-process.internal framework-process.startup eio.unix))

@@ -1,0 +1,9 @@
+(executable
+ (name union_fixture)
+ (modules union_fixture)
+ (libraries framework-db caqti-eio eio_main))
+
+(rule
+ (alias runtest)
+ (deps ../test_account_catalog.py)
+ (action (run python3 -B %{dep:../with_postgres.py} python3 -B %{dep:test_union.py} %{exe:union_fixture.exe})))

@@ -1,0 +1,96 @@
+{
+  "configuration": {
+    "dune-project": "1ff8c1b1e3f9b63f605be4cabb93d79aad8cac49e9f173b2a6899a4e154016aa",
+    "examples/demo/dune": "68ea955bedf465650397825ab8fcf304c6e17a9e45c1397d026ace7f8d9c5ca5",
+    "examples/demo/controllers/dune": "ed348c41c31adb869b9d0c42f440a97aba3619923d69aae42c73c2d490cf1a85",
+    "lib/auth/model/dune": "4ae7c00092d4181f7c4622c94fb4aa423016a23f72d3550e86cc179109cab969",
+    "lib/auth/credentials/dune": "3040f5dcbc669cd418841bf7ff059d6b20719e6a35dc2936e712cd6ba2e66369",
+    "lib/auth/service/dune": "5c66ef3dd7082fe5e95aadc7a2d4fd70630db7483fe81abb3c6cd03ba5031669",
+    "lib/auth/quota/dune": "2f5c7f8e6eedcf36d47cc03fcbaaa8d46b2df7795585384e0502a341a6e9c8f5",
+    "lib/auth/browser/dune": "de8ea622678097093a767d2529b9aac906ec907799fbfe17793b802cdc61178e",
+    "lib/auth/bootstrap/dune": "d70b40da25a830117a8fadd51423939e488765da72eb4c3a467302b9f05390cc"
+  },
+  "privileged_sources": {
+    "examples/demo/main.ml": "bootstrap",
+    "examples/demo/migration_status.ml": "cli",
+    "examples/demo/snapshot_report.ml": "cli",
+    "examples/demo/catalog_report.ml": "cli",
+    "examples/demo/migration_cli.ml": "cli",
+    "examples/demo/online_index_commands.ml": "cli",
+    "examples/demo/cli_command.ml": "cli",
+    "examples/demo/cli_command.mli": "cli",
+    "examples/demo/app_migrations.ml": "manifest",
+    "examples/demo/m20261203000001_create_notes.ml": "migration",
+    "examples/demo/notes_repository.ml": "repository",
+    "examples/demo/notes_repository.mli": "repository",
+    "examples/demo/demo_routes.ml": "bootstrap",
+    "examples/demo/cli_output.ml": "cli",
+    "examples/demo/route_report.ml": "cli",
+    "examples/demo/schema_selection.ml": "cli",
+    "examples/demo/discovery.ml": "cli",
+    "examples/demo/discovery.mli": "cli",
+    "examples/demo/queue_cli.ml": "cli",
+    "examples/demo/event_cli.ml": "cli",
+    "examples/demo/developer_cli.ml": "cli",
+    "examples/demo/audit_runtime.ml": "cli",
+    "examples/demo/audit_cli.ml": "cli",
+    "examples/demo/ops_cli.ml": "cli",
+    "examples/demo/outbound_cli.ml": "cli",
+    "examples/demo/outbound_cli.mli": "cli",
+    "examples/demo/process_cli.ml": "cli",
+    "examples/demo/process_cli.mli": "cli",
+    "examples/demo/m20261207020000_provision_demo_audit.ml": "migration"
+  },
+  "external_migrations": [
+    {
+      "source": "database/migrations/m20261204010000_create_account_login.ml",
+      "destination": "m20261204010000_create_account_login.ml"
+    },
+    {
+      "source": "database/migrations/m20261204020000_create_queue_storage.ml",
+      "destination": "m20261204020000_create_queue_storage.ml"
+    },
+    {
+      "source": "database/migrations/m20261204020001_create_work_items.ml",
+      "destination": "m20261204020001_create_work_items.ml"
+    },
+    {
+      "source": "database/migrations/m20261204030000_create_event_delivery.ml",
+      "destination": "m20261204030000_create_event_delivery.ml"
+    },
+    {
+      "source": "database/migrations/m20261204035959_add_recipient_session_lock.ml",
+      "destination": "m20261204035959_add_recipient_session_lock.ml"
+    },
+    {
+      "source": "database/migrations/m20261204040000_create_notification_inbox.ml",
+      "destination": "m20261204040000_create_notification_inbox.ml"
+    },
+    {
+      "source": "database/migrations/m20261204050000_create_tenant_storage.ml",
+      "destination": "m20261204050000_create_tenant_storage.ml"
+    },
+    {
+      "source": "database/migrations/m20261204060000_create_work_retries.ml",
+      "destination": "m20261204060000_create_work_retries.ml"
+    },
+    {
+      "source": "database/migrations/m20261207010000_create_operator_audit.ml",
+      "destination": "m20261207010000_create_operator_audit.ml"
+    },
+    {
+      "source": "database/migrations/m20261207111020_add_audit_key_pin.ml",
+      "destination": "m20261207111020_add_audit_key_pin.ml"
+    },
+    {
+      "source": "database/migrations/m20261208120000_add_operator_grants.ml",
+      "destination": "m20261208120000_add_operator_grants.ml"
+    }
+  ],
+  "generated_ordinary": [],
+  "direct_cmi_dirs": [
+    "lib/core/.framework_core.objs/byte",
+    "lib/http/.framework_http.objs/byte",
+    "lib/view/.framework_view.objs/byte"
+  ]
+}

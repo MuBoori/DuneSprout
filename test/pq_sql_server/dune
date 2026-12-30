@@ -1,0 +1,4 @@
+(rule
+ (alias runtest)
+ (deps private_bridge_transfer.py)
+ (action (run python3 -B %{dep:test_private_bridge_transfer.py})))

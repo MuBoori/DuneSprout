@@ -1,0 +1,4 @@
+(library
+ (name framework_test_wire)
+ (public_name framework-testing.internal)
+ (libraries eio cstruct yojson))

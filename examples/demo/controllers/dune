@@ -1,0 +1,3 @@
+(library
+ (name demo_controllers)
+ (libraries framework_core framework_view framework_http))

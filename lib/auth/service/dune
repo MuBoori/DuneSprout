@@ -1,0 +1,7 @@
+(library
+ (name account_service)
+ (public_name framework-auth.service)
+ (modules account_service account_input session_repository)
+ (private_modules account_input session_repository)
+ (libraries framework-auth.model framework-auth.credentials framework-auth.admission framework-crypto framework-db framework-core
+            framework-http.internal framework-crypto.internal eio))
