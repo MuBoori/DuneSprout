@@ -55,7 +55,7 @@ def database(app):
     print('Native dispatch, rollback veto, duplicate, receipt, worker and separate roles passed.')
 
 def check(app):
-    execute(app.parent,'framework-new',app.name,'--authenticated')
+    execute(app.parent,'dsprout',app.name,'--authenticated')
     cli=app/'_build/default/bootstrap/main.exe'
     profile = os.environ.get('NATIVE_JOB_TEST_PROFILE','dev')
     def inspect():

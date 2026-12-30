@@ -1,13 +1,14 @@
 # Generate a typed OCaml application
 
-`framework-new` is installed with `framework-kit`. Run it from a project parent
+`framework-kit` installs `dsprout`. Existing scripts can keep calling
+`framework-new`, which runs the same generator. Run it from a project parent
 directory you own that other users cannot write. It accepts a lowercase
 application slug of at most 40 ASCII characters, with single hyphens between
 segments. The destination is one fresh child of that directory.
 
 ```sh
-framework-new sample-notes --preview --json
-framework-new sample-notes --json
+dsprout sample-notes --preview --json
+dsprout sample-notes --json
 cd sample-notes
 dune build @all
 dune exec ./bootstrap/main.exe -- inspect --json
@@ -135,7 +136,7 @@ The generated notes repository supports lookup, insertion, bounded listing, keye
 
 From the generated application root, run `make:migration:preview create_labels --migration-version 20261205000002 --json` through the application executable to inspect the exact source and destination. Use `make:migration` with the same arguments to create it exclusively. Review the table name and down action, register the module in the migrations Dune stanza and manifest, record the stanza's new digest in `policy-inputs.b2` with `framework-policy pin-inputs` (every Dune build file, `tools/` file and root `.opam` and `.opam.locked` file of a generated application is pinned), rebuild, then check `inspect --json`. The generator leaves registration and database execution to those explicit steps. If a write is interrupted, inspect the destination before retrying.
 
-Applications generated before commit 8148eaf pinned only some `dune` files, and none generated before the `tools/` pin covered `tools/embed_docs.ml`, the source of the program `bootstrap/dune` runs during the build. The current `framework-policy` refuses their gated builds and `framework-policy verify-inputs` (`unpinned-build-file`, `unpinned-build-tool`) until the author repins. Remove any symbolic link outside `_build` and dot or underscore directories (the checks refuse them, `symlink`). Review every `dune` file, `dune-project`, the root `.opam` and `.opam.locked` files and every file under `tools/`, for example against `framework-new APP --preview --json` with the same version and flags. Then run `framework-policy pin-inputs` and `framework-policy verify-inputs` from the application root. `pin-inputs` writes the manifest for the tree as it is: the generator's required files, every build file, every `tools/` file and every root `.opam` and `.opam.locked` file. It records digests and does not review anything. Every application generated before the commit that added `(cram disable)` to the generated `dune-project` and pinned the root `.opam.locked` file must also be repinned: add `(cram disable)` to its `dune-project` as a fresh preview shows (under `(lang dune 3.20)` Dune otherwise runs any `*.t` file, including one named `.x.t` or `_x.t`, or `*.t/run.t` as shell commands on `dune runtest`; without it the gates, `pin-inputs` and `verify-inputs` refuse the tree, `cram-enabled`; they read `dune-project` as S-expressions and require exactly one top-level `(cram disable)` form and no other top-level `cram` form, so a `(cram disable)` line inside a string does not count and a datum (`#;`) or block (`#|`) comment is refused), remove any `*.t` file or directory (`cram-test`), review the lock file, then run `pin-inputs` and `verify-inputs` as above. Rename any `bootstrap/Dune`-style spelling back to the pinned name (`build-input-pin`), and delete a leftover `.policy-inputs.b2.new` after inspecting it (`stale-manifest`).
+Applications generated before commit 8148eaf pinned only some `dune` files, and none generated before the `tools/` pin covered `tools/embed_docs.ml`, the source of the program `bootstrap/dune` runs during the build. The current `framework-policy` refuses their gated builds and `framework-policy verify-inputs` (`unpinned-build-file`, `unpinned-build-tool`) until the author repins. Remove any symbolic link outside `_build` and dot or underscore directories (the checks refuse them, `symlink`). Review every `dune` file, `dune-project`, the root `.opam` and `.opam.locked` files and every file under `tools/`, for example against `dsprout APP --preview --json` with the same version and flags. Then run `framework-policy pin-inputs` and `framework-policy verify-inputs` from the application root. `pin-inputs` writes the manifest for the tree as it is: the generator's required files, every build file, every `tools/` file and every root `.opam` and `.opam.locked` file. It records digests and does not review anything. Every application generated before the commit that added `(cram disable)` to the generated `dune-project` and pinned the root `.opam.locked` file must also be repinned: add `(cram disable)` to its `dune-project` as a fresh preview shows (under `(lang dune 3.20)` Dune otherwise runs any `*.t` file, including one named `.x.t` or `_x.t`, or `*.t/run.t` as shell commands on `dune runtest`; without it the gates, `pin-inputs` and `verify-inputs` refuse the tree, `cram-enabled`; they read `dune-project` as S-expressions and require exactly one top-level `(cram disable)` form and no other top-level `cram` form, so a `(cram disable)` line inside a string does not count and a datum (`#;`) or block (`#|`) comment is refused), remove any `*.t` file or directory (`cram-test`), review the lock file, then run `pin-inputs` and `verify-inputs` as above. Rename any `bootstrap/Dune`-style spelling back to the pinned name (`build-input-pin`), and delete a leftover `.policy-inputs.b2.new` after inspecting it (`stale-manifest`).
 
 Migration commands use the same diagnostic codes as the demo CLI. For example, `migration_drift` identifies an applied version whose compiled checksum changed, `unknown_migration` identifies an applied version absent from the executable, and `unsafe_migration_ledger` signals an ownership or privilege failure. Review the deployment and ledger using a separately authorized connection. After `commit_unknown`, reconcile before retrying.
 
@@ -143,7 +144,7 @@ Migration commands use the same diagnostic codes as the demo CLI. For example, `
 
 Add `--templates` to generate an editable `resources/views/home.fwt` and its
 ordinary OCaml model in `home_model.ml`. For example,
-`framework-new sample-notes --templates --preview --json` displays both files,
+`dsprout sample-notes --templates --preview --json` displays both files,
 the Dune rule, and the compiler pin before creating the application. The normal
 application build compiles the template and checks the generated views library
 with `framework-policy`. The compiler is a build dependency. The installed
@@ -157,7 +158,7 @@ retain their respective navigation links. [Template language](views.md)
 
 ### Opt-in concurrent indexes
 
-Pass `--online-indexes` to `framework-new` to enable concurrent-index commands
+Pass `--online-indexes` to `dsprout` to enable concurrent-index commands
 in either starter profile. The generated `bootstrap/online_index_plans.ml`
 starts empty. Register only reviewed `Migrator.Online.plan` values built from
 typed `Schema.Index` descriptors, then build and inspect. The compiled command
@@ -183,8 +184,8 @@ opam exec --root .opam-root --switch . -- \
 
 ## Optional authenticated starter
 
-Run `framework-new private-notes --authenticated --preview --json` to review
-the full file plan. Generate with `framework-new private-notes --authenticated`.
+Run `dsprout private-notes --authenticated --preview --json` to review
+the full file plan. Generate with `dsprout private-notes --authenticated`.
 The profile links the normal sign-in, logout, and owner-private notes routes and
 omits the shared notes CLI. Offline `inspect --json` lists protected actions,
 the static GET/HEAD declarations and the local `account:setup` command.
@@ -294,7 +295,7 @@ Add `--frontend` to the authenticated starter to generate a browser client
 with an independently editable ES module and stylesheet. It also composes
 with `--registration`.
 
-    framework-new private-notes --authenticated --registration --frontend
+    dsprout private-notes --authenticated --registration --frontend
 
 Follow the generated README for private-socket PostgreSQL setup, migrations,
 account provisioning or local enrollment, and the listener. Open `/notes-app`
@@ -372,8 +373,8 @@ offline and never create a project or contact a database. Supply field names
 and declared byte limits only. Never supply submitted values or tokens.
 
 ```sh
-framework-new --check-recipient-form --json
-framework-new --check-recipient-form --field key:41 --field title:64 --field stage:5 --json
+dsprout --check-recipient-form --json
+dsprout --check-recipient-form --field key:41 --field title:64 --field stage:5 --json
 ```
 
 The first call reports limits. The second checks a proposed edit form.

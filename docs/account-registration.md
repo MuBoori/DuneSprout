@@ -20,7 +20,7 @@ The default Kit keeps registration unlinked. This flow verifies a new address at
 
 ## Generate the local profile
 
-`framework-new private-notes --authenticated --registration` includes the
+`dsprout private-notes --authenticated --registration` includes the
 registration routes and both existing migrations in a generated authenticated
 project. The default and `--authenticated` profiles retain their existing
 behavior. The generated registration profile includes a closed inspect v11

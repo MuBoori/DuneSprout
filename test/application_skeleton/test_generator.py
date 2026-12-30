@@ -98,8 +98,8 @@ def generate(generator, base, env):
     assert "framework-policy verify-inputs" in auth_docs["BUILD.md"]
     assert "Native PostgreSQL jobs" in auth_docs["OPERATIONS.md"]
     for path in ["AGENTS.md", "README.md"]:
-        assert "framework-new --guide queue" in auth_docs[path]
-        assert "framework-new --check-recipient-form" in auth_docs[path]
+        assert "dsprout --guide queue" in auth_docs[path]
+        assert "dsprout --check-recipient-form" in auth_docs[path]
         assert "64 bytes" in auth_docs[path] and "_token" in auth_docs[path]
     assert "bootstrap/recovery_bootstrap.ml" in {entry["path"] for entry in recovery["data"]["files"]}
     refused_recovery = json.loads(new("recovery-notes", "--recovery", "--json", code=2))
@@ -123,7 +123,7 @@ def generate(generator, base, env):
     conventions = files["AGENTS.md"]
     assert len(conventions.encode()) <= 3400
     assert "Schema.Owner_scoped" in conventions and "~belongs_to" in conventions
-    assert "framework-new --guide account" in conventions
+    assert "dsprout --guide account" in conventions
     assert "App_jobs.receipt_present" in conventions
     assert "migrate:snapshots --json" in conventions
     assert "migrate:bootstrap NAME --expect-checksum SHA256 --pretend --json" in conventions
@@ -271,7 +271,7 @@ def installed(profile, *, generate_project=generate, qualify=None, extra_package
         env["PATH"] = str(stage / "bin") + os.pathsep + env["PATH"]
         runtime = Path(run(["ocamlfind", "query", "framework-db"], work, env).strip()).resolve()
         assert runtime.is_relative_to(stage)
-        app = generate_project(stage / "bin/framework-new", work, env)
+        app = generate_project(stage / "bin/dsprout", work, env)
         (qualify or qualify_project)(app, env, profile)
         print(f"Installed {profile} scaffolder and generated application passed.")
 

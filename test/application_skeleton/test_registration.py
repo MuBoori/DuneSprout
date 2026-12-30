@@ -58,7 +58,7 @@ def qualify_domain_refusal(executable, deployment, env):
 def qualify_standalone_extensions(work, env, profile):
     for extension in ("registration", "recovery"):
         name = extension + "-only"
-        run(["framework-new", name, "--authenticated", "--" + extension, "--json"], work, env)
+        run(["dsprout", name, "--authenticated", "--" + extension, "--json"], work, env)
         app = work / name
         package = "app-" + name
         run(["dune", "build", "--profile", profile, package + ".install"], app, env)

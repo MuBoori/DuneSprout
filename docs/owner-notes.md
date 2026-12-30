@@ -8,7 +8,7 @@ The dedicated `framework_owner_notes` login uses a separate pool from sign-in. P
 
 ## Composition for an authenticated starter
 
-The example keeps the repository and route extension together in a private Dune library. The optional `framework-new --authenticated` profile uses this composition:
+The example keeps the repository and route extension together in a private Dune library. The optional `dsprout --authenticated` profile uses this composition:
 
 1. Register a reviewed resource migration in the generated application's migration manifest. Apply it with the migration role, then grant the resource login the exact table and account-lock columns used by the typed operations.
 2. Open the data pool with the configured login and pass it to the resource routes. Compose the resource extension through `Account_browser.routes_with` in reviewed bootstrap. Keep login, optional registration and session handling on their own bindings. Route registration remains explicit.

@@ -283,11 +283,11 @@ let main ~registration ~recovery ~frontend ~online_indexes ~feature_flags =
 
 let quick_start ~registration ~recovery = {|# Authenticated application
 
-Start with `dune build @verify` and `framework-new --guide account`.
+Start with `dune build @verify` and `dsprout --guide account`.
 Use `schema inspect-output-v|} ^ inspect_version ~registration ~recovery ^ {| --json` for the compiled manifest format.
 See AGENTS.md for registration points and bootstrap/owner_notes_browser.ml
 for protected forms. Check declarations with
-`framework-new --check-recipient-form --json`. Allow at most three fields
+`dsprout --check-recipient-form --json`. Allow at most three fields
 plus _token, each application value at most 64 bytes before trimming.
 
 ## Private local setup
@@ -313,7 +313,7 @@ CONNECT only before grants. Remove PUBLIC, inherited and default privileges.
 
 ## Native PostgreSQL jobs
 
-Run `framework-new --guide queue`. Review storage order before enabling.
+Run `dsprout --guide queue`. Review storage order before enabling.
 Apply config/native-job-grants.sql and use a separate framework_queue_worker
 login through FRAMEWORK_QUEUE_WORKER_DATABASE_URL for `queue:work NAME 1`.
 Grant additional domain privileges only as needed.
@@ -335,11 +335,11 @@ the production listener are disabled.
 
 ## Check recipient forms before building
 
-Run `framework-new --check-recipient-form --json` to inspect limits offline.
+Run `dsprout --check-recipient-form --json` to inspect limits offline.
 For an update with a combined selector, check the proposed declaration with
 
 ```sh
-framework-new --check-recipient-form --field key:41 --field title:64 --field stage:5 --json
+dsprout --check-recipient-form --field key:41 --field title:64 --field stage:5 --json
 ```
 
 The URL-encoded `recipient_change` and `protected_form` APIs accept at most 3
@@ -434,8 +434,8 @@ the verified owner. The generator creates no routes or grants.
 
 ## Native PostgreSQL jobs
 
-Use `framework-new --guide account` for a combined page, repository and role reference.
-Run `framework-new --guide queue --json` for the short integration contract.
+Use `dsprout --guide account` for a combined page, repository and role reference.
+Run `dsprout --guide queue --json` for the short integration contract.
 In `app/jobs/app_jobs.ml` replace the empty native list with a declaration
 and its registration. The following example records only the built-in receipt.
 

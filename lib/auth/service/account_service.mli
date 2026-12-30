@@ -49,7 +49,7 @@ module Input : sig
       ASCII letters or underscores. The framework handles [_token] separately.
       Each decoded application value is at most 64 bytes. The encoded body
       is at most 4096 bytes. Check the declaration before building with
-      [framework-new --check-recipient-form --field title:64 --json].
+      [dsprout --check-recipient-form --field title:64 --json].
       See {!Framework_core.Recipient_form}. *)
   val recipient_change : expected:string list -> Scope.t -> Reply.reservation -> Ingress.browser_input ->
     (recipient_change * (string * string) list, Reply.terminal_denial) result

@@ -277,7 +277,7 @@ audit head, use [`ops:status`](postgresql.md#operator-status).
 
 The demo's production database writes are recorded by the
 [operator audit](audit.md) as signed `intent` and `outcome` entries. A fatal
-escape in the demo and in `framework-new` prints
+escape in the demo and in `dsprout` prints
 `internal_error: Command failed unexpectedly (reference <32 hex>)`; for an
 audited demo write the reference is the trace of its `Fatal` outcome entry
 ([fatal diagnostic](discovery.md)). Generated applications are not audited

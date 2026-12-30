@@ -19,7 +19,7 @@ PostgreSQL repository and run background jobs from the same codebase.
 
 Give an assistant a small, relevant slice of your application. Run
 `inspect --json` for compiled routes, migrations and jobs, or ask
-`framework-new --guide queue --json` for just the job API. Generated
+`dsprout --guide queue --json` for just the job API. Generated
 apps include local examples and a single verification command,
 `dune build @verify`. [Discovery works offline](docs/discovery.md)
 without a runtime AI dependency.
@@ -139,19 +139,23 @@ Custom bootstrap can use `Framework_http_bootstrap.run_workers_validated`. Const
 
 ## Generate an application
 
-From a trusted project parent directory with the installed framework stack:
+Install `framework-kit` to get `dsprout`. Existing scripts can still use
+`framework-new`. To try the CLI from a source checkout in the development
+switch, run `dune exec dsprout -- --help=plain`.
+
+With the framework installed, run these commands from a trusted project parent directory.
 
 ```sh
-framework-new sample-notes --preview --json
-framework-new sample-notes
+dsprout sample-notes --preview --json
+dsprout sample-notes
 cd sample-notes
 dune build @all
 dune exec ./bootstrap/main.exe -- inspect --json
 FRAMEWORK_ENV=development dune exec ./bootstrap/main.exe -- serve --port 8080
 ```
 
-For a short integration reference, use `framework-new --guide queue --json`,
-`framework-new --guide data --json` or `framework-new --guide web --json`.
+For a short integration reference, use `dsprout --guide queue --json`,
+`dsprout --guide data --json` or `dsprout --guide web --json`.
 These offline commands work without an application name and do not open the database.
 In a fresh authenticated app, register a `Queue_native.job` in the native list
 in `app/jobs/app_jobs.ml`. This wires the storage migration, typed
@@ -161,12 +165,12 @@ and worker limitations. The queue guide covers the transaction boundary.
 Confirm actual registrations with the compiled application's `inspect --json`.
 Generated AGENTS.md includes a compact jq projection of that manifest.
 
-Before designing an authenticated recipient form, run `framework-new --check-recipient-form --json` to see the limits.
-Check a proposed declaration with `framework-new --check-recipient-form --field title:64 --field stage:5 --json`.
+Before designing an authenticated recipient form, run `dsprout --check-recipient-form --json` to see the limits.
+Check a proposed declaration with `dsprout --check-recipient-form --field title:64 --field stage:5 --json`.
 [Form limits and pre-build checks](docs/application-skeleton.md#check-recipient-forms-before-compiling-an-application)
 
-For local sign-in and private notes, preview `framework-new private-notes --authenticated --preview --json`.
-Generate with `framework-new private-notes --authenticated` and follow the generated README to provision
+For local sign-in and private notes, preview `dsprout private-notes --authenticated --preview --json`.
+Generate with `dsprout private-notes --authenticated` and follow the generated README to provision
 the database roles and the first account. Add `--registration` to generate verified local enrollment
 and a separate delivery worker. Follow the [registration runbook](docs/account-registration.md) for worker credentials and local capture. Add `--recovery` for local password reset with a separately configured capture worker. Add `--frontend` to an authenticated configuration for an editable same-origin browser client at `/notes-app`. All generated applications support offline `inspect --json` and
 `verify --expect-migration-version VERSION --expect-checksum SHA256 --json`. [Application generator guide](docs/application-skeleton.md)

@@ -30,7 +30,7 @@ dune build @verify && dune build --profile release @verify
   Account_page protects GET /account/SLUG and POST /account/SLUG/SUFFIX
   with CSRF, exact fields, escaped forms and 303. Limits: 3 fields + _token,
   64 bytes each before trim, 16 paragraphs of 160 bytes, 24 actions.
-  Check with framework-new --check-recipient-form --json.
+  Check with dsprout --check-recipient-form --json.
 - Use Query.table values and `let module O = Schema.Owner_scoped in
   O.create folders [] @ O.create ~belongs_to:["folder_id", folders] files []`.
   This adds id, owner_id referencing accounts, unique (owner_id,id) and
@@ -40,7 +40,7 @@ dune build @verify && dune build --profile release @verify
 - App_jobs.dispatch ~pool ~work job ~operation_id returns an int64 result.
   App_jobs.receipt_present access job ~operation_id ~job_id on an authorized
   row returns a bool result. Propagate errors. Optional references include
-  framework-new --guide account and framework-new --guide queue.
+  dsprout --guide account and dsprout --guide queue.
 
 ## Operations
 

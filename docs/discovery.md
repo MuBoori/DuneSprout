@@ -9,9 +9,9 @@ opam exec --root .opam-root --switch . -- dune exec framework-demo -- inspect --
 An already built or installed `framework-demo` can run `inspect --json` from an unrelated read-only directory. The command writes one compact JSON envelope followed by a newline. Plain `inspect` writes the operation name followed by pretty-printed manifest data. `inspect --help=plain` shows the available flags. Cmdliner prints help, version and argument errors as text.
 
 If an exception escapes command evaluation in the demo, generated starter, or
-`framework-new`, the executable returns exit 125 and prints a single fatal
+`dsprout`, the executable returns exit 125 and prints a single fatal
 diagnostic on stderr, even for a command requested with `--json`. The demo and
-`framework-new` draw a 16-byte invocation reference from the OS entropy source
+`dsprout` draw a 16-byte invocation reference from the OS entropy source
 before evaluation and print exactly
 `internal_error: Command failed unexpectedly (reference <32 lowercase hex>)`.
 For an audited demo write the same value is the trace of its `Fatal` audit
@@ -54,7 +54,7 @@ The CLI envelope has `schema_version: 1`. The compiled package inventory and lin
 | Includes cursor GETs and uses the previous method vocabulary | [v6](inspect-output-v6.schema.json) | v4 |
 | Uses the previous method and query vocabulary | [v5](inspect-output-v5.schema.json) | v3 |
 
-Generate a starter with `framework-new NAME --feature-flags` to opt into
+Generate a starter with `dsprout NAME --feature-flags` to opt into
 feature declaration inspection. Register a checked catalog in
 `bootstrap/app_flags.ml`. A populated catalog selects v26. With the initial
 `None` registration, the same binary emits its ordinary manifest version.
@@ -385,7 +385,7 @@ error. Schema selection needs no database, workspace file, or network
 connection, even for an operation that would use those at execution time.
 [Schema command contract](schema-output-v1.schema.json)
 
-The default and preprovisioned `framework-new` profiles include the same
+The default and preprovisioned `dsprout` profiles include the same
 base inspection and developer schemas in their linked binaries. Run
 `schema --json` for the complete catalog. An unmodified starter reports
 inspect v7. The catalog also contains inspect v20 for authored language

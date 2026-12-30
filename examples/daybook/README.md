@@ -10,7 +10,7 @@ Review the files in [starter](starter/) before copying them. The copy replaces
 the starter's route declarations, view, style sheet and route build rules.
 
 ```sh
-framework-new daybook
+dsprout daybook
 cd daybook
 cp -R "$FRAMEWORK_SOURCE/examples/daybook/starter/." .
 ```

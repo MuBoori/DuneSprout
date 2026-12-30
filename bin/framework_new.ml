@@ -21,7 +21,7 @@ let schema_source ~inspect_version ~online_indexes ~feature_flags =
        id = "inspect-output-v18" || id = "inspect-output-v19" || id = "inspect-output-v20" ||
        id = "inspect-output-v21" || id = "inspect-output-v22" || id = "inspect-output-v23" || id = "inspect-output-v24" || id = "inspect-output-v25" ||
        (feature_flags && id = "inspect-output-v26") || id = "inspect-output-v27" || id = "inspect-output-v28" || id = "inspect-output-v" ^ inspect_version)) App_cli_schemas.documents) in
-  "(* Reviewed output contracts embedded by framework-new. *)\nlet documents = [\n" ^
+  "(* Reviewed output contracts embedded by dsprout. *)\nlet documents = [\n" ^
     String.concat "" entries ^ "]\n"
 
 let index_readme = {app|
@@ -284,7 +284,7 @@ let guide topic =
     ]
   | "web" -> result [
       section "authenticated" "Follow bootstrap/owner_notes_browser.ml. Account_page.routes protects reads and mutations. Add your routes to private_pages in bootstrap/main.ml for discovery and serving.";
-      section "forms" "Use Account_service.Input.recipient_change, typed Framework_view.View.Form and Reply.Browser_output. Check declarations with framework-new --check-recipient-form --json. Validate exact input fields and retain origin and CSRF checks.";
+      section "forms" "Use Account_service.Input.recipient_change, typed Framework_view.View.Form and Reply.Browser_output. Check declarations with dsprout --check-recipient-form --json. Validate exact input fields and retain origin and CSRF checks.";
       section "commands" "Review bootstrap/main.ml commands and write registrations for effect declarations. Inspect the compiled command list before running any effects. Verify grants and policy boundaries.";
       section "build" "Review Dune edits then run framework-policy pin-inputs from the app root. Build @all @runtest. Verify routes, jobs and commands with inspect --json and examples with verify --examples --json."
     ]
@@ -334,7 +334,12 @@ let () =
     ~doc:"Add explicit offline discovery for a reviewed feature flag catalog.") in
   let preview = Arg.(value & flag & info ["preview"] ~doc:"Render the exact file plan without filesystem access.") in
   let json = Arg.(value & flag & info ["json"] ~doc:"Emit a schema-versioned JSON envelope.") in
-  let info = Cmd.info "framework-new" ~version:App_template.version ~doc:"Generate a fresh typed OCaml application." in
+  let program =
+    match Filename.basename Sys.executable_name with
+    | "framework-new" | "framework-new.exe" -> "framework-new"
+    | _ -> "dsprout"
+  in
+  let info = Cmd.info program ~version:App_template.version ~doc:"Generate a fresh typed OCaml application." in
   let command = Cmd.v info
     Term.(ret (const dispatch $ name $ authenticated $ registration $ recovery $ frontend $ online_indexes $ templates $ feature_flags $ preview $ json $ check $ fields $ topic)) in
   (* A 16-byte invocation reference from the OS entropy source, drawn before

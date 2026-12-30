@@ -89,12 +89,12 @@ def capped_preview(executable, env):
     settings = dict(env, OCAMLRUNPARAM="b")
     with tempfile.TemporaryDirectory(prefix="fw-generator-fatal-") as work:
         # The preview itself has no permission to create a destination.
-        assert_fatal(capped_run(command, work, settings), "framework-new", reference=True)
-        unavailable_stderr(command, work, settings, name="framework-new", cap_stdout=True)
+        assert_fatal(capped_run(command, work, settings), "dsprout", reference=True)
+        unavailable_stderr(command, work, settings, name="dsprout", cap_stdout=True)
         # An unsupported Eio backend leaves no entropy: the original line.
         broken = dict(settings, EIO_BACKEND="test_private_marker_a1")
-        assert_fatal(capped_run(command, work, broken), "framework-new without entropy")
-        assert not list(Path(work).iterdir()), "framework-new created a preview destination"
+        assert_fatal(capped_run(command, work, broken), "dsprout without entropy")
+        assert not list(Path(work).iterdir()), "dsprout created a preview destination"
 
 
 def capped_demo(executable, env):

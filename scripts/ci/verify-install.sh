@@ -42,8 +42,18 @@ if [[ $(uname -s) == Linux ]]; then
 fi
 framework-demo inspect --json > inspect.json
 framework-demo capabilities --json > capabilities.json
-framework-new plain-notes --json > plain.json
-framework-new private-notes --authenticated --json > private.json
+for command in dsprout framework-new; do
+  test "$(command -v "$command")" = "$prefix/bin/$command"
+  "$command" --help=plain > "$command.help"
+  grep -Fq "$command" "$command.help"
+  "$command" --guide queue --json > "$command.guide"
+  "$command" plain-notes --preview --json > "$command.preview"
+done
+cmp dsprout.guide framework-new.guide
+cmp dsprout.preview framework-new.preview
+test ! -e plain-notes
+dsprout plain-notes --json > plain.json
+dsprout private-notes --authenticated --json > private.json
 for app in plain-notes private-notes; do
   (
     cd "$app"

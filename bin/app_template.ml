@@ -343,7 +343,7 @@ too: add `(cram disable)` to `dune-project` and remove any `*.t` file or
 directory (`cram-test`). Remove any symbolic link outside `_build` and dot or underscore
 directories, review every `dune` file, `dune-project`, the root `.opam`
 and `.opam.locked` files and every file under `tools/` (compare them with a fresh
-`framework-new APP --preview --json` of the same version and flags), then
+`dsprout APP --preview --json` of the same version and flags), then
 run from the application root:
 
     framework-policy pin-inputs
