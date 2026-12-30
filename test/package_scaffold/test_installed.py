@@ -86,9 +86,8 @@ def qualify_registered(app, env, profile, extension, manifest, offline, *, expec
     view_dune = app / "resources/views/dune"
     content = view_dune.read_text()
     view_dune.write_text(content.replace("(libraries framework-view)", f"(libraries framework-view {PACKAGE})"))
-    # Starters from revisions before build-input pins (the compatibility
-    # baseline, pinned=False) have no pin manifest; every current starter
-    # must have one.
+    # Only the explicit pre-import comparison lacks build-input pins.
+    # Both public revisions must enforce the manifest.
     assert (app / PINS).exists() == pinned, (app / PINS, pinned)
     if pinned:
         unpinned = subprocess.run(command, cwd=app, env=env, capture_output=True, text=True, timeout=40)

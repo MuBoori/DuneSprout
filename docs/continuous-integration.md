@@ -64,3 +64,32 @@ merging, then record both run links and the tested commit. Check token
 permissions and fork approval settings on each destination repository.
 A skipped or unstarted job is missing evidence. No workflow here publishes
 packages, changes visibility or configures branch protection.
+
+## Public compatibility checks
+
+Use a full Git checkout including the first public import
+`6d6be5fac399f6e0e4728453603d72d6152b05f4` and a later candidate commit.
+Follow [development setup](development.md) for the local switch, native
+prefixes and PostgreSQL binaries. Scope database access to disposable clusters.
+
+```sh
+export EIO_BACKEND=posix
+opam exec --root .opam-root --switch . -- python3 -B test/package_scaffold/test_compatibility_provenance.py
+opam exec --root .opam-root --switch . -- python3 -B test/package_scaffold/check_compatibility.py
+opam exec --root .opam-root --switch . -- python3 -B test/queue/test_upgrade_provenance.py
+opam exec --root .opam-root --switch . -- python3 -B test/queue/check_routing_upgrade.py --profile release
+```
+
+The scripts archive committed sources and reject a missing, unrelated or
+identical baseline. They disable lazy Git fetches and replacement objects.
+The extension test compares source bytes across two independent installations.
+The queue test builds the three worker probes from the original public tree
+and runs the candidate's installed native and bytecode scenarios against
+disposable PostgreSQL. Both public revisions already contain routing, chains
+and batches. This comparison tests how separately built workers handle the
+different kinds of work. It cannot establish compatibility with a worker
+released before those features existed.
+
+Use `--historical` on either compatibility command only in a checkout
+containing its original pre-import ancestry. Missing historical objects
+fail explicitly. Neither command substitutes a different baseline on failure.

@@ -1,0 +1,37 @@
+(rule
+ (alias runtest)
+ (deps compare.py rubric.txt TASK.md pilot.json ../../docs/benchmarks.md)
+ (action (run python3 -B %{dep:test_compare.py})))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -B %{dep:test_workflow.py} %{ocamlc} %{dep:../../docs/typed-workflows.md})))
+
+(rule
+ (alias runtest)
+ (deps compare.py rubric.txt maintenance.json)
+ (action
+  (progn
+   (run python3 -B %{dep:test_maintenance.py})
+   (run python3 -B %{dep:maintenance.py} --check %{dep:../../docs/verification/service-desk-maintenance.md}))))
+
+(test
+ (name test_transitions)
+ (modules test_transitions)
+ (libraries framework_core))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -B %{dep:test_approvals.py} %{ocamlc}
+       %{dep:../../docs/typed-workflows.md}
+       %{dep:../../lib/core/workflow.mli} %{dep:../../lib/core/workflow.ml})))
+
+(rule
+ (alias runtest)
+ (deps compare.py rubric.txt maintenance.py maintenance.json replay.json)
+ (action
+  (progn
+   (run python3 -B %{dep:replay.py} --check %{dep:../../docs/verification/service-desk-replay.md})
+   (run python3 -B %{dep:test_replay.py}))))

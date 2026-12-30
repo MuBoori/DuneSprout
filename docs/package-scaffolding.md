@@ -60,10 +60,11 @@ opam exec --root .opam-root --switch . -- \
 
 ## Requalify a view extension across framework revisions
 
-The offline compatibility gate uses the tracked extension-generator
-revision `c120de65957d7042bc85151eb888eac5a5c5ccfe` from the local Git
-history and the candidate Git commit. It archives both commits and builds
-from the extracted sources. It independently stages each framework and generates one starter with each installed executable.
+The offline compatibility check archives the first public import
+`6d6be5fac399f6e0e4728453603d72d6152b05f4` and the candidate Git commit.
+It stages each framework independently. It generates the baseline starter
+with `framework-new` and the candidate with `dsprout`. Both starters must
+enforce their build input pins.
 The baseline starter scaffolds a package once and the fixture authors a
 typed heading implementation. The candidate rebuilds the exact same
 package source bytes, including its interface, completion marker and
@@ -74,7 +75,11 @@ dependency and approves its compiler artifacts. Each reviewed build serves
 the frozen v1 CLI and v7 inspect schemas and validates its own
 selected compiled inspect contract. The installed app renders the
 extension through the normal loopback HTTP route and escapes the
-author-supplied text. The gate prints the shared source digest. [Qualification record](verification/view-extension-compatibility-2026-12-05.md).
+author-supplied text. The gate prints the shared source digest.
+
+The [historical comparison](verification/view-extension-compatibility-2026-12-05.md)
+used `c120de65957d7042bc85151eb888eac5a5c5ccfe`, before starter build pins.
+Only `--historical` requests that comparison. It requires the original history.
 
 ```sh
 EIO_BACKEND=posix opam exec --root .opam-root --switch . -- \

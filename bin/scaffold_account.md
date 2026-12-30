@@ -5,6 +5,11 @@ bindings and role setup. For unusual cases check the installed interfaces.
 
 ## app/repositories
 
+For transitions use Framework_core.Workflow.Make. Define Rule.actions once.
+Render Workflow.offers. Inside run_owned use Workflow.run with an owner-scoped
+load, an ID and revision target, and a conditional write in perform. A page
+offer cannot authorize a write. Limit each page to 64 actions.
+
 Open Framework_db. Use G = Account_service.Recipient, W = Postgres.Work,
 O = Schema.Owner_scoped and Q = Query. A public .mli can expose
 `val list : pool:Postgres.pool -> G.read G.grant -> (item list, Error.t) result`.

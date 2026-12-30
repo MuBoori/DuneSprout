@@ -8,10 +8,11 @@ transport remain outstanding. Keep this preview isolated from real traffic,
 credentials and production data.
 
 Both framework test profiles and a clean package install passed locally on
-macOS with PostgreSQL 15.20. The pre-publication GitHub Actions jobs stopped
-before running any steps because of an account billing restriction. Hosted
-Linux and macOS verification remains separate from those local results.
-See [the workflows](https://github.com/MuBoori/DuneSprout/actions) for current runs.
+macOS with PostgreSQL 15.20. After the pre-publication billing restriction,
+a [clean Linux install](https://github.com/MuBoori/DuneSprout/actions/runs/52753618765)
+passed for the public snapshot. The complete hosted Linux and macOS
+matrix is still outstanding. See the [qualification record](verification/production-baseline.md)
+and [current runs](https://github.com/MuBoori/DuneSprout/actions).
 
 ## Evidence by boundary
 

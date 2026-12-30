@@ -478,6 +478,12 @@ dsprout --check-recipient-form --json
 dsprout --check-recipient-form --field key:41 --field title:64 --field stage:5 --json
 ```
 
+A protected action page can render up to **64 actions** and 16 paragraphs
+of 160 bytes each. The complete response still has a 256 KiB cap. Budget
+for the rendered HTML, including escaping and tokens. Paginate before
+exceeding either bound. Keep each target prefilled. For state-dependent
+controls see [typed workflows](typed-workflows.md#the-shared-rule).
+
 The first call reports limits. The second checks a proposed edit form.
 A single key may encode an ID and revision. Decode and validate both, derive
 ownership from the authenticated grant, and keep revision checks in the

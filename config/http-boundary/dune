@@ -48,6 +48,7 @@
       %{lib:framework-core:framework_core__Trace_id.cmi}
       %{lib:framework-core:framework_core__Scoped_log.cmi}
       %{lib:framework-core:framework_core__Structured_json.cmi}
+      %{lib:framework-core:framework_core__Workflow.cmi}
 
     --http-cmis %{lib:framework-http:framework_http.cmi}
       %{lib:framework-http:framework_http__Http.cmi}

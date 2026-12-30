@@ -26,7 +26,7 @@ grep -nE "private_pages|let manifest|^ *\(modules" bootstrap/main.ml database/mi
 - Register Your_browser.routes in private_pages in bootstrap/main.ml.
   Account_page protects GET /account/SLUG and POST /account/SLUG/SUFFIX
   with CSRF, exact fields, escaped forms and 303. Limits: 3 fields + _token,
-  64 bytes each before trim, 16 paragraphs of 160 bytes, 24 actions.
+  64 bytes each before trim, 16 paragraphs of 160 bytes, 64 actions.
   Check with dsprout --check-recipient-form --json.
 - Use Query.table values and `let module O = Schema.Owner_scoped in
   O.create folders [] @ O.create ~belongs_to:["folder_id", folders] files []`.

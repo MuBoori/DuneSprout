@@ -121,10 +121,12 @@ commit acknowledgement, retention, retry and shared budgets.
 
 Run `dune build @test/queue_routes/runtest` through the pinned switch. The
 installed gate is `python3 -B test/queue/check_installed.py --profile release --routes-only`.
-To verify an upgrade from the pre-routing worker, run
+To test a worker from the first public import, run
 `python3 -B test/queue/check_routing_upgrade.py --profile release --routes-only`
-through the pinned switch. Use a checkout containing Git revision `789e0f3`.
-The check stages that revision in a temporary prefix, links an old worker,
+through the pinned switch. The [public baseline](continuous-integration.md#public-compatibility-checks)
+already includes routing support. To repeat the earlier pre-routing comparison
+add `--historical` in a checkout containing Git revision `789e0f3`.
+The check stages the selected revision in a temporary prefix, links a worker,
 then tests it alongside independently installed native and bytecode routed
 workers on disposable PostgreSQL. Both cohorts register the same maximum
 logical version. The old executable can claim the ordinary row and sees no
@@ -201,9 +203,9 @@ operation keys, plan digests or selected payloads.
 Run `dune build @test/queue_routed_chain/runtest` and
 `python3 -B test/queue/check_routing_upgrade.py --profile release --routed-chain-only`
 through the pinned switch. The installed check builds the standalone named-queue
-worker from revision `1659c98`, then uses it alongside native and bytecode
-routed-chain workers on disposable PostgreSQL. The full workflow runs this comparison
-and the earlier pre-routing upgrade in the full installed queue suite.
+worker from the first public import, then uses it alongside native and bytecode
+routed-chain workers on disposable PostgreSQL. To repeat the pre-chain comparison
+below, add `--historical` in a checkout containing revision `1659c98`.
 
 The installed release comparison passed on private PostgreSQL 15.20, 16.16,
 17.12 and 18.7 clusters at `3ad0d448`, and on 19.0 at `a3b28c99`.

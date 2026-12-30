@@ -277,8 +277,10 @@ module Browser_output = struct
     | [destination] -> Option.map (fun destination -> {destination; form}) (action_destination destination)
     | [] | _ :: _ :: _ -> None
 
+  let max_actions = 64
+
   let actions_form layout ~paragraphs actions =
-    if List.compare_length_with paragraphs 16 <= 0 && List.compare_length_with actions 24 <= 0 &&
+    if List.compare_length_with paragraphs 16 <= 0 && List.compare_length_with actions max_actions <= 0 &&
        List.for_all (fun text -> String.length text <= 160 && valid_text ~multiline:false text) paragraphs
     then Some (Actions (layout,paragraphs,actions)) else None
 

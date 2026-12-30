@@ -658,7 +658,7 @@ let snapshots = Framework_migrate.Snapshot.catalog [initial_snapshot]
  (name app_repository)
  (wrapped false)
  (modules owner_notes)
- (libraries framework-auth.service framework-db app_jobs))
+ (libraries framework-core framework-auth.service framework-db app_jobs))
 |} in
   let home = {|let link path label =
   let open Framework_view.View in

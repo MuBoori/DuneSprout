@@ -1,129 +1,158 @@
-# Open-source and production release plan
+# DuneSprout production roadmap
 
-**Decision proposed for maintainers.** Publish a development preview once
-the public repository is safe to share. Keep production serving disabled
-until a specific deployment profile passes the production checks below.
-Full Laravel parity is outside the first release.
+**Public development preview · production serving disabled · 30 December 2026**
 
-## Starting point
+The [source preview](https://github.com/MuBoori/DuneSprout/commit/f3e13a596fdecc91b32cd3e0cc70b07a9a4b2ffa)
+is public under [Apache-2.0](../LICENSE) with [retained third-party terms](../THIRD_PARTY_NOTICES.md).
+There is no supported production release. The active research question is whether one OCaml
+business rule can govern a whole application. Keep production serving disabled.
 
-DuneSprout is a development preview. Check [current CI](continuous-integration.md) and [security status](security-status.md). Historical upgrade tests need prior revisions unavailable in this initial import.
+## Research first
 
-The milestone names, platform and review roles below are proposals. Record
-each decision in the release issue. For every completed item, attach the
-commit, platform, reviewer, date and evidence. Keep sensitive evidence private.
-Recheck affected items after a change. An unverified requirement remains open.
+1. **Write the rule once.** Use the [ticket workflow](typed-workflows.md)
+   to check whether the page and POST handler agree on the available action.
+   Keep the conditional PostgreSQL write and durable job in one transaction.
+   Count every place the rule still needs repeating, including migrations.
+2. **Measure how changes fail.** In the [maintenance pilot](verification/service-desk-maintenance.md),
+   the page and handler gained separate checks when cancellation arrived.
+   The [workflow rerun](verification/service-desk-replay.md) kept both
+   paths on one rule and preserved all prefilled actions on a full desk.
+   Next exercise additional rule edits and repeat the
+   [five changes](typed-workflows.md#five-changes-to-compare) with matched
+   resources and rotated order. Record which errors reach the grader.
+3. **Remove friction before growing the framework.** Try a larger,
+   schema-declared form on the desk. The [current limits](application-skeleton.md)
+   are three application fields and 64 decoded bytes per value. Prototype
+   eight fields and 256 bytes per value with explicit aggregate and encoded
+   request bounds. Preserve existing narrower schemas. Test UTF-8 byte
+   boundaries, repeated or undeclared fields, CSRF, origin and generated
+   preflight diagnostics. Then replace the nested `Q.left` and `Q.right` in
+   [owner notes](../examples/owner_notes/owner_notes.ml) with named typed
+   parameters. Prove parameter order, ownership, revision checks and
+   rejection of stale updates on PostgreSQL.
 
-See the [publication inventory](publication-inventory.md) and [controlled HTTP client results](verification/pq-http-preview.md) for current evidence.
+The [PHP feature inventory](laravel-acceptance.md) remains a historical
+reference. Pause parity work, throughput tuning and new post-quantum
+features. Leave browser compilation and experimental compiler modes for
+later. The supported compiler must be enough for the first experiment.
 
-## 1. Public developer preview · proposed v0.1.0
+- Keep the existing post-quantum requirement and RSA prohibition. Ordinary
+  payment and delivery endpoints that cannot negotiate the required profile
+  remain unavailable through the [outbound client](outbound.md). A separate
+  compatibility profile would need an explicit policy decision and review.
+  Do not silently retry with a different profile.
+- Keep one serving domain as the baseline. With two independent sessions,
+  [signed-in reads](verification/http-multicore-2026-12-05.md) fell from
+  1,034 to 996 to 932 successful requests/s at one, two and four domains.
+  Revisit only after the workflow experiment. Hold the total pool size fixed
+  and measure lock waits, pool waits and tail latency before attributing cause.
 
-**Release owner** oversees publication. **Security reviewer** approves the
-exposure review. Keep the repository private during this work.
+## First deployment to qualify
 
-- [ ] **P0.1 Choose a public identity and license.** Confirm the project name,
-  package namespace, maintainer contact and ownership of contributions.
-  The owner selected [Apache-2.0](../LICENSE) for original framework code,
-  documentation and framework-authored starter templates. Review the
-  [retained terms](../THIRD_PARTY_NOTICES.md) against actual source archives,
-  generated applications and binaries. Verify contributor rights and notices.
-- [ ] **P0.2 Review everything that would become public.** Scan all branches,
-  tags, history and release archives for secrets and private data. Review
-  Actions logs and artifacts, issues, PRs and attachments. Ten tracked
-  verification files contained a personal home path in the reviewed tree.
-  The tracked paths were cleaned in PR #12. Review older copies separately. Triage test certificates, fixtures and operator records.
-  Revoke exposed credentials before publication. If the history cannot be
-  shared safely, seek approval for a clean public import with attribution.
-  Do not rewrite shared history as part of routine cleanup.
-- [ ] **P0.3 Verify external reporting.** Review the [security policy](../SECURITY.md),
-  [contributor guide](../CONTRIBUTING.md), [conduct policy](../CODE_OF_CONDUCT.md),
-  [changelog](../CHANGELOG.md) and templates on the destination repository.
-  Publish private conduct contacts and a fallback security contact. Once
-  public, enable private vulnerability reporting and verify a harmless
-  submission, receipt and private reply before announcing the preview.
-- [ ] **P0.4 Require automated checks.** Add a short, read-only, secret-free
-  PR workflow for builds, discovery, compiler policy, migrations on disposable
-  PostgreSQL and generated starter verification. Use isolated hosted runners
-  for untrusted changes. Pin third-party actions by reviewed commit. Keep
-  publishing credentials out of PR jobs. Run the full existing matrix on
-  trusted revisions and before tags. Verify a failing check blocks merge and
-  an untrusted PR cannot publish. Require review and passing checks on main.
-- [ ] **P0.5 Prove installation from scratch.** Start with Linux x86-64 as
-  the proposed reference target. Run the [setup](development.md) in an empty
-  environment with no private switch, caches or local paths. Verify the
-  native pins and patched binding, library closure and generated locks.
-  Set accurate license, maintainer and project links on packages. Run
-  `opam lint`, install the candidate from its archive and exercise both
-  generated profiles with `dune build @verify`. Record the exact supported
-  versions, checksums and uninstall steps. Resolve package name availability
-  before submitting to the public opam repository.
-- [ ] **P0.6 Authorize publication.** Obtain explicit owner approval for the
-  reviewed repository and release commit. Publish the approved source and
-  preview notes, then verify an anonymous clone and clean install. Record the
-  public tag, archive digest, known limitations and private reporting link.
-  Keep production refusal covered by tests.
+This is a proposed support boundary. Each row needs evidence from the same
+release candidate before it can become a support commitment. Every protected
+network connection must enforce the approved post-quantum profile. RSA and
+classical-only fallback are prohibited across all deployment profiles.
 
-Publication references include GitHub's [license guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository),
-[visibility consequences](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)
-and the [opam packaging guide](https://opam.ocaml.org/doc/Packaging.html).
+| Component | First target | Outside the first target |
+| --- | --- | --- |
+| Host | One Linux x86-64 application host, one ingress and one worker | Multi-host failover, autoscaling and other operating systems |
+| Transport | A named, controlled client and ingress enforcing the [PQ contract](superpowers/specs/2026-12-03-post-quantum-security.md) in both directions | General browser compatibility |
+| Database | Local PostgreSQL over a private Unix socket with separate runtime, migration and worker roles | Database TCP, replication and remote PostgreSQL |
+| Application | Preprovisioned sign-in, owner-private server-rendered forms and a durable local job | Public signup, recovery mail, external brokers and optional integrations |
 
-## 2. Production engineering · before the first release candidate
+On staging, a tester must be able to sign in, create a private record, submit
+a change, restart the worker, see a single receipt and sign out. A second
+account must be denied access to that record throughout. Verify the revoked
+session cannot read the record after sign-out. Live operations require
+separate authorization.
 
-**Proposed first scope.** One Linux deployment with a controlled client,
-qualified private ingress, a single application host, PostgreSQL via private
-Unix socket, separate runtime and migration roles, preprovisioned accounts,
-server-rendered forms and one local worker. No general browser compatibility
-claim until real client negotiation is demonstrated. Exclude remote database
-access, multi-host failover, mail and optional integrations from this support
-statement. Keep excluded paths disabled or outside the release artifact and
-review every linked dependency. Publish the support matrix.
+## Priorities and exit criteria
 
-Start the transport feasibility test in parallel with preview preparation.
-It is the first production engineering priority.
+These are future release requirements. Transport qualification is paused.
+Production promotion requires every row.
+The P0 references preserve the original release checklist identifiers.
 
-| Priority and owner | Required result | Evidence to close |
-|---|---|---|
-| P0.7 Transport lead | Select a real supported client and termination boundary that satisfy the [PQ contract](superpowers/specs/2026-12-03-post-quantum-security.md). Require TLS 1.3, verified peer identity, approved PQ key establishment and signatures, RSA-free trust and no classical fallback. | Record an actual end-to-end negotiation, chain checks, authenticated local handoff, rejection of wrong identity, expiry, disallowed algorithms and downgrade, plus bounded handshake resources. If no client qualifies, stop at preview. |
-| P0.8 HTTP and auth lead | Introduce a distinct production bootstrap. Validate configuration before binding, trust only the designated ingress and enforce host, origin, cookies, CSRF, session revocation, account quotas and request limits. | Negative configuration and proxy tests, real supported-client login and logout, cross-account denials, session rotation and revocation under concurrency. Development mode must never serve as the production entry point. |
-| P0.9 Security lead | Document key custody, provisioning, rotation, revocation, emergency replacement, redaction and recovery. Close applicable [security contract](superpowers/specs/2026-12-03-ocaml-framework-security-contract.md) gaps and review every privileged module. | Demonstrate rotation and revocation under traffic, audit evidence, compiler rejection tests, native review and protocol fuzzing. Map applicable [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) requirements to tests and document unsupported features. |
-| P0.10 Release engineer | Qualify the complete release supply chain using the [audit record](dependency-audit.md). | Clean reproducible build, verified inputs before and after build, software bill of materials covering OCaml, native and system components, advisory triage and verifiable signed provenance under the approved policy. Test that failed checks prevent publishing. |
-| P0.11 Database and operations leads | Rehearse upgrade, rollback, backup restoration and worker recovery using disposable infrastructure. | Restore onto a clean host, check data and migration ledger, replay interrupted jobs and verify idempotent receipts. Reconcile uncertain commits without blind retries. Document irreversible migrations and tested recovery steps. |
-| P0.12 Reliability lead | Define a target workload and numerical thresholds before testing. Include tail latency, errors, CPU, memory, connection and queue budgets, shutdown deadlines and recovery time and data-loss limits. | Reproducible load and soak results on the target platform, overload rejection and recovery, worker and database interruption tests, graceful shutdown, redacted telemetry and a demonstrated alert and rollback drill. |
+| Order | Owner and status | Next change | Evidence required to finish |
+| --- | --- | --- | --- |
+| 1A | Release engineering (P0.4, P0.5, P0.10) · **blocked** | Run the full matrix from public history and qualify a reviewed OpenSSL update. | Both native advisory scans and both OCaml audits pass. Save the Linux installation run, full Linux and macOS results, component inventory and artifact digest. Demonstrate a failing check blocks merge. |
+| 1B | Transport (P0.7) · **loopback only** | Qualify a supported client against the existing test listener, then a deployed ingress and authenticated local handoff. | Verify TLS 1.3, ML-KEM-768, ML-DSA-65, peer identities, presented certificates and trust anchors. Reject wrong identity, expiry, revocation, extra RSA material and fallback before dispatch. Show handshake limits and cleanup under load. |
+| 2 | HTTP and authentication (P0.8) · **blocked on 1B** | Add a distinct production bootstrap with typed configuration, authenticated ingress identity and protected form submissions. | Reject invalid configuration before bind. Exercise host, origin, cookie, CSRF, session rotation, revocation, account isolation, quotas and request bounds with the qualified client. Preserve production refusal on development entry points. |
+| 3 | Database and operations (P0.11) · **open** | Rehearse a migration, backup restore, worker crash and key rotation using disposable instances. | Restore to an empty database, compare ledger and rows, prove least privilege, verify one durable receipt after replay and reconcile uncertain commits. Document rollback or forward repair for each irreversible change. |
+| 4 | Reliability and security (P0.9, P0.12) · **open** | Agree workload and recovery budgets, then run soak, overload, failure and independent security reviews. | Record p95/p99 latency, errors, CPU, memory, pool and queue saturation, shutdown deadlines, alert delivery, recovery time and maximum data loss against thresholds set before the run. Retest fixes and exercise rollback. |
 
-**Separate deployment gate.** Before supporting remote PostgreSQL or high
-availability, provision approved independent disposable hosts and run the
-[deployment probe](verification/pq-postgres-deployment-probe.md), including
-rotation, revocation, lag and recovery. The container tests on one Mac do
-not establish independent-host behavior. No such deployment is currently
-available. Keep this claim out of the initial local-socket profile.
+## Deferred production work
 
-## 3. Release candidate to v1.0
+1. **Public checkout compatibility · locally verified.** The first public
+   import is the fixed ancestor. The same view extension rebuilt with both
+   installed generators. Separately built worker probes and current native
+   and bytecode consumers passed on disposable PostgreSQL. Require the
+   hosted run before closing this item. [Procedure and limits](continuous-integration.md#public-compatibility-checks)
+2. **Qualify a controlled application client.** Start with one public read in
+   test mode. Make certificate policy symmetric, cap resource use and prove
+   rejection on the client before it sends HTTP. Keep private form routes
+   closed. The [current listener](http-pq.md) admits only bounded, bodyless
+   requests to ordinary public routes. Passing [loopback tests](verification/pq-http-preview.md)
+   does not demonstrate an authenticated browser session.
+3. **Rehearse restoration and worker recovery.** Use a generated authenticated
+   starter, synthetic accounts, separate roles and a fresh database. Capture
+   pre-failure and restored counts, the manifest checksum, job status and
+   receipt uniqueness. Test [migration recovery](postgresql.md) without
+   automatically retrying `commit_unknown`.
+4. **Refresh the native dependency as soon as a reviewed release is available.**
+   The [OpenSSL advisory](https://openssl-library.org/news/secadv/20261229.txt)
+   schedules releases for 26 January 2027. Recheck availability and the
+   [pin](../config/native-dependencies.json) then. Verify the archive and
+   provenance, update discovery and build inputs together, and rerun native,
+   TLS, database, sanitizer and installed-package checks on both platforms.
+   Treat that date as a checkpoint for reviewing upstream availability.
 
-- [ ] Freeze the supported API and configuration surface, dependency versions,
-  release artifact and migration compatibility rules. Publish upgrade and
-  rollback guides, security support duration and the patch release procedure.
-- [ ] Exercise an installed application from the exact candidate on staging.
-  Require a real end-to-end workflow from sign-in through owner-private
-  changes and worker receipt to sign-out. Retain integration test reports.
-  AI coding scores measure developer experience only.
-- [ ] Obtain independent security review and retest fixes. Block promotion
-  for open critical or high findings, missing mandatory evidence, unverifiable
-  artifacts or failed recovery. Document owners and deadlines for other risks.
-- [ ] Have the release owner and security reviewer record a go or no-go
-  decision against the exact digest. Publish v1.0 only for the qualified
-  profile. Require operator approval separately for live deployment.
+## Evidence and outstanding decisions
 
-## First three pull requests (planned sequence)
+- **Source preview published (P0.1, P0.2, P0.6).** The public history and anonymous clone were
+  checked. Review [distribution rights](publication-inventory.md) again for
+  compiled artifacts, package names, notices and bundled dependencies.
+  Verify contributor permissions and maintainer metadata. Rerun exposure
+  checks on each distributable archive. No tag, public opam release or
+  production support follows from visibility.
+- **Reporting enabled (P0.3).** [Private vulnerability reporting](../SECURITY.md)
+  still needs an independent harmless submission, receipt and private reply.
+  Confirm private fallback and conduct contacts before wider release.
+- **Clean Linux install passed for the public preview.** [Run 52753618765](https://github.com/MuBoori/DuneSprout/actions/runs/52753618765)
+  verified public commit `f3e13a5`. Recheck the exact release candidate.
+  The full hosted matrix, required reviews, branch protection and fork
+  isolation need separate evidence. A skipped or unstarted job provides
+  no evidence.
+- **Local evidence.** See the [qualification record](verification/production-baseline.md)
+  for commands, tested revisions, results and remaining gaps. Repeat affected
+  checks whenever the source, native dependencies or deployment changes.
+- **Deployment scope.** Remote PostgreSQL and high availability require
+  approved independent disposable hosts and the
+  [deployment probe](verification/pq-postgres-deployment-probe.md), including
+  rotation, revocation, lag and recovery. No such deployment is available.
+  This is a separate decision from the single-host profile.
 
-1. **Public inventory and cleanup.** Produce a private exposure report, a
-   public-safe file list and a third-party rights inventory. Resolve the
-   identity and license decisions before adding license headers.
-2. **Contributor and security entry points.** Add the approved license,
-   notices, private disclosure instructions, support scope and clean-start
-   instructions. Test the reporting path without sending sensitive material.
-3. **Automated release checks.** Add the isolated PR workflow and clean
-   install smoke test. Record the first green run and a deliberate failure
-   on a test branch. Keep any repository settings changes separately approved.
+## Release candidate and v1.0
 
-Defer Laravel feature expansion and further AI token optimization until the
-preview gates and transport feasibility decision are complete.
+Record the source SHA, artifact digest, platform, run links, date, reviewer
+and decision for each item. Keep private infrastructure and secrets out of
+published evidence.
+
+- [ ] Freeze the supported API, configuration and dependency versions.
+  Publish migration compatibility, maintenance, upgrade and rollback rules.
+- [ ] Verify reproducible inputs, a software bill of materials and signed
+  provenance under the approved policy. Test that failed checks prevent
+  promotion. Follow the [dependency audit](dependency-audit.md).
+- [ ] Review the [privileged modules](../config/trusted-modules.md), compiler
+  rejection tests, protocol fuzzing, redaction and key custody. Exercise
+  emergency rotation and revocation under traffic. Map relevant
+  [ASVS](https://owasp.org/www-project-application-security-verification-standard/)
+  controls to tests. Obtain an independent review and retest findings.
+- [ ] Install the exact candidate on staging and complete the two-account
+  scenario, failure drills and recovery targets above. Developer benchmarks
+  do not qualify a production workload.
+- [ ] Record release-owner and security-reviewer approval for the exact
+  digest. Block promotion for open critical or high findings, missing
+  evidence, unverifiable artifacts or a failed restore. Assign owners and
+  deadlines for all remaining risks. Obtain separate operator approval for
+  any live deployment.
