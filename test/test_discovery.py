@@ -215,6 +215,7 @@ DEFAULT_PACKAGES = [
     for name, linkage, features in [
         ("framework-audit", "runtime", "operator_audit signed_audit_chain"),
         ("framework-auth", "runtime", "account_sessions shared_tenant_authorization"),
+        ("framework-console-eio", "runtime", "cooperative_shutdown"),
         ("framework-core", "runtime", "bounded_validation typed_urls"),
         ("framework-crypto", "runtime", "crypto_runtime password_verification"),
         ("framework-db", "runtime", "postgresql_private_socket typed_queries"),

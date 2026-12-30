@@ -13,7 +13,11 @@ from discovery_schema import DiscoverySchema
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = ["framework-core", "framework-view", "framework-http"]
-KIT_DEPENDENCIES = [*PACKAGES, "framework-policy", "framework-db", "framework-migrate", "framework-crypto", "framework-auth", "framework-queue", "framework-events", "framework-notifications", "framework-audit"]
+KIT_DEPENDENCIES = [
+    *PACKAGES, "framework-policy", "framework-db", "framework-migrate", "framework-crypto",
+    "framework-auth", "framework-queue", "framework-events", "framework-notifications",
+    "framework-audit", "framework-console-eio", "framework-outbound", "framework-process",
+]
 KIT_MIGRATIONS = [
     "create_notes", "create_account_login", "create_queue_storage", "create_work_items",
     "create_event_delivery", "add_recipient_session_lock", "create_notification_inbox",
@@ -415,11 +419,9 @@ def postgres_environment(env, checkout):
 
 def copy_project(project):
     project.mkdir()
-    for path in ["bin", "config", "lib", "examples", "test", "database"]:
+    # Installed packages include the audit guide and nested queue schemas.
+    for path in ["bin", "config", "lib", "examples", "test", "database", "docs"]:
         shutil.copytree(ROOT / path, project / path)
-    (project / "docs").mkdir()
-    for schema in (ROOT / "docs").glob("*.schema.json"):
-        shutil.copyfile(schema, project / "docs" / schema.name)
     for path in [ROOT / "dune", ROOT / "dune-project", *ROOT.glob("*.opam")]:
         shutil.copyfile(path, project / path.name)
 

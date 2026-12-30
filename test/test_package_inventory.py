@@ -14,6 +14,7 @@ ENTRY = re.compile(r"(?:^|\s)_?caml([A-Za-z0-9_]+?)(?:\$entry|__entry|\.entry)$"
 linked = {
     "framework-audit": {"Framework_audit", "Framework_audit_postgres", "Framework_audit_command"},
     "framework-auth": {"Account_service", "Account_bootstrap"},
+    "framework-console-eio": {"Framework_console_eio"},
     "framework-core": {"Framework_core__Safe_url", "Framework_core__Validation", "Framework_custody"},
     "framework-crypto": {"Framework_crypto", "Framework_crypto_bootstrap"},
     "framework-db": {"Framework_db__Postgres", "Framework_db__Query", "Framework_pg_driver"},

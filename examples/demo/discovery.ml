@@ -43,6 +43,7 @@ let packages Default_stack =
   [
     entry "framework-audit" Runtime ["operator_audit";"signed_audit_chain"];
     entry "framework-auth" Runtime ["account_sessions";"shared_tenant_authorization"];
+    entry "framework-console-eio" Runtime ["cooperative_shutdown"];
     entry "framework-core" Runtime ["bounded_validation";"typed_urls"];
     entry "framework-crypto" Runtime ["crypto_runtime";"password_verification"];
     entry "framework-db" Runtime ["postgresql_private_socket";"typed_queries"];
