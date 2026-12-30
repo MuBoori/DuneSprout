@@ -24,6 +24,8 @@ PROGRESS = b"Preparing preview [0/2]\nPreparing preview [2/2]\n"
 def tty():
     master, slave = pty.openpty()
     try:
+        # Only the test driver is nonblocking. Preserve the child's tty.
+        os.set_blocking(master, False)
         yield master, slave
     finally:
         os.close(master)
@@ -42,6 +44,8 @@ class Session:
     def read(self):
         try:
             return os.read(self.master, 2048)
+        except BlockingIOError:
+            return None
         except OSError as exc:
             if exc.errno != errno.EIO:
                 raise
@@ -51,8 +55,11 @@ class Session:
         deadline = time.monotonic() + 5
         while marker not in self.transcript:
             assert len(self.transcript) <= 8192, "oversized terminal transcript"
-            assert select.select([self.master], [], [], max(0, deadline - time.monotonic()))[0], "no terminal prompt"
+            remaining = deadline - time.monotonic()
+            assert remaining > 0 and select.select([self.master], [], [], remaining)[0], "no terminal prompt"
             output = self.read()
+            if output is None:
+                continue
             assert output, "terminal closed while waiting for prompt"
             self.transcript += output
 
@@ -66,11 +73,12 @@ class Session:
             assert not result["ok"] and result["error"]["code"] == error
         else:
             assert result["ok"]
-        while select.select([self.master], [], [], 0)[0]:
+        while True:
             chunk = self.read()
             if not chunk:
                 break
             self.transcript += chunk
+            assert len(self.transcript) <= 8192, "oversized terminal transcript"
         return result
 
 
@@ -96,10 +104,22 @@ def pipe_open(exe, env, flags, stdin=subprocess.PIPE, stderr=subprocess.PIPE):
                           stdout=subprocess.PIPE, stderr=stderr) as child:
         try:
             child.wait(timeout=5)  # Keep stdin open and empty while the command exits.
-            return child.returncode, child.stdout.read(), child.stderr.read() if child.stderr else b""
+            out, err = child.communicate(timeout=3)
+            return child.returncode, out, err or b""
         finally:
             if child.poll() is None:
                 child.kill()
+
+
+def check_stale_readiness():
+    # A readable indication is not a reservation of the bytes. Consume
+    # the indicated byte before Session gets to read from the same PTY.
+    with tty() as (master, slave):
+        assert os.write(slave, b"x") == 1
+        assert select.select([master], [], [], 2)[0]
+        assert os.read(master, 1) == b"x"
+        assert not os.get_blocking(master), "a stale PTY indication can block past the deadline"
+        assert Session(None, master).read() is None
 
 
 def qualify(exe, env=None):
@@ -147,5 +167,6 @@ def qualify(exe, env=None):
 
 
 if __name__ == "__main__":
+    check_stale_readiness()
     qualify(Path(sys.argv[1]).resolve())
     print("Typed PTY prompts, signal interruption, pipe refusal, and separate JSON/progress streams verified")

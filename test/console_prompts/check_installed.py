@@ -1,5 +1,6 @@
 """Exercise native/bytecode PTY prompts through a genuinely installed generated CLI."""
 import argparse
+import faulthandler
 import json
 import os
 from pathlib import Path
@@ -61,6 +62,7 @@ def check(app, env, profile):
     isolated = dict(env, FRAMEWORK_ENV="production", FRAMEWORK_DATABASE_URL="offline-canary",
                     CAML_LD_LIBRARY_PATH=os.pathsep.join(library_paths))
     for executable in (prefix / "bin/app-console-prompt", app / "_build/default/bootstrap/main.bc"):
+        print(f"{profile}: checking {executable.name} prompt controls", flush=True)
         refused = subprocess.run([executable, "fixture:prompt", "--progress-only"],
                                  cwd=app, env=isolated, capture_output=True, timeout=8)
         assert (refused.returncode, refused.stdout, refused.stderr) == (
@@ -82,4 +84,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--profile", required=True, choices=["dev", "release"])
     profile = parser.parse_args().profile
-    installed(profile, generate_project=generate, qualify=check, extra_packages=PACKAGES)
+    # Capture file and line information without logging any prompt input.
+    faulthandler.dump_traceback_later(180, repeat=True)
+    try:
+        installed(profile, generate_project=generate, qualify=check, extra_packages=PACKAGES)
+    finally:
+        faulthandler.cancel_dump_traceback_later()
