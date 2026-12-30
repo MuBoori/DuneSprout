@@ -312,8 +312,12 @@ let invoke ~propagate ~command ~(terminal : terminal) ~hooks ~mode ~interaction 
                context.stream_failed <- true);
         if context.stream_failed then 5 else match result with Ok _ -> 0 | Error failure -> failure.status)
 
-let term ?(propagate=fun _ -> false) ?interaction
+let deferred_term ?(propagate=fun _ -> false) ?interaction
     ~command ~terminal ~hooks ~mode ~input args handle =
   let propagate = must_propagate propagate in
-  let run args = invoke ~propagate ~command ~terminal ~hooks ~mode ~interaction ~input_policy:input args handle in
+  let run args () = invoke ~propagate ~command ~terminal ~hooks ~mode ~interaction ~input_policy:input args handle in
   Cmdliner.Term.(const run $ args)
+
+let term ?propagate ?interaction ~command ~terminal ~hooks ~mode ~input args handle =
+  let body = deferred_term ?propagate ?interaction ~command ~terminal ~hooks ~mode ~input args handle in
+  Cmdliner.Term.(const (fun run -> run ()) $ body)

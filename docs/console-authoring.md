@@ -22,6 +22,21 @@ The generated `inspect --json` describes the registered operation with the
 same command manifest contract. Review its effect category against the
 actual handler and hooks before registration.
 
+For a listener, use `Framework_console.deferred_term` with the same arguments
+as `term`. Register its result through the generated starter's `listener`
+helper. For example, a command that accepts `--json` can advertise that
+option in discovery with the following registration.
+
+```ocaml
+listener ~json:true "preview:serve" "Serve the local preview." Preview.term;
+```
+
+Keep argument converters pure. The registry parses the command, checks the
+environment and grant, then calls the returned function only in development
+or test. Production refuses listeners before console input, resource
+acquisition or handler execution. Existing generated apps need the updated
+listener helper in their bootstrap to use the optional `~json` label.
+
 Use pure Cmdliner terms and select `No_input` unless a command explicitly
 admits input. The bootstrap injects a source and separate result and
 diagnostic sinks through `Framework_console.streams`. A command that has

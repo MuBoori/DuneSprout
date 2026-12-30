@@ -51,8 +51,7 @@ def main():
         unrelated = temporary / "unrelated"
         unrelated.mkdir(mode=0o555)
         demo = project / "examples/demo"
-        replace_once(demo / "main.ml", 'Command.group ~name:"framework-demo"',
-                     'Command.group ~name:"agent-disposable-app"')
+        replace_once(demo / "main.ml", '~name:"framework-demo"', '~name:"agent-disposable-app"')
         executable = project / "_build/default/examples/demo/main.exe"
 
         def build():
@@ -97,7 +96,8 @@ def main():
             dune = demo / "dune"
             previous = first["migrations"][-1]
             previous_module = f'm{previous["version"]}_{previous["name"]}'
-            replace_once(dune, previous_module + ")", f"{previous_module} {module})")
+            # The audit manifest shares this library's module list.
+            replace_once(dune, f" {previous_module}", f" {previous_module} {module}")
             with dune.open("a") as declarations:
                 declarations.write(f"\n(copy_files ../../database/migrations/{generated.name})\n")
             previous_entry = f"  {previous_module.capitalize()}.migration;\n"

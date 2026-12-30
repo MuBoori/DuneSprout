@@ -76,7 +76,7 @@ class World:
         return path
 
     def env(self, **extra):
-        env = {"HOME": str(self.home), "PATH": f"{self.bin}:/usr/bin:/bin",
+        env = {"HOME": str(self.home), "PATH": str(self.bin),
                "FAKE_DOCKER_SCENARIO": str(self.scenario), "FAKE_DOCKER_LOG": str(self.log)}
         env.update(extra)
         return env
@@ -123,6 +123,7 @@ def expect_failure(description, code, argv=(), world=None, **scenario):
 def skip_codes():
     world = World()
     world.bin.joinpath("docker").unlink()
+    check(world.env()["PATH"] == str(world.bin), "offline probes cannot fall through to host tools")
     expect_skip("no docker CLI", "engine_cli_absent", world=world)
     expect_skip("context missing", "context_absent", contexts={})
     world = World()

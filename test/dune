@@ -307,7 +307,7 @@
 (test
  (name test_crypto_pq)
  (modules test_crypto_pq)
- (deps (glob_files fixtures/crypto/*.json) test_crypto_pq_cli.py test_crypto_pq_cli_loader.py ../lib/crypto/crypto_artifact.path)
+ (deps (glob_files fixtures/crypto/*.json) crypto_cli_images.py test_crypto_pq_cli.py test_crypto_pq_cli_loader.py ../lib/crypto/crypto_artifact.path)
  (libraries eio framework_crypto framework_crypto_bootstrap framework_crypto_internal alcotest eio_main hex yojson unix)
  (foreign_stubs
   (language c)

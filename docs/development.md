@@ -27,7 +27,7 @@ opam exec -- dune runtest --force
 FRAMEWORK_ENV=development opam exec -- dune exec framework-demo -- serve --port 8080
 ```
 
-On Linux, set `LD_LIBRARY_PATH="$PWD/.postgres/install/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"` for the framework build and tests so the PostgreSQL driver can load the pinned libpq. The crypto executables link with runtime search paths for their qualified OpenSSL and Argon2 libraries.
+On Linux, provision native dependencies before installing the OCaml `postgresql` binding. The provisioner adds the final libpq directory to the linker flags in `libpq.pc`. This lets programs load the pinned library even when a child process clears `LD_LIBRARY_PATH`. If you have an older Linux installation, provision fresh prefixes and rebuild the binding against the new pkg-config metadata. The crypto executables also carry runtime search paths for their qualified OpenSSL and Argon2 libraries.
 
 For a checkout using stock OpenSSL 3.5.10, [rebuild in a new native prefix](dependency-audit.md#upgrade-an-existing-checkout) before building the framework.
 

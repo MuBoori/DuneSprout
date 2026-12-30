@@ -1244,18 +1244,22 @@ def qualify_out_of_band(app, env, profile):
                 failures += refused(f"ancestor-{spelling}", verify(tree), "dune-workspace")
             finally:
                 shutil.rmtree(outer)
-        # W1/W2: a root workspace file replaces the checker. The in-Dune gates
-        # cannot see it (documented residual: the printed build exits 0 with
-        # an unpinned native flag); verify-inputs refuses it before and after.
+        # W1/W2: Dune looks up the lowercase workspace path. Only a spelling
+        # that resolves through that path replaces the in-build checker.
+        # The independent verifier must refuse both spellings on every host.
         for spelling in ("dune-workspace", "Dune-workspace"):
             tree = fresh_copy(work)
             fake_workspace(spelling)
+            loaded_by_dune = (tree / "dune-workspace").is_file()
             unpinned_views()
             failures += refused(f"{spelling}-replaces-checker-before", verify(tree), "dune-workspace")
             residual = subprocess.run(deliverable, cwd=tree, env=clean, text=True, capture_output=True, timeout=600)
-            print(f"{spelling}-replaces-checker (documented in-Dune residual): exit {residual.returncode}",
-                  flush=True)
-            assert residual.returncode == 0, residual.stderr[-1500:]
+            if loaded_by_dune:
+                print(f"{spelling}-replaces-checker (documented in-Dune residual): exit {residual.returncode}",
+                      flush=True)
+                assert residual.returncode == 0, residual.stderr[-1500:]
+            else:
+                failures += refused(f"{spelling}-in-dune", residual, "dune-workspace", "dune-workspace")
             failures += refused(f"{spelling}-replaces-checker-after", verify(tree, "--after-build"),
                                 "dune-workspace")
         # W3: any unpinned build file can run code during the build: a local

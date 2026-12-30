@@ -52,7 +52,7 @@ let term =
   let stream channel message = output_string channel message; flush channel; Ok () in
   let terminal = Framework_console_terminal.attach
     (C.streams ~stdout:(stream stdout) ~stderr:(stream stderr) ()) in
-  C.term ~propagate:R.is_shutdown ~command:(get (C.command_name "fixture:prompt"))
+  C.deferred_term ~propagate:R.is_shutdown ~command:(get (C.command_name "fixture:prompt"))
     ~terminal ~hooks:C.no_scope ~mode:(fun (_,_,json) -> if json then C.Json else C.Text)
     ~interaction:(fun (interactive,_,_) -> if interactive then C.Interactive else C.Noninteractive)
     ~input:(fun _ -> C.No_input) args (fun context (interactive,progress_only,_) () ->

@@ -90,6 +90,15 @@ val both : 'a scope -> 'b scope -> ('a * 'b) scope
 (** Acquire left to right, release right to left, including exceptional exit.
     Only successful acquisitions are released. *)
 
+val deferred_term :
+  ?propagate:(exn -> bool) -> ?interaction:('args -> interaction) -> command:command_name -> terminal:terminal -> hooks:'resource scope ->
+  mode:('args -> mode) -> input:('args -> input_policy) ->
+  'args Cmdliner.Term.t -> (context -> 'args -> 'resource -> (success, failure) result) ->
+  (unit -> int) Cmdliner.Term.t
+(** Parse arguments and return a body for a registry that checks admission
+    before invoking it. Keep argument converters pure. Console input, scope
+    acquisition, the handler and result output start only when the body runs. *)
+
 val term :
   ?propagate:(exn -> bool) -> ?interaction:('args -> interaction) -> command:command_name -> terminal:terminal -> hooks:'resource scope ->
   mode:('args -> mode) -> input:('args -> input_policy) ->

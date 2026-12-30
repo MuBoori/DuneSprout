@@ -46,6 +46,24 @@ with tempfile.TemporaryDirectory(prefix="framework-provision-native-") as direct
     fixes["patches"] = original
     manifest.write_text(json.dumps(pins))
     helper = runpy.run_path(str(script))
+    # Exercise Linux metadata on both hosts, without building a native image.
+    prefix = workspace / ".postgres" / "install"
+    pc = base / "libpq.pc"
+    libs = "Libs: -L${libdir} -lpq\n"
+    private = "Libs.private: -lpgcommon -lpgport -lm\n"
+    pc.write_text(libs + private)
+    helper["add_libpq_runpath"](pc, prefix)
+    assert pc.read_text() == "Libs: -L${libdir} -lpq -Wl,-rpath,${libdir}\n" + private
+    for contents, target in [(private, prefix), (libs * 2, prefix),
+                             (libs, prefix / "x:y"), (libs, prefix / "x,y")]:
+        pc.write_text(contents)
+        try:
+            helper["add_libpq_runpath"](pc, target)
+        except ValueError:
+            assert pc.read_text() == contents
+        else:
+            raise SystemExit("unsafe or ambiguous libpq RUNPATH accepted")
+
     for fix in original:
         (native_dir / (fix["commit"] + ".patch")).write_bytes(b"corrupt patch")
         try:

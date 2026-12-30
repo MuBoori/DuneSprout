@@ -25,6 +25,8 @@ export PATH="$prefix/bin:$PATH"
 cd "$work"
 [[ $(ocamlfind query framework-db) == "$prefix/lib/framework-db" ]]
 if [[ $(uname -s) == Linux ]]; then
+  # Check installed runtime paths without help from the build environment.
+  unset LD_LIBRARY_PATH
   ldd "$prefix/bin/framework-demo" > linkage.txt
   cat linkage.txt
   if grep -Fq 'not found' linkage.txt; then exit 1; fi

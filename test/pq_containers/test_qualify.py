@@ -97,7 +97,10 @@ FIXTURE_HOLDER, SOURCE = make_fixture()
 def fake_world(**scenario):
     base = {"images": {BUILD_IMAGE: {"Id": BUILD_IMAGE, "Os": "linux", "Architecture": "arm64"}}}
     base.update(scenario)
-    return World(**base)
+    world = World(**base)
+    # Source verification needs Git even when the fake Docker CLI is absent.
+    (world.bin / "git").symlink_to(Path(shutil.which("git")).absolute())
+    return world
 
 
 def run_qualify(world, *argv, **extra):

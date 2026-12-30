@@ -5,6 +5,7 @@ import select
 import signal
 import subprocess
 import tempfile
+from unittest.mock import patch
 
 import contract
 
@@ -25,7 +26,18 @@ with tempfile.TemporaryDirectory(prefix="fw-orphan-") as root, ExitStack() as st
     work = Path(root).resolve() / "work"
     other = start(stack, work.with_name("other"))
     child = start(stack, work)
-    contract.emptied(work)
+    # A startup child may only appear in the process table after the first
+    # sweep. Keep a real sleeping child and hide just that first observation.
+    listed = contract.processes
+    scans = []
+
+    def late(mark):
+        scans.append(mark)
+        return {} if len(scans) == 1 else listed(mark)
+
+    with patch.object(contract, "processes", late):
+        contract.emptied(work)
+    assert len(scans) >= 3
     assert child.wait(timeout=2) == -signal.SIGKILL
     assert not list(work.iterdir())
     assert other.poll() is None
