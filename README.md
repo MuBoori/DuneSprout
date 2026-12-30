@@ -2,11 +2,11 @@
 
 # DuneSprout
 
-**Build full-stack apps in OCaml. Let the compiler catch breaking changes.**
+**Laravel-style productivity. OCaml’s type system. Native performance.**
 
-DuneSprout brings Laravel-style scaffolding, migrations and background jobs
-to OCaml 5 and Eio. Start with a working web app, then add a signed-in page,
-save data in PostgreSQL and dispatch a job from the same transaction.
+DuneSprout is a full-stack OCaml 5 and Eio framework built for developers
+and AI coding agents. Generate an app with authentication, build a typed
+PostgreSQL repository and run background jobs from the same codebase.
 
 [Run the demo](CONTRIBUTING.md#run-a-first-example) · [Generate an app](#generate-an-application) · [Explore features](#features)
 
@@ -14,6 +14,47 @@ save data in PostgreSQL and dispatch a job from the same transaction.
 [release plan](docs/release-plan.md) and [security status](docs/security-status.md).
 
 ## Why DuneSprout?
+
+### AI-ready by design
+
+Give an assistant a small, relevant slice of your application. Run
+`inspect --json` for compiled routes, migrations and jobs, or ask
+`framework-new --guide queue --json` for just the job API. Generated
+apps include local examples and a single verification command,
+`dune build @verify`. [Discovery works offline](docs/discovery.md)
+without a runtime AI dependency.
+
+In two independent [Service Desk trials](docs/benchmarks.md#ai-coding),
+agents built the same multi-user app and passed **40/40 checks** on their
+first submissions. The later run used **34.9% fewer total tokens**,
+including cached input. Savings varied across trials.
+
+### Functional OCaml for changing requirements
+
+An open ticket should never have a closing receipt. Express that rule once
+in the type and every caller has to follow it.
+
+```ocaml
+type ticket = Open | Closed of { receipt_id : int }
+
+let status = function
+  | Open -> "Open"
+  | Closed _ -> "Receipt ready"
+```
+
+Add a `Closing` state while a worker prepares the receipt and the
+[framework build](dune) flags the missing case in `status`. You can test
+this pure function without starting a server or database.
+
+### Fast feedback and native execution
+
+- **1.19 seconds** to [rebuild the native demo](docs/benchmarks.md#incremental-native-build)
+  after a one-line controller edit, measured as the median of seven warm builds.
+- **47,102 JSON requests per second** in a [local HTTP benchmark](docs/benchmarks.md#http-serving)
+  with four OCaml domains and 32 clients. Both measurements used an Apple
+  M1 Pro. Database-backed routes have different limits.
+
+### Less application code to maintain
 
 - **Spend less time wiring up jobs.** In an authenticated starter, register a
   [typed job](#generate-an-application) once. DuneSprout connects the storage
@@ -23,10 +64,6 @@ save data in PostgreSQL and dispatch a job from the same transaction.
   [owner-scoped relationship](docs/postgresql.md#account-private-relationships)
   and PostgreSQL rejects a note linked to another account’s folder, even if
   a handler passes the wrong folder ID.
-- **Give your AI coding assistant the same map you use.**
-  [Inspect the compiled app](docs/discovery.md) with `inspect --json` to see
-  its actual routes, migrations and jobs. Use `docs --json` in a generated app
-  for examples that match its conventions. Both commands work offline.
 
 ### What the compiler catches
 
