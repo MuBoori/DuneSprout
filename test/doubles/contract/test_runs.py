@@ -131,8 +131,7 @@ def on_real(case):
             raise Failed(f"left in the work directory: {left}")
         return lines
     except BaseException:
-        sweep()
-        gone(5)
+        contract.stop_listed(base.name)
         contract.emptied(work)
         raise
     finally:

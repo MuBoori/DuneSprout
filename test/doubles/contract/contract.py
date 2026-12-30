@@ -111,19 +111,26 @@ def kill_listed(mark, part=""):
             pass  # it has just ended
 
 
+def stop_listed(mark):
+    """Stop this case's children after their parent has been reaped."""
+    until = time.monotonic() + 5
+    kill_listed(mark)
+    while left := processes(mark):
+        if time.monotonic() >= until:
+            raise Failed(f"left running: {left}")
+        # A guard or helper may still have been entering exec at the first
+        # scan. Match the private marker again before signalling any PID.
+        kill_listed(mark)
+        time.sleep(0.02)
+
+
 def emptied(directory):
     """After a side that did not end by itself: what it could not remove of its working directory."""
     # The side is already reaped. If it was killed during startup, its
     # helper can outlive it and has no self-check deadline of its own.
     # Only target snapshots under this case's private work directory.
     for snapshot in directory.glob("fw-outbound-helper-*"):
-        mark = str(snapshot / "helper") + " "
-        kill_listed(mark)
-        until = time.monotonic() + 5
-        while processes(mark):
-            if time.monotonic() >= until:
-                raise Failed("outbound helper did not stop after its side exited")
-            time.sleep(0.02)
+        stop_listed(str(snapshot / "helper") + " ")
     for entry in directory.iterdir():
         for parent, _, _ in os.walk(entry):
             os.chmod(parent, 0o700)
