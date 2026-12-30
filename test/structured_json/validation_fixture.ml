@@ -53,6 +53,35 @@ let form =
     (V.optional "label" (V.utf8_string ~min_scalars:1 ~max_scalars:64 ~max_bytes:64 ()))
   |> A.Input.protected_form |> Option.get
 
+let desk_fields = ["subject";"detail";"team";"project";"contact";"status";"tag";"reply"]
+let desk_schema =
+  let decode = V.utf8_string ~min_scalars:1 ~max_scalars:256 ~max_bytes:256 () in
+  List.fold_left (fun schema key ->
+    V.map2 (fun total value -> Int64.add total (Int64.of_int (String.length value)))
+      schema (V.required key decode))
+    (V.map (fun value -> Int64.of_int (String.length value)) (V.required "subject" decode))
+    (List.tl desk_fields)
+
+module Extended = Framework_core.Recipient_form.Extended
+let limits fields = Result.get_ok (Extended.declare fields)
+let desk_form =
+  assert (Option.is_none (A.Input.protected_form desk_schema));
+  let fields = List.rev_map (fun key -> key,256) desk_fields in
+  assert (Result.is_error (Extended.declare (("extra",1) :: fields)));
+  assert (Result.is_error (Extended.declare ["wrong",-1]));
+  assert (Result.is_error (Extended.declare ["wrong",257]));
+  assert (Result.is_error (Extended.declare ["_token",1]));
+  assert (Result.is_error (Extended.declare ["a",1;"a",2]));
+  assert (Option.is_none (A.Input.declared_form (limits (List.tl fields)) desk_schema));
+  assert (Option.is_none (A.Input.declared_form (limits (("owner",1) :: List.tl fields)) desk_schema));
+  A.Input.declared_form (limits fields) desk_schema |> Option.get
+
+let small_form =
+  V.map2 (fun count _ -> Int64.of_int count)
+    (V.required "count" (V.integer ~min:1 ~max:5))
+    (V.optional "label" (V.string ~min_length:1 ~max_length:64))
+  |> A.Input.declared_form (limits ["count",1;"label",2]) |> Option.get
+
 let routes ~pool ~with_frame ~current =
   let* home = checked (Framework_core.Safe_url.of_string "/account") in
   let* home = checked (Declaration.browser_destination ~role:Redirect_get ~name:"accounts.home" ~path:home) in
@@ -84,7 +113,22 @@ let routes ~pool ~with_frame ~current =
   let* json = bind "fixture.validation.json" "/validate/json" submit_json in
   let* form_post = bind "fixture.validation.form" "/validate/form" submit_form in
   let* preview_post = bind "fixture.validation.preview" "/validate/form/preview" preview in
-  Ok [json;form_post;preview_post]
+  let declared form service scope attempt input =
+    G.with_form_change ~pool ~form service scope attempt input (submit attempt) in
+  let* limited_post = bind "fixture.validation.limited" "/validate/limited" (declared small_form) in
+  let render ~pool:_ _ form =
+    let rec inputs = function
+      | [] -> Ok []
+      | key::rest ->
+          let* field = Account_page.text key key in
+          let* fields = inputs rest in Ok (field::fields) in
+    let* fields = inputs desk_fields in
+    let* save = form "save" "Save" fields in
+    Ok ([],[save]) in
+  let save = Account_page.form_post "save" desk_form (fun pool grant value -> write ~pool grant value) in
+  let* pages = Account_page.routes ~slug:"desk" ~title:"Desk" ~introduction:"Private desk"
+    ~render ~forms:[save] ~pool:(Some pool) ~select:(fun () response -> response) ~with_frame ~current () in
+  Ok (json::form_post::preview_post::limited_post::pages)
 
 let () = Eio_main.run @@ fun env ->
   if Sys.getenv_opt "FRAMEWORK_ENV" <> Some "test" then invalid_arg "owned validation fixture only";

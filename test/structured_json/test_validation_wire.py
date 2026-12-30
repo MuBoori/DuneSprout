@@ -40,12 +40,12 @@ def post(port, body, pair, *, origin=True, media="application/json", duplicate_m
         return response.status, response.headers, response.read()
 
 
-def expect(response, code):
+def expect(response, code, location="/account"):
     status, headers, body = response
     assert status == code, (status, code)
     assert headers.get("Cache-Control") == "no-store" and not headers.get_all("Set-Cookie")
     if code == 303:
-        assert body == b"" and headers.get_all("Location") == ["/account"]
+        assert body == b"" and headers.get_all("Location") == [location]
     else:
         assert body == {422: b"Invalid input", 403: b"Forbidden", 413: b"Request body too large"}[code]
 
@@ -168,8 +168,41 @@ with wire.server(env=env, exe=fixture) as port:
     assert state() == "15\n6"
     assert writes_since(offset) == 2
 
+    # All eight declared UTF-8 values can reach their byte limit together.
+    desk = "/account/desk/save"
+    values = [(name, "λ" * 128) for name in
+              ("subject", "detail", "team", "project", "contact", "status", "tag", "reply")]
+    assert 4096 < len(urlencode([token, *values])) < 8192
+    status, _, body = wire.request(port, "GET", "/account/desk", pair=second)
+    assert status == 200, status
+    assert b'action="/account/desk/save"' in body
+    for name, _ in [token, *values]:
+        assert body.count(f'name="{name}"'.encode()) == 1
+    for bad in ([*values[:-1]], [*values, ("owner", "1")], [*values[:-1], values[0]],
+                [*values[:-1], ("owner", "1")], [*values[:-1], ("reply", "λ" * 128 + " ")],
+                [*values[:-1], ("reply", b"\xff")]):
+        expect(wire.request(port, "POST", desk, pair=second, form=[token, *bad]), 422)
+    for length, code in ((8192, 422), (8193, 413)):
+        single = [token, ("subject", "")]
+        padded = [token, ("subject", "x" * (length - len(urlencode(single))))]
+        expect(wire.request(port, "POST", desk, pair=second, form=padded), code)
+    expect(wire.request(port, "POST", desk, pair=second, form=values), 403)
+    expect(wire.request(port, "POST", desk, pair=second, form=[token, token, *values[:-1]]), 403)
+    expect(wire.request(port, "POST", desk, pair=first, form=[token, *values]), 403)
+    expect(wire.request(port, "POST", desk, pair=second, form=[token, *values], origin=False), 403)
+    assert state() == "15\n6" and writes_since(offset) == 2
+    expect(wire.request(port, "POST", desk, pair=second, form=[token, *reversed(values)]), 303, "/account/desk")
+    assert state() == "15\n2048" and writes_since(offset) == 3
+    small = "/validate/limited"
+    for fields in ([("count", "11")], [("count", "6")], [("count", "2"), ("label", "λx")],
+                   [("count", "2"), ("label", "xx ")], [("count", "2"), ("label", b"\xff")]):
+        expect(wire.request(port, "POST", small, pair=second, form=[token, *fields]), 422)
+    assert state() == "15\n2048" and writes_since(offset) == 3
+    expect(wire.request(port, "POST", small, pair=second, form=[token, ("count", "3"), ("label", "λ")]), 303)
+    assert state() == "15\n3" and writes_since(offset) == 4
+
     assert wire.request(port, "POST", "/logout", pair=first, form={"_token": first["csrf"]})[0] == 303
     expect(post(port, good, first), 403)
-    assert state() == "15\n6" and writes_since(offset) == 2
+    assert state() == "15\n3" and writes_since(offset) == 4
 
-print("Protected JSON and form admission rejected invalid shape and unauthorized input with zero writes, then committed only the two scoped valid writes.")
+print("Protected JSON and form admission rejected invalid input and committed only the four scoped valid writes.")

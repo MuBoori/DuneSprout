@@ -81,6 +81,21 @@ def generate(generator, base, env):
                           name_pattern="^[a-z_]+$", reserved=["_token"])
     assert check_form("--field", "key:41", "--field", "title:64", "--field", "stage:5")["field_count"] == 3
     assert check_form("--field", "a"*32+":64")["field_count"] == 1
+    desk = [arg for name in "abcdefgh" for arg in ("--field", name + ":256")]
+    wide = check_form("--extended", *desk)
+    assert wide["field_count"] == 8
+    assert wide["limits"] == dict(max_fields=8, max_name_bytes=32, max_value_bytes=256,
+                                  max_total_value_bytes=2048, max_body_bytes=8192,
+                                  name_pattern="^[a-z_]+$", reserved=["_token"])
+    for args, reason in [
+        ([*desk, "--field", "i:1"], "too_many_fields"),
+        (["--field", "note:257"], "value_too_large"),
+        (["--field", "a:1", "--field", "a:256"], "duplicate_field"),
+        (["--field", "_token:2"], "reserved_field"),
+        (["--field", "owner-id:9"], "invalid_field_name"),
+    ]:
+        assert check_form("--extended", *args, code=2)["code"] == reason
+    assert not json.loads(new("unwanted", "--extended", "--json", code=2))["ok"]
     for fields, reason in [
         (["id:19", "revision:19", "title:64", "stage:5"], "too_many_fields"),
         (["title:140"], "value_too_large"), (["title:65"], "value_too_large"),
