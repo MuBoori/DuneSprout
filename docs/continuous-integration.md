@@ -66,6 +66,30 @@ permissions and fork approval settings on each destination repository.
 A skipped or unstarted job is missing evidence. No workflow here publishes
 packages, changes visibility or configures branch protection.
 
+## Collect evidence for one revision
+
+Dispatch both workflows on a reviewed candidate ref. Use the full commit ID
+and numeric Actions run IDs from the run URLs. From a clone containing that
+commit, run the following with Python 3.12 or later and GitHub CLI.
+
+```sh
+python3 -I scripts/ci/candidate_checks.py "$REVISION" \
+  --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN"
+```
+
+The command reads GitHub metadata and prints JSON only on success. It
+requires both platforms, the development and release suites, dependency
+audits, installed consumers and a clean Linux install. An earlier successful
+job retained during a partial retry counts only for the same revision.
+The install run must use manual dispatch because the pull request event
+can check out a synthetic merge with a different archive digest.
+
+Review the tested workflows themselves. Check names alone cannot establish
+what code ran. Compare `source_tar_sha256`, computed with local
+`git archive --format=tar`, with the digest in the clean installation log.
+Record the binary digest, inventory, reviewer decisions and staging evidence
+separately. This command has no release or deployment authority.
+
 ## Public compatibility checks
 
 Use a full Git checkout including the first public import
