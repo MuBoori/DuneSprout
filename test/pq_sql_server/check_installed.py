@@ -179,7 +179,7 @@ def qualify(args, owned, stage, probe, projection, stage_probe):
     guard = deployment / "framework_pq_sql_guard.so"
     manifest = deployment / "framework_pq_sql_guard.provenance.json"
     record = json.loads(manifest.read_text())
-    assert record["postgresql"] == "19.0" and record["openssl"] == "3.5.10"
+    assert record["postgresql"] == "19.0" and record["openssl"] == "3.5.10+ds.1"
     assert record["profile"] == "pq_sql_server_v1"
     assert record["supported_profiles"] == [
         "pq_sql_server_v1", "pq_sql_physical_loopback_v2",

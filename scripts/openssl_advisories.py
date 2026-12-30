@@ -8,6 +8,9 @@ from pathlib import Path
 import re
 import sys
 import tarfile
+import subprocess
+import tempfile
+import provision_native as native
 from advisory_source import AuditError, fetch, load_json
 import zlib
 
@@ -143,7 +146,32 @@ def check_release_support(record, now):
         raise AuditError("OpenSSL 3.5 is outside its upstream support period")
 
 
-def scan(data, revision, pinned, now, *, minimum_records=MINIMUM_RECORDS):
+def verify_reference(record, fix):
+    refs = record["containers"]["cna"].get("references")
+    name = "3.5.11 git commit"
+    if (not isinstance(refs, list) or any(not isinstance(ref, dict) for ref in refs)
+            or [ref for ref in refs if ref.get("name") == name] != [
+                {"name": name, "tags": ["patch"], "url": native.patch_url(fix).removesuffix(".patch")}]):
+        raise AuditError("upstream backport reference changed or missing")
+
+
+def uncovered(findings, fixes):
+    covered = {fix["cve"] for fix in fixes["patches"]}
+    if covered - set(findings):
+        raise AuditError("reviewed OpenSSL advisory disappeared or changed range")
+    return sorted(set(findings) - covered)
+
+
+def verify_source(pins, fixes):
+    # A reference alone cannot establish that the patch applies to this tarball.
+    with tempfile.TemporaryDirectory() as directory:
+        stage = Path(directory)
+        source = native.Source("openssl", extension="tar.gz", **pins["openssl"])
+        archive = native.obtain_archive(source, stage, None)
+        native.patch_openssl(native.unpack(source, archive, stage), None, fixes)
+
+
+def scan(data, revision, pinned, now, *, minimum_records=MINIMUM_RECORDS, repairs=None):
     seen = set()
     findings = []
     checked_support = False
@@ -180,6 +208,8 @@ def scan(data, revision, pinned, now, *, minimum_records=MINIMUM_RECORDS):
                     try:
                         if affects(record, cve, pinned):
                             findings.append(cve)
+                            if repairs and cve in repairs:
+                                verify_reference(record, repairs[cve])
                     except AuditError as exc:
                         raise AuditError(f"{cve}: {exc}") from exc
     except (tarfile.TarError, OSError, EOFError, zlib.error) as exc:
@@ -196,13 +226,21 @@ def run(pins, now):
     payload, headers = fetch(f"{API}/commits/main", "application/json", JSON_LIMIT)
     revision = head_revision(load_json(payload), headers, now)
     snapshot, _ = fetch(f"{ARCHIVE}/{revision}", "application/x-gzip", ARCHIVE_LIMIT)
-    count, findings = scan(snapshot, revision, pinned, now)
+    fixes = native.backports(pins) if "openssl_backports" in pins else None
+    repairs = {fix["cve"]: fix for fix in fixes["patches"]} if fixes else {}
+    count, findings = scan(snapshot, revision, pinned, now, repairs=repairs)
+    if fixes:
+        findings = uncovered(findings, fixes)
+        verify_source(pins, fixes)
+        version = native.OPENSSL_BUILD
+        for cve, fix in repairs.items():
+            print(f"{cve}: verified upstream backport {fix['commit']}")
     print(f"OpenSSL {version}: checked {count} upstream records at {revision}")
     if findings:
         for cve in findings:
             print(f"OpenSSL {version} is affected by {cve}", file=sys.stderr)
         return 1
-    print("No matching OpenSSL advisory")
+    print("No unresolved OpenSSL advisory" if fixes else "No matching OpenSSL advisory")
     return 0
 
 
@@ -212,7 +250,7 @@ def main():
         return 2
     try:
         return run(load_json(PIN_FILE.read_bytes()), datetime.now(timezone.utc))
-    except (AuditError, OSError) as exc:
+    except (ValueError, OSError, subprocess.CalledProcessError, tarfile.TarError) as exc:
         print(f"OpenSSL advisory audit unavailable: {exc}", file=sys.stderr)
         return 2
 

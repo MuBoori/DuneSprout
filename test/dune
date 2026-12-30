@@ -799,6 +799,6 @@
 
 (rule
  (alias native_advisories)
- (deps ../scripts/advisory_source.py ../scripts/openssl_advisories.py ../scripts/postgresql_advisories.py)
+ (deps ../scripts/provision_native.py ../scripts/advisory_source.py ../scripts/openssl_advisories.py ../scripts/postgresql_advisories.py)
  (action (progn (run python3 -B %{dep:test_openssl_advisories.py})
                 (run python3 -B %{dep:test_postgresql_advisories.py}))))

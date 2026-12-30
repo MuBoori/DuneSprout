@@ -44,7 +44,7 @@ def main():
         if {file.name: sha256(file) for file in input_files} != inputs:
             raise SystemExit("PQ outbound native build input changed")
         provenance = {"schema_version": 1, "profile": "pq_https_1_1_client_v1",
-                      "openssl": "3.5.10", "helper_sha256": digest, "inputs_sha256": inputs}
+                      "openssl": "3.5.10+ds.1", "helper_sha256": digest, "inputs_sha256": inputs}
         Path("provenance-v1.json").write_text(json.dumps(provenance, sort_keys=True) + "\n", encoding="ascii")
 
 

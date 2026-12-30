@@ -202,6 +202,26 @@ class Source(unittest.TestCase):
             with self.subTest(minimum=minimum), self.assertRaises(audit.AuditError):
                 audit.scan(data, SHA, version, NOW, minimum_records=minimum)
 
+    def test_backports_require_the_exact_upstream_fix(self):
+        fix = {"cve": CVE, "commit": SHA}
+        ref = {"tags": ["patch"], "name": "3.5.11 git commit",
+               "url": "https://github.com/openssl/openssl/commit/" + SHA}
+        record = advisory([interval(upper="3.5.11")])
+        self.assertTrue(audit.affects(record, CVE, audit.pinned_version(pins())))
+        for refs in ([], [ref | {"url": ref["url"] + "0"}], [ref | {"tags": []}],
+                     [ref | {"name": "3.6.3 git commit"}], [ref, ref]):
+            record["containers"]["cna"]["references"] = refs
+            with self.assertRaises(audit.AuditError):
+                audit.verify_reference(record, fix)
+        record["containers"]["cna"]["references"] = [ref]
+        audit.verify_reference(record, fix)
+
+    def test_new_and_disappearing_advisories_block_backports(self):
+        fixes = {"patches": [{"cve": CVE, "commit": SHA}]}
+        self.assertEqual(audit.uncovered([CVE, "CVE-2026-98765"], fixes), ["CVE-2026-98765"])
+        with self.assertRaises(audit.AuditError):
+            audit.uncovered([], fixes)
+
     def test_gate_refuses_findings_and_source_failure(self):
         fixed = snapshot(minimum=audit.MINIMUM_RECORDS)
         replies = [(json.dumps(head()).encode(), response_headers()), (fixed, Message())]

@@ -40,7 +40,8 @@ SCHEMA = DiscoverySchema(json.loads(SCHEMA_PATH.read_text()))
 TREE = Path(os.environ.get("DUNE_SOURCEROOT") or ROOT).resolve()
 PINS = json.loads((HERE / "artifacts.json").read_text())
 BUILD_IMAGE = PINS["build_image"]["id"]
-NATIVE = PINS["native"]
+# The fake engine should exercise seal checks even before live volumes exist.
+NATIVE = {"volume": "fw-pq-native-" + "1" * 16, "manifest": "framework-tree.sha256", "sha256": "11" * 32}
 FAILURES = []
 
 
@@ -74,6 +75,13 @@ def make_fixture():
             for path in sorted((ROOT / directory).glob(pattern)):
                 if path.is_file():
                     (repo / directory / path.name).write_bytes(path.read_bytes())
+    stages = {
+        profile: {"name": f"stage-{profile}", "volume": "fw-pq-stage-" + "a" * 12 + "-" + profile,
+                  "manifest": NATIVE["manifest"], "sha256": "33" * 32, "sealed": True}
+        for profile in ("dev", "release")
+    }
+    artifact_file = repo / "test/pq_containers/artifacts.json"
+    artifact_file.write_text(json.dumps(dict(PINS, native=NATIVE, stages=stages)))
     git(repo, "init", "-q")
     git(repo, "add", "-A", "-f")
     git(repo, "commit", "-q", "-m", "fixture")
@@ -137,6 +145,16 @@ def started(argv):
 
 
 def end_to_end():
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp) / "test/pq_containers"
+        directory.mkdir(parents=True)
+        (directory / "artifacts.json").write_text("{}")
+        try:
+            qualify.pins(Path(temp), "dev")
+        except qualify.Failure as error:
+            check(error.reason == "artifact_pins_missing", "unrecorded native build fails closed")
+        else:
+            check(False, "unrecorded native build accepted")
     def without_cli():
         world = fake_world()
         world.bin.joinpath("docker").unlink()

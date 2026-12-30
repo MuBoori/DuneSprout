@@ -5,7 +5,8 @@
 [Clean Linux install](../.github/workflows/pull-request.yml) runs on pull
 requests into main, merge queue checks and manual dispatch. The job checks
 the candidate commit selected by GitHub, which can be a synthetic merge.
-It records the commit and SHA-256 of a Git archive. Only tracked archive
+It runs the same [native advisory gate](../scripts/ci/audit-native.sh) as
+main before building. It records the commit and SHA-256 of a Git archive. Only tracked archive
 content goes into the [Ubuntu amd64 container](../scripts/ci/linux.Dockerfile).
 The job uses a hosted runner, read-only repository contents, a pinned checkout
 without persisted credentials, no secrets, no shared build cache and no

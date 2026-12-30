@@ -24,6 +24,7 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 #include <openssl/pem.h>
 #include <openssl/sha.h>
 #include <sys/stat.h>
@@ -33,8 +34,10 @@
 #error "PostgreSQL 19.0 headers required"
 #endif
 #if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH != 10
-#error "OpenSSL 3.5.10 headers required"
+#error "OpenSSL 3.5.10+ds.1 headers required"
 #endif
+_Static_assert(__builtin_strcmp(OPENSSL_FULL_VERSION_STR, "3.5.10+ds.1") == 0,
+               "missing OpenSSL backports");
 PG_MODULE_MAGIC;
 
 struct client_profile {
@@ -741,6 +744,7 @@ void _PG_init(void)
     if (!process_shared_preload_libraries_in_progress
         || !same_text(GetConfigOption("server_version_num", false, false), "190000")
         || OPENSSL_version_major() != 3 || OPENSSL_version_minor() != 5 || OPENSSL_version_patch() != 10
+        || strcmp(OpenSSL_version(OPENSSL_FULL_VERSION_STRING), "3.5.10+ds.1") != 0
         || !openssl_tls_init_hook || ClientAuthentication_hook)
         ereport(FATAL, (errmsg("FWPQ SQL guard server ABI refused")));
     if (!tls_config()) ereport(FATAL, (errmsg("FWPQ SQL guard TLS configuration refused")));

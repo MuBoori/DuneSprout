@@ -383,3 +383,19 @@ The independent review of `docs/verification/postgres-container-hosts-2026-12-20
 
 - **U-1 (R7 and P1): "Accept (Recommended)".** R7's pass condition says every TCP session in R1–R6 passes the `postgres-04` positive check (P1). R7 does not read TLS parameters per session. It checks that each admitted session logged its own guard authorization line. The guard writes that line only after its per-session server-side profile check: TLS 1.3, `TLS_AES_256_GCM_SHA384`, `MLKEM768`, an ML-DSA-65 peer signature, no resumption and ALPN `postgresql`, on that session. The user accepts this line as satisfying R7's "every TCP session passes P1" for `postgres-02`. TLS parameters are read directly only on the three P1 sessions, and the client-side helper observations stay absent. `postgres-02` may therefore become `complete` under Open question 5. `postgres-04` stays `partial` (P1 and P5, Amendment 10).
 - **U-2 (red full gate): "Yes, disclose it (Recommended)".** Statuses may change while `dune runtest` fails in both profiles on this Mac only because of the documented host-baseline family 1 (`test_crypto_pq`, `/usr/lib/libcrypto.46.dylib`; [host baseline](../../verification/host-baseline-2026-12-06.md)). The evidence record states this plainly. This does not change the rule that the full gate must stay green without any engine; it records a pre-existing host failure unrelated to the database path.
+
+## OpenSSL backport inputs, 30 December 2026
+
+The offline builder also requires these six upstream patch files, in order.
+Use the HTTPS commit URLs in [the dependency guide](../../dependency-audit.md).
+Rebuild the native volume and both stages before live qualification. Previous
+seals identify unpatched binaries and cannot qualify this recipe.
+
+```text
+2c2a48ed62307c0bddde95ee08f51b8becbd80cf54f42a602cc11a90a202bc7c  7b8b76968ed09e0d9b9e4a920f269c4b639953f9.patch
+507437f7344d6bcf6b4255c9e8d16f4799b0e75f205561f2881d042990d016ae  efa1372d949a1ceb61063aa4cd9fb89caeca1257.patch
+2e334e3f4d2ec7c7d96ada0a9540a41048409e9c24db55db6975313dd8ad64e9  1de0360563458bbcef1f0411bef00824f04601e1.patch
+a5a735bae0b31036c0913b0375b7724695c62a234bd9ab762d8a6bac9e372e28  9174ab1d126ac2b10b38c9ca825fa7330f4250f1.patch
+ce39035f8708c740eccff97f7798ecb285037f14cc890ed719d4977a96841da1  f89bf3e87a0927178b054f1de40df9b84c83b2f2.patch
+67fbbfa565cb4f00162f4892b61312c65af168c62efbf8cf4dbe3c5304c057a9  03ac1828829ae7f5cc5a382cf91856ec474dd3b0.patch
+```

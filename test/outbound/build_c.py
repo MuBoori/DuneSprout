@@ -1,4 +1,4 @@
-"""Compile one test-only C program against the pinned static OpenSSL 3.5.10."""
+"""Compile one test-only C program against the pinned static OpenSSL 3.5.10+ds.1."""
 import argparse
 import os
 from pathlib import Path

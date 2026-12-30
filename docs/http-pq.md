@@ -39,7 +39,7 @@ profile remain future qualification stages. [Transport profile](verification/pq-
 
 ## Configure the reviewed bootstrap
 
-Build or install `framework-http-pq` with the qualified OpenSSL 3.5.10 prefix
+Build or install `framework-http-pq` with the qualified OpenSSL 3.5.10+ds.1 prefix
 set in `FRAMEWORK_OPENSSL_PREFIX`. It links the helper against static TLS
 archives from that prefix. The installed executable is
 `lib/framework-http-pq/framework-pq-http-helper` under the install prefix.

@@ -8,7 +8,7 @@ The opam manifests pin the compiler and transport/rendering dependencies. `depen
 
 ## New checkout
 
-Install opam, Python 3.12 or later, a C toolchain, GNU Make, Perl, curl and pkg-config. From the repository root, build the pinned OpenSSL, PostgreSQL and Argon2 sources into workspace-local prefixes before installing the OCaml dependencies.
+Install opam, Python 3.12 or later, a C toolchain, GNU Make, Perl, patch, curl and pkg-config. From the repository root, build the pinned OpenSSL, PostgreSQL and Argon2 sources into workspace-local prefixes before installing the OCaml dependencies.
 
 ```sh
 python3 scripts/provision_native.py
@@ -28,6 +28,8 @@ FRAMEWORK_ENV=development opam exec -- dune exec framework-demo -- serve --port 
 ```
 
 On Linux, set `LD_LIBRARY_PATH="$PWD/.postgres/install/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"` for the framework build and tests so the PostgreSQL driver can load the pinned libpq. The crypto executables link with runtime search paths for their qualified OpenSSL and Argon2 libraries.
+
+For a checkout using stock OpenSSL 3.5.10, [rebuild in a new native prefix](dependency-audit.md#upgrade-an-existing-checkout) before building the framework.
 
 For an existing checkout with qualified OpenSSL and PostgreSQL prefixes, run `python3 scripts/provision_native.py --argon2-only` to add Argon2 under `.postgres/argon2`. To use cached sources, pass `--source-dir` with the directory containing the pinned archives. Dune discovers the workspace-local crypto prefixes when the corresponding prefix variables are unset.
 

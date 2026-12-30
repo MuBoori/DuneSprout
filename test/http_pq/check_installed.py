@@ -34,7 +34,7 @@ def provenance(stage, helper, prefix):
     lib = next(prefix / name for name in ("lib", "lib64") if (prefix / name / "libssl.a").is_file())
     inputs = [ROOT / "lib/http_pq/native/build_helper.py", ROOT / "lib/http_pq/native/server.c",
               ROOT / "lib/db_pq/native/cert_policy.h", lib / "libssl.a", lib / "libcrypto.a"]
-    assert value == {"schema_version": 1, "profile": "pq_http_1_1_loopback_v1", "openssl": "3.5.10",
+    assert value == {"schema_version": 1, "profile": "pq_http_1_1_loopback_v1", "openssl": "3.5.10+ds.1",
                      "helper_sha256": sha256(helper), "inputs_sha256": {file.name: sha256(file) for file in inputs}}
     print("installed native helper and exact source and archive provenance verified", flush=True)
 

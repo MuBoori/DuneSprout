@@ -1,4 +1,4 @@
-"""Build PostgreSQL 19.0 and the two OpenSSL 3.5.10 prefixes offline in an engine volume.
+"""Build PostgreSQL 19.0 and the two OpenSSL 3.5.10+ds.1 prefixes offline in an engine volume.
 
 Explicitly invoked, never part of an alias. It runs the reviewed
 `test/pq_postgres/build_private_linux_native.sh` in a disposable container with
@@ -77,6 +77,7 @@ echo "check openssl-server defines OPENSSL_NO_ENGINE and keeps the deprecated AP
 for prefix in openssl-client openssl-server; do
   test -z "$(ls -A "$prefix/lib/engines-3" 2>/dev/null)" || fail "$prefix installs engines"
   test -z "$(ls -A "$prefix/lib/ossl-modules" 2>/dev/null)" || fail "$prefix installs provider modules"
+  LD_LIBRARY_PATH="$prefix/lib" "$prefix/bin/openssl" version | grep -Fq 'OpenSSL 3.5.10+ds.1 ' || fail "$prefix missing backports"
   LD_LIBRARY_PATH="$prefix/lib" "$prefix/bin/openssl" list -providers >/dev/null || fail "$prefix default provider"
   if LD_LIBRARY_PATH="$prefix/lib" "$prefix/bin/openssl" list -providers -provider legacy >/dev/null 2>&1; then
     fail "$prefix loads the legacy provider"

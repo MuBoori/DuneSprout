@@ -127,7 +127,7 @@ def main():
         env = {"PATH": os.defpath, "LC_ALL": "C", "HOME": d, "OPENSSL_CONF": "/dev/null"}
         call = lambda argv, **kw: run(argv, env=env, cwd=work, **kw)
         ssl = lambda *argv: call([ssl_prefix / "bin/openssl", *argv])
-        if call([pg / "postgres", "--version"]) != "postgres (PostgreSQL) 19.0" or not ssl("version").startswith("OpenSSL 3.5.10 "):
+        if call([pg / "postgres", "--version"]) != "postgres (PostgreSQL) 19.0" or not ssl("version").startswith("OpenSSL 3.5.10+ds.1 "):
             raise RuntimeError("Unexpected driver qualification versions")
         linux = sys.platform.startswith("linux")
         ext = "guard.so" if linux else "guard.dylib"

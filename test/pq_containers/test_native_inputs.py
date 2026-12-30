@@ -135,9 +135,15 @@ def synthetic(directory, names=("a.tar.gz", "debian/b_1%3a2.0_arm64.deb")):
 def pins_agree():
     script = (ROOT / "test/pq_postgres/build_private_linux_native.sh").read_text()
     sums = re.search(r"<<'SUMS'\n(.*?)SUMS\n", script, re.DOTALL)[1]
-    check(sums == inputs.manifest_text(inputs.PINS[:5]),
-          "the first five pins are the build script's hash list, byte for byte")
+    check(sums == inputs.manifest_text(inputs.PINS[:-1]),
+          "the native pins are the build script's hash list, byte for byte")
     native = json.loads((ROOT / "config/native-dependencies.json").read_text())
+    fixes = native["openssl_backports"]
+    check(list(inputs.PINS[5:-1]) == [(p["commit"] + ".patch", p["sha256"]) for p in fixes["patches"]],
+          "offline patch order and digests match provisioning")
+    check(re.findall(r"^    ([a-f0-9]{40}\.patch)", script, re.M) ==
+          [p["commit"] + ".patch" for p in fixes["patches"]], "installer applies only the pinned patches in order")
+    check(inputs.manifest_text(fixes["outputs"].items()) in script, "patched output hashes agree")
     pins = dict(inputs.PINS)
     check(pins["openssl-3.5.10.tar.gz"] == native["openssl"]["sha256"]
           and pins["postgresql-15.20.tar.bz2"] == native["postgresql"]["sha256"],
@@ -335,7 +341,7 @@ here=$(dirname "$0")
 case "$*" in
   *"-provider legacy"*) test -e "$here/../legacy-loads" && exit 0; exit 1 ;;
   "list -providers") test -e "$here/../default-fails" && exit 1; exit 0 ;;
-  version) echo "OpenSSL 3.5.10 (fake)" ;;
+  version) echo "OpenSSL 3.5.10+ds.1 (fake)" ;;
 esac
 """
 FAKE_LDD = """#!/bin/sh

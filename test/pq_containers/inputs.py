@@ -32,7 +32,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import engine as engine_module  # noqa: E402
 
-# Spec "Prerequisites requiring user go-ahead", items 1, 2, 3 and 5. The first five
+# Spec "Prerequisites requiring user go-ahead", items 1, 2, 3 and 5. The native build
 # names and hashes are the list in build_private_linux_native.sh, byte for byte.
 PINS = (
     ("postgresql-19.0.tar.bz2", "a89fd70efbad6a08c7dbed8d4872e3af30170d9e5ca9dc7906523be95b4e692d"),
@@ -40,6 +40,12 @@ PINS = (
     ("debian/bison_2%3a3.8.2+dfsg-1+b2_arm64.deb", "36b26ef0700504923089b4920e0bd704ff03de750515c90399cbc69bf43aed6d"),
     ("debian/flex_2.6.4-8.2+b4_arm64.deb", "2b5f5aa509bc12ef82cc42b854704ff538efabea9824b49ed53418f1eba43d51"),
     ("debian/m4_1.4.19-8_arm64.deb", "6f1cd89c9f42844682e2aa8529511f53ad44d4ecb0f1df459a7302be0e1d4f85"),
+    ("7b8b76968ed09e0d9b9e4a920f269c4b639953f9.patch", "2c2a48ed62307c0bddde95ee08f51b8becbd80cf54f42a602cc11a90a202bc7c"),
+    ("efa1372d949a1ceb61063aa4cd9fb89caeca1257.patch", "507437f7344d6bcf6b4255c9e8d16f4799b0e75f205561f2881d042990d016ae"),
+    ("1de0360563458bbcef1f0411bef00824f04601e1.patch", "2e334e3f4d2ec7c7d96ada0a9540a41048409e9c24db55db6975313dd8ad64e9"),
+    ("9174ab1d126ac2b10b38c9ca825fa7330f4250f1.patch", "a5a735bae0b31036c0913b0375b7724695c62a234bd9ab762d8a6bac9e372e28"),
+    ("f89bf3e87a0927178b054f1de40df9b84c83b2f2.patch", "ce39035f8708c740eccff97f7798ecb285037f14cc890ed719d4977a96841da1"),
+    ("03ac1828829ae7f5cc5a382cf91856ec474dd3b0.patch", "67fbbfa565cb4f00162f4892b61312c65af168c62efbf8cf4dbe3c5304c057a9"),
     ("postgresql-15.20.tar.bz2", "30e65cbbb771a39b553ed2df7e65622e65647aed55dbc19bd0fe853ff0a08442"),
 )
 MANIFEST = "inputs.sha256"

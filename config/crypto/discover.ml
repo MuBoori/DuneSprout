@@ -58,7 +58,7 @@ let probe compiler ~c_flags ~link_flags code =
           (args @ c_flags @ ["-o"; executable; source] @ link_flags)))
 
 let required () =
-  C.die "framework-crypto requires OpenSSL 3.5.10 or later on the 3.5 LTS line built with no-deprecated no-engine no-legacy. Set FRAMEWORK_OPENSSL_PREFIX to a qualified shared-library install."
+  C.die "framework-crypto requires OpenSSL 3.5.10+ds.1 built with no-deprecated no-engine no-legacy. Set FRAMEWORK_OPENSSL_PREFIX to a qualified shared-library install."
 
 let check_headers includedir =
   let openssl = append includedir "openssl" in
@@ -163,9 +163,11 @@ let configure compiler c =
 #include <openssl/crypto.h>
 #include <openssl/rand.h>
 
-#if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH < 10
+#if OPENSSL_VERSION_MAJOR != 3 || OPENSSL_VERSION_MINOR != 5 || OPENSSL_VERSION_PATCH != 10
 #error unsupported OpenSSL version
 #endif
+_Static_assert(__builtin_strcmp(OPENSSL_FULL_VERSION_STR, "3.5.10+ds.1") == 0,
+               "missing OpenSSL backports");
 #if !defined(OPENSSL_NO_DEPRECATED) || !defined(OPENSSL_NO_ENGINE)
 #error unqualified OpenSSL configuration
 #endif

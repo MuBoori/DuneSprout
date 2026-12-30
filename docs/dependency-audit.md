@@ -1,9 +1,64 @@
 # Dependency checks
 
-The public repository is a development preview. Production promotion is
-blocked. The [local audit](verification/production-baseline.md) found six
-advisory matches against the OpenSSL 3.5.10 pin. Recheck the
-[upstream advisory](https://openssl-library.org/news/secadv/20261229.txt)
-and qualify a verified patched release before promotion.
+DuneSprout is a development preview. The OpenSSL 3.5.10 release archive
+matched six advisories in the [upstream publication data](https://openssl-library.org/news/vulnerabilities-3.5/).
+The interim build `3.5.10+ds.1` applies the library changes from the six
+upstream commits to that archive. It excludes upstream documentation, test
+fixtures and changelog changes. The suffix identifies a DuneSprout build.
+Move to a reviewed upstream release after [requalification](release-plan.md).
+
+## Verify the native sources
+
+Run from the repository root with Python 3.12+, curl and patch installed.
+
+```sh
+python3 -B scripts/openssl_advisories.py
+python3 -B scripts/postgresql_advisories.py
+```
+
+The [manifest](../config/native-dependencies.json) pins the release archive,
+ordered patch hashes and the final hashes of all ten affected source files.
+The OpenSSL audit checks each fix against the upstream CVE's 3.5 branch
+reference, downloads the archive and patches, and verifies the resulting
+files. Provisioning repeats the source checks before configuration. A new
+finding, changed reference, missing advisory, mismatched source or incomplete
+patch set fails the gate. The upstream release number alone still matches
+all six advisories. The build marker helps detect accidental substitution.
+Keep the installation directory and loader configuration trusted.
+
+For offline provisioning, put the three archives and six patch files in
+the same source directory. Download each patch from
+`https://github.com/openssl/openssl/commit/<commit>.patch` and retain the
+filename `<commit>.patch` using the full commit IDs in the manifest.
+Pass that directory with `--source-dir` and use `--check-sources` to check
+all nine hashes without building. The live advisory check needs the network.
+
+## Upgrade an existing checkout
+
+The installer refuses to overwrite a native prefix. Keep the previous
+installation until all dependents have moved. Choose a new directory under
+`.postgres` and keep these variables set for the build and tests.
+
+```sh
+native="$PWD/.postgres/ds-1"
+python3 scripts/provision_native.py --destination "$native"
+export FRAMEWORK_OPENSSL_PREFIX="$native/openssl"
+export FRAMEWORK_ARGON2_PREFIX="$native/argon2"
+export PG_BINDIR="$native/install/bin"
+export PATH="$PG_BINDIR:$PATH"
+export PKG_CONFIG_PATH="$native/install/lib/pkgconfig:$native/openssl/lib/pkgconfig"
+if [ "$(uname -s)" = Linux ]; then
+  export LD_LIBRARY_PATH="$native/install/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+"$FRAMEWORK_OPENSSL_PREFIX/bin/openssl" version
+python3 -B scripts/native_sbom.py --native-root "$native" > native.cdx.json
+```
+
+Verify that the executable and library both report `3.5.10+ds.1`. Rebuild
+the framework, installed helpers and consumers. Follow the [development
+checks](development.md#verification) and repeat transport qualification.
+Old container seals cannot attest to patched artifacts.
+
+## Other dependencies
 
 The Darwin snapshot uses asn1-combinators 0.4.1 and x509 1.3.0. Check both the recorded switch and its upstream PostgreSQL binding identity with opam-audit. Audit the example frontend lock with npm audit and both HTTP benchmark modules with govulncheck. Review [third-party notices](../THIRD_PARTY_NOTICES.md) before distribution.
