@@ -16,9 +16,11 @@ def openssl_images(trace, platform):
         match = loaded.fullmatch(line.strip())
         if not match:
             continue
-        # Darwin 25 loads this LibreSSL image through libSystem from dyld's
-        # shared cache. It is separate from the two required OpenSSL 3 images.
-        if platform == "darwin" and match.group(1) == "/usr/lib/libcrypto.46.dylib":
+        # Darwin 25 loads this LibreSSL pair through libSystem from dyld's
+        # shared cache. Neither can satisfy the required OpenSSL 3 pair.
+        if platform == "darwin" and match.group(1) in (
+            "/usr/lib/libcrypto.46.dylib", "/usr/lib/libssl.48.dylib",
+        ):
             continue
         image = Path(match.group(1))
         if image.name.startswith(("libcrypto.", "libssl.")):
