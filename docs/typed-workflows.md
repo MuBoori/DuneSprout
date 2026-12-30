@@ -4,8 +4,9 @@
 function that returns an available action. Use it to draw the form and to
 decide a fresh POST. PostgreSQL still has to decide which write wins.
 DuneSprout supplies the account, query and queue APIs below. The prototype keeps
-`Workflow` in the application. The generator and five-change maintenance
-study remain proposals.
+`Workflow` in the application. The [five-change pilot](verification/service-desk-maintenance.md)
+found that adding cancellation split the rule across two functions again.
+The generator remains a proposal.
 
 ## What to borrow
 
@@ -119,8 +120,9 @@ one 403. The original submission and token counts exclude this follow-up.
 That single edit was possible because the original repository already
 distinguished pending and ready. This exercise changed the visible state.
 It did not add a new stored state, exercise an upgrade or measure the cost
-of adding a new constructor. The full experiment below still needs fresh
-baselines. The application and evaluator are local research fixtures.
+of adding a new constructor. The subsequent maintenance pilot began from
+the original labels in all four apps. The applications and evaluator are
+local research fixtures.
 
 ## Commit the ticket and job together
 
@@ -195,11 +197,17 @@ Before promotion, require independent checks at each boundary.
 
 ## Five changes to compare
 
-Run a separate maintenance experiment. Freeze reviewed, idiomatic handwritten
+The [first round](verification/service-desk-maintenance.md) ran all five
+changes with 20 fresh agents. It carried forward one usability regression
+in both DuneSprout apps, and sessions shared a machine. For controlled
+repetitions, use the protocol below.
+
+Freeze reviewed, idiomatic handwritten
 desks for DuneSprout, Laravel Go and Laravel Rust that all pass the same
 [40 checks](../test/service_desk/README.md). Keep the original submissions
 and scores separate. Add a fourth arm that differs from handwritten
-DuneSprout only by the proposed module. This pair isolates its contribution.
+DuneSprout only by the proposed module. Track how the implementations
+diverge as different agents maintain them.
 All four start with two ticket states and a pending or ready receipt on
 closed tickets. Give none of them the intermediate state shown above in
 advance. Keep comparable tests and the same public behavior in all four.

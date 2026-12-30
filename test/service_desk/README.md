@@ -4,8 +4,14 @@ The [exploratory pilot](../../docs/benchmarks.md#three-framework-pilot)
 uses this frozen brief and scorecard. The protocol below defines the stricter
 requirements for a controlled comparison. The scorecard summarizes evidence
 collected by an independent evaluator. It cannot launch agents or run apps.
-The [workflow experiment](../../docs/typed-workflows.md) measures subsequent
-changes separately.
+
+The [maintenance pilot](../../docs/verification/service-desk-maintenance.md)
+measures five subsequent changes separately, including a fourth app using
+the [typed workflow](../../docs/typed-workflows.md). From the repository
+root, run `python3 -B test/service_desk/maintenance.py` to validate the
+[20 records](maintenance.json) and recompute all three tables. Add
+`--check docs/verification/service-desk-maintenance.md` to compare them
+with the report. Replaying the app checks needs the local research fixtures.
 
 ## Question
 

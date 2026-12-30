@@ -94,9 +94,16 @@ DuneSprout and Go here.
 [Laravel Go](https://laravel.com/blog/introducing-laravel-for-go) and
 [Laravel Rust](https://laravel.com/rust) also include agent skills.
 See the [pilot conditions](../test/service_desk/README.md#pilot-conditions)
-and [recorded outcomes](../test/service_desk/pilot.json). The next
-[maintenance experiment](typed-workflows.md#five-changes-to-compare) asks
-where each defect is first detected when requirements change.
+and [recorded outcomes](../test/service_desk/pilot.json).
+
+## Five maintenance changes
+
+In a [separate pilot](verification/service-desk-maintenance.md), 20 fresh
+agents changed the three apps and a second DuneSprout app with a typed
+workflow. All four passed the tested races and job upgrades. Both
+DuneSprout apps lost per-ticket Close forms on a full desk. The workflow
+version used 22.4% more tokens than the original DuneSprout app across
+these five changes. One round cannot establish a framework ranking.
 
 ## Incremental native build
 

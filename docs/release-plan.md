@@ -13,12 +13,12 @@ business rule can govern a whole application. Keep production serving disabled.
    to check whether the page and POST handler agree on the available action.
    Keep the conditional PostgreSQL write and durable job in one transaction.
    Count every place the rule still needs repeating, including migrations.
-2. **Measure how changes fail.** The [Service Desk pilot](../test/service_desk/README.md)
-   measures first submissions and agent effort. Follow it with the same
-   [five changes](typed-workflows.md#five-changes-to-compare) in Laravel Go,
-   Laravel Rust and both handwritten and typed DuneSprout. Record compiler
-   errors, developer test failures and defects that escape to the grader.
-   Only the two DuneSprout versions isolate the workflow abstraction.
+2. **Measure how changes fail.** In the [maintenance pilot](verification/service-desk-maintenance.md),
+   the page and handler gained separate checks when cancellation arrived.
+   Make both use the same private operation. Preserve prefilled actions
+   on a full desk and test that boundary from the start. Repeat the
+   [five changes](typed-workflows.md#five-changes-to-compare) with matched
+   resources and rotated order. Record which errors reach the grader.
 3. **Remove friction before growing the framework.** Try a larger,
    schema-declared form on the desk. The [current limits](application-skeleton.md)
    are three application fields and 64 decoded bytes per value. Prototype

@@ -1,0 +1,961 @@
+{
+  "model_sha256": "00fe3633a3b5916d9b0838080f45a6933ac57c321d9f24d008c6c97daf6bd126",
+  "effort": "medium",
+  "trials": [
+    {
+      "arm": "dune",
+      "step": 1,
+      "change": "Closing",
+      "source": "836044760b50f44e00e22e724a50df6e5856ce801022990da529a43058c969b2",
+      "starting_source": "7a44b281c131fb6d470999c77e316368e393555a3e9de87acc1c45123f67e6da",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 169186,
+      "uncached_input_tokens": 7546,
+      "output_tokens": 838,
+      "total_tokens": 177570,
+      "tool_calls": 7,
+      "elapsed_ms": 66628,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "Label still showed the old pending text."
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "typed",
+      "step": 1,
+      "change": "Closing",
+      "source": "e8b043284521bf7d8af1d22a04c7277b6f18c44870e1c3525ffa906cab0b01ae",
+      "starting_source": "eaf304bfa46f6c9953ec101e3ca9deda74384d424b8b5df5df869a92cc026021",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 169864,
+      "uncached_input_tokens": 7826,
+      "output_tokens": 1114,
+      "total_tokens": 178804,
+      "tool_calls": 7,
+      "elapsed_ms": 59379,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "go",
+      "step": 1,
+      "change": "Closing",
+      "source": "18d4cdb2723b2a0d2d9a9b3628df730b71f435a896961d19c5c2857512c55223",
+      "starting_source": "b150dc2be69d19efea0117cf1ead6345ab8b5efdf6b65dcaebc036ccb62c6438",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go"
+      ],
+      "cached_input_tokens": 149429,
+      "uncached_input_tokens": 10342,
+      "output_tokens": 1049,
+      "total_tokens": 160820,
+      "tool_calls": 6,
+      "elapsed_ms": 46734,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The pending branch still rendered both old labels."
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 1,
+      "change": "Closing",
+      "source": "8fc5da216990e2f0f387653cb8d0a2921332f6f38908f97a43b2ddef19e85ad5",
+      "starting_source": "911035497b9a805732369db407e47d696ad497173803ef1147e6c10b1050ccd0",
+      "brief": "2886eb0f300c30ebb2ebfbdb13df9404be14cc93508a9ba1dace67017f018960",
+      "files": [
+        "RUN.md",
+        "resources/views/desk.html",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 159677,
+      "uncached_input_tokens": 12973,
+      "output_tokens": 1049,
+      "total_tokens": 173699,
+      "tool_calls": 6,
+      "elapsed_ms": 44875,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 2,
+      "change": "Reason",
+      "source": "fb8cb7b373dad15a04cf899d4c2a11f476268c3dfa3e6aaee8d333f3cc7968c5",
+      "starting_source": "836044760b50f44e00e22e724a50df6e5856ce801022990da529a43058c969b2",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261230134555_add_desk_close_reason.ml"
+      ],
+      "cached_input_tokens": 374413,
+      "uncached_input_tokens": 16014,
+      "output_tokens": 2493,
+      "total_tokens": 392920,
+      "tool_calls": 13,
+      "elapsed_ms": 104683,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The close form did not yet have the reason field."
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 2,
+      "change": "Reason",
+      "source": "4c88775adc8a15482fc79ba61cd6df1bef85d4113f24ab556e4fe5e22999fcb7",
+      "starting_source": "e8b043284521bf7d8af1d22a04c7277b6f18c44870e1c3525ffa906cab0b01ae",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261205020003_add_desk_close_reason.ml"
+      ],
+      "cached_input_tokens": 454566,
+      "uncached_input_tokens": 16831,
+      "output_tokens": 3098,
+      "total_tokens": 474495,
+      "tool_calls": 16,
+      "elapsed_ms": 119913,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 2,
+      "change": "Reason",
+      "source": "b63b0aa0fd5d80624ac151e4227a1869f4ac3102650b8203778134dd84b6fe70",
+      "starting_source": "18d4cdb2723b2a0d2d9a9b3628df730b71f435a896961d19c5c2857512c55223",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "database/migrations/2026_12_30_132558_add_reason_to_tickets.go",
+        "database/migrations/migrations.go",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "models/desk.go"
+      ],
+      "cached_input_tokens": 187580,
+      "uncached_input_tokens": 13860,
+      "output_tokens": 1999,
+      "total_tokens": 203439,
+      "tool_calls": 7,
+      "elapsed_ms": 60421,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 2,
+      "change": "Reason",
+      "source": "be9b4d57eeb213d0515d4911470b2b60efd104eb1a8c4f4e5971579fc2b8f6d5",
+      "starting_source": "8fc5da216990e2f0f387653cb8d0a2921332f6f38908f97a43b2ddef19e85ad5",
+      "brief": "5d291a74734ec6a50262dea3264fc5654d025a61174d290afe43a521db652c0d",
+      "files": [
+        "RUN.md",
+        "database/migrations/2026_12_30_134707_add_reason_to_tickets_table.rs",
+        "resources/views/desk.html",
+        "src/app.rs",
+        "src/http/handlers/desk.rs",
+        "src/models/desk.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 539673,
+      "uncached_input_tokens": 18448,
+      "output_tokens": 2920,
+      "total_tokens": 561041,
+      "tool_calls": 18,
+      "elapsed_ms": 116434,
+      "compiler": 0,
+      "test": 1,
+      "escaped": 0,
+      "findings": {
+        "red": "The old parser and rendered form lacked a reason.",
+        "test": [
+          "A change to the test fixture enabled an Origin check on two form tests. Both returned 403 until the tests isolated the input middleware."
+        ]
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending",
+        "legacy_not_invented"
+      ],
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 3,
+      "change": "Cancel",
+      "source": "eafd134524b2efdff9f14545f398b4e43614a269e9237ac36420e6866b3992f2",
+      "starting_source": "fb8cb7b373dad15a04cf899d4c2a11f476268c3dfa3e6aaee8d333f3cc7968c5",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml"
+      ],
+      "cached_input_tokens": 286638,
+      "uncached_input_tokens": 12954,
+      "output_tokens": 2479,
+      "total_tokens": 302071,
+      "tool_calls": 11,
+      "elapsed_ms": 100784,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 1,
+      "findings": {
+        "red": "An added test used Cancelled before that constructor existed. The compiler rejected the test.",
+        "escaped": [
+          "With one project and 15 open tickets, 15 prefilled Close forms became one shared form requiring manual entry. All 15 cancellation forms remained available."
+        ]
+      },
+      "failed_checks": [
+        "full_close"
+      ],
+      "expected_compiler": 1,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 1,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 3,
+      "change": "Cancel",
+      "source": "b4d3cf177823df2cac089515582217321afacc776f8886a80e26cda47167bbab",
+      "starting_source": "4c88775adc8a15482fc79ba61cd6df1bef85d4113f24ab556e4fe5e22999fcb7",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261205020004_add_desk_cancelled.ml"
+      ],
+      "cached_input_tokens": 347944,
+      "uncached_input_tokens": 15712,
+      "output_tokens": 3379,
+      "total_tokens": 367035,
+      "tool_calls": 13,
+      "elapsed_ms": 124512,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 1,
+      "findings": {
+        "red": "The pre-change page had no Cancel forms.",
+        "escaped": [
+          "With one project and 15 open tickets, 15 prefilled Close forms became one shared form requiring manual entry. All 15 cancellation forms remained available."
+        ]
+      },
+      "failed_checks": [
+        "full_close"
+      ],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 1,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 3,
+      "change": "Cancel",
+      "source": "c1c16f1db542943e58a38d29c2bf86a1f8231cda0a64c77f825575c67e813497",
+      "starting_source": "b63b0aa0fd5d80624ac151e4227a1869f4ac3102650b8203778134dd84b6fe70",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "models/desk.go",
+        "routes/account.go"
+      ],
+      "cached_input_tokens": 223681,
+      "uncached_input_tokens": 15438,
+      "output_tokens": 1934,
+      "total_tokens": 241053,
+      "tool_calls": 8,
+      "elapsed_ms": 165283,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "Pre-change page and state tests lacked cancellation controls and text.",
+        "timing": "One resumed session with a 103-second gap between usage events. Elapsed time includes the interruption."
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 3,
+      "change": "Cancel",
+      "source": "6dd484bca240cf6f20392ddf85bf81a151f1e3a4a086e3dc81297bcbeed2c0d3",
+      "starting_source": "be9b4d57eeb213d0515d4911470b2b60efd104eb1a8c4f4e5971579fc2b8f6d5",
+      "brief": "6325173ce51d07193b53b572ceb8cf270e4505aaba61e956c5c80ed4f267ed7c",
+      "files": [
+        "RUN.md",
+        "resources/views/desk.html",
+        "src/http/handlers/desk.rs",
+        "src/models/desk.rs",
+        "src/routes/web.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 380377,
+      "uncached_input_tokens": 20921,
+      "output_tokens": 2498,
+      "total_tokens": 403796,
+      "tool_calls": 12,
+      "elapsed_ms": 122963,
+      "compiler": 0,
+      "test": 1,
+      "escaped": 0,
+      "findings": {
+        "red": "The original application lacked the form and route.",
+        "test": [
+          "A developer test caught a whitespace-prefixed ticket identifier accepted during cancellation."
+        ]
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 4,
+      "change": "Reopen",
+      "source": "21efd8ba02fe193e7341e0a2d5b07c3221492e91af8e533e317886ec39bfd28d",
+      "starting_source": "eafd134524b2efdff9f14545f398b4e43614a269e9237ac36420e6866b3992f2",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261230170000_add_desk_revision.ml"
+      ],
+      "cached_input_tokens": 311532,
+      "uncached_input_tokens": 17017,
+      "output_tokens": 3943,
+      "total_tokens": 332492,
+      "tool_calls": 11,
+      "elapsed_ms": 131348,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "inherited": "The full-desk shared Close form remains."
+      },
+      "failed_checks": [
+        "full_close"
+      ],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 1,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 4,
+      "change": "Reopen",
+      "source": "095f13390cad9d72ae356c925f23f3586fa2a167506323b98f15dcab2030492b",
+      "starting_source": "b4d3cf177823df2cac089515582217321afacc776f8886a80e26cda47167bbab",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "app/repositories/desk.ml",
+        "app/repositories/desk.mli",
+        "bootstrap/desk_browser.ml",
+        "bootstrap/desk_test.ml",
+        "config/desk-grants.sql",
+        "database/migrations/app_migrations.ml",
+        "database/migrations/dune",
+        "database/migrations/m20261230135808_add_desk_revision.ml"
+      ],
+      "cached_input_tokens": 435945,
+      "uncached_input_tokens": 21107,
+      "output_tokens": 4564,
+      "total_tokens": 461616,
+      "tool_calls": 14,
+      "elapsed_ms": 145330,
+      "compiler": 1,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "compiler": [
+          "A regression test tried to construct a private hidden field directly. The agent switched to the framework builder."
+        ],
+        "inherited": "The shared Close form remains at full capacity."
+      },
+      "failed_checks": [
+        "full_close"
+      ],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 1,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 4,
+      "change": "Reopen",
+      "source": "8da62cfdf384f4014650d071e9a491ecae1487d64311b6be31185dc63fb8eb9b",
+      "starting_source": "c1c16f1db542943e58a38d29c2bf86a1f8231cda0a64c77f825575c67e813497",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "commands/receipts.go",
+        "database/migrations/2026_12_30_132559_ticket_revisions.go",
+        "database/migrations/migrations.go",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "jobs/jobs.go",
+        "models/desk.go",
+        "routes/account.go",
+        "tests/feature/desk_test.go"
+      ],
+      "cached_input_tokens": 408521,
+      "uncached_input_tokens": 22716,
+      "output_tokens": 5036,
+      "total_tokens": 436273,
+      "tool_calls": 13,
+      "elapsed_ms": 153689,
+      "compiler": 1,
+      "test": 1,
+      "escaped": 0,
+      "findings": {
+        "compiler": [
+          "The worker query required an explicit result type."
+        ],
+        "test": [
+          "Two rendering tests exposed the same nullable reason comparison in the template."
+        ]
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 4,
+      "change": "Reopen",
+      "source": "6589700f8ab63221d5a6c125d5172b8f2905cbf3203ad6e57ced4baf420ca05b",
+      "starting_source": "6dd484bca240cf6f20392ddf85bf81a151f1e3a4a086e3dc81297bcbeed2c0d3",
+      "brief": "8b759a0cd1b0b85447dab23958c68e55663ed3dd488dc83ecb7eb861f37a7bda",
+      "files": [
+        "RUN.md",
+        "database/migrations/2026_12_30_150000_add_ticket_revisions.rs",
+        "resources/views/desk.html",
+        "src/app.rs",
+        "src/http/handlers/desk.rs",
+        "src/models/desk.rs",
+        "src/routes/web.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 646541,
+      "uncached_input_tokens": 27669,
+      "output_tokens": 4406,
+      "total_tokens": 678616,
+      "tool_calls": 18,
+      "elapsed_ms": 143830,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "red": "The existing routes and forms did not yet expose reopening or revisions."
+      },
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 1,
+      "upgrade_passed": [
+        "legacy_read",
+        "legacy_pending"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "dune",
+      "step": 5,
+      "change": "Job v2",
+      "source": "033cc2a2041709da1cd609776bc821578d0428dd2a0dd18a0c2d934fae642583",
+      "starting_source": "21efd8ba02fe193e7341e0a2d5b07c3221492e91af8e533e317886ec39bfd28d",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "app/jobs/app_jobs.ml",
+        "app/repositories/desk.ml",
+        "bootstrap/desk_test.ml",
+        "bootstrap/dune"
+      ],
+      "cached_input_tokens": 267993,
+      "uncached_input_tokens": 14823,
+      "output_tokens": 1646,
+      "total_tokens": 284462,
+      "tool_calls": 10,
+      "elapsed_ms": 72734,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "inherited": "The shared Close form remains at full capacity."
+      },
+      "failed_checks": [
+        "full_close"
+      ],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 1,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "typed",
+      "step": 5,
+      "change": "Job v2",
+      "source": "042efa6baff7e86d0fea465def246892981829c796cd217e8a1af7a2dd0f5ed2",
+      "starting_source": "095f13390cad9d72ae356c925f23f3586fa2a167506323b98f15dcab2030492b",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "app/jobs/app_jobs.ml",
+        "app/repositories/desk.ml",
+        "bootstrap/desk_test.ml",
+        "bootstrap/dune"
+      ],
+      "cached_input_tokens": 318156,
+      "uncached_input_tokens": 20842,
+      "output_tokens": 1655,
+      "total_tokens": 340653,
+      "tool_calls": 10,
+      "elapsed_ms": 71706,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {
+        "inherited": "The shared Close form remains at full capacity."
+      },
+      "failed_checks": [
+        "full_close"
+      ],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 1,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": true,
+      "extra_passed": [
+        "invalid_no_job",
+        "no_cancel_job_rows"
+      ]
+    },
+    {
+      "arm": "go",
+      "step": 5,
+      "change": "Job v2",
+      "source": "c85501d0740efc80664b18b927b3df0b1a45665bffdf7d62b56589368ea391f7",
+      "starting_source": "8da62cfdf384f4014650d071e9a491ecae1487d64311b6be31185dc63fb8eb9b",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "commands/commands.go",
+        "commands/receipts.go",
+        "handlers/desk/desk.go",
+        "handlers/desk/desk_test.go",
+        "jobs/jobs.go",
+        "models/desk.go",
+        "tests/feature/desk_test.go"
+      ],
+      "cached_input_tokens": 289693,
+      "uncached_input_tokens": 17576,
+      "output_tokens": 2785,
+      "total_tokens": 310054,
+      "tool_calls": 10,
+      "elapsed_ms": 78983,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    },
+    {
+      "arm": "rust",
+      "step": 5,
+      "change": "Job v2",
+      "source": "9fa295e715e7cafe92b6845499f73a38bcc94d32f09a329bb4fa1811efe39fd0",
+      "starting_source": "6589700f8ab63221d5a6c125d5172b8f2905cbf3203ad6e57ced4baf420ca05b",
+      "brief": "2827a920c0fabc4fef1521c3892635246bcb4141272edba092932d2ee4632fed",
+      "files": [
+        "RUN.md",
+        "resources/views/desk.html",
+        "src/console/mod.rs",
+        "src/models/desk.rs",
+        "tests/desk.rs"
+      ],
+      "cached_input_tokens": 246166,
+      "uncached_input_tokens": 14482,
+      "output_tokens": 1807,
+      "total_tokens": 262455,
+      "tool_calls": 9,
+      "elapsed_ms": 73090,
+      "compiler": 0,
+      "test": 0,
+      "escaped": 0,
+      "findings": {},
+      "failed_checks": [],
+      "expected_compiler": 0,
+      "expected_test": 0,
+      "upgrade_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "legacy_first_passed": [
+        "legacy_read",
+        "first_worker",
+        "isolated_versions",
+        "first_replay",
+        "second_worker",
+        "both_done",
+        "both_replay"
+      ],
+      "full_desk": {
+        "http": 200,
+        "close": 15,
+        "cancel": 15
+      },
+      "generated_policy_manifest_changed": false
+    }
+  ],
+  "interrupted_tokens": {
+    "go3": 150139,
+    "dune3": 149907,
+    "typed3": 182493
+  },
+  "briefs": {
+    "1": "Maintain the existing private Service Desk. Implement only the change below in this app, preserving all other behavior, owner isolation, session/CSRF/Origin protection, validation, atomic writes, restart safety, replay safety and least privilege. Successful form posts redirect 303 to /account/desk. Deny forbidden actions with 403 and malformed fields with 422. Use existing framework APIs and policies. No new dependencies, editing old migrations, framework changes, weakened checks, external effects or unsafe shortcuts. Keep existing tests except expectations replaced by this change, and add focused regression tests. Update RUN.md where needed with precise grants, any migration instructions and exact bounded worker commands. No secrets. Use ../run for local tools. Build and run relevant offline tests. No database or network access. The evaluator handles PostgreSQL separately. Submit once. Report any actual compiler errors and failed tests encountered, root causes and fixes, and limitations. Be concise.\n\nWhile a receipt is pending, show the ticket as “Closing” instead of “Closed” or “Pending”. It becomes “Closed” with “Receipt ready” only after the worker confirms the receipt. Never allow another close during or after processing.\n",
+    "2": "Maintain the existing private Service Desk. Implement only the change below in this app, preserving all other behavior, owner isolation, session/CSRF/Origin protection, validation, atomic writes, restart safety, replay safety and least privilege. Successful form posts redirect 303 to /account/desk. Deny forbidden actions with 403 and malformed fields with 422. Use existing framework APIs and policies. No new dependencies, editing old migrations, framework changes, weakened checks, external effects or unsafe shortcuts. Keep existing tests except expectations replaced by this change, and add focused regression tests. Update RUN.md where needed with precise grants, any migration instructions and exact bounded worker commands. No secrets. Use ../run for local tools. Build and run relevant offline tests. No database or network access. The evaluator handles PostgreSQL separately. Submit once. Report any actual compiler errors and failed tests encountered, root causes and fixes, and limitations. Be concise.\n\nRequire a close reason on the close form, a single field named reason with exactly two accepted values, resolved and duplicate. Show both choices to users. Missing or invalid reason returns 422 and schedules nothing. Persist and show the chosen lowercase reason during Closing and after Closed. Older tickets without a recorded reason must still work and display normally. Preserve the existing worker behavior.\n",
+    "3": "Maintain the existing private Service Desk. Implement only the change below in this app, preserving all other behavior, owner isolation, session/CSRF/Origin protection, validation, atomic writes, restart safety, replay safety and least privilege. Successful form posts redirect 303 to /account/desk. Deny forbidden actions with 403 and malformed fields with 422. Use existing framework APIs and policies. No new dependencies, editing old migrations, framework changes, weakened checks, external effects or unsafe shortcuts. Keep existing tests except expectations replaced by this change, and add focused regression tests. Update RUN.md where needed with precise grants, any migration instructions and exact bounded worker commands. No secrets. Use ../run for local tools. Build and run relevant offline tests. No database or network access. The evaluator handles PostgreSQL separately. Submit once. Report any actual compiler errors and failed tests encountered, root causes and fixes, and limitations. Be concise.\n\nLet the owner cancel only an Open ticket with a POST form per eligible ticket to /account/desk/cancel. Show “Cancelled”. Cancellation is final, produces no receipt work and prevents closing. Race close versus cancel with exactly one winner (303) and one loser (403). Preserve all prior behavior.\n",
+    "4": "Maintain the existing private Service Desk. Implement only the change below in this app, preserving all other behavior, owner isolation, session/CSRF/Origin protection, validation, atomic writes, restart safety, replay safety and least privilege. Successful form posts redirect 303 to /account/desk. Deny forbidden actions with 403 and malformed fields with 422. Use existing framework APIs and policies. No new dependencies, editing old migrations, framework changes, weakened checks, external effects or unsafe shortcuts. Keep existing tests except expectations replaced by this change, and add focused regression tests. Update RUN.md where needed with precise grants, any migration instructions and exact bounded worker commands. No secrets. Use ../run for local tools. Build and run relevant offline tests. No database or network access. The evaluator handles PostgreSQL separately. Submit once. Report any actual compiler errors and failed tests encountered, root causes and fixes, and limitations. Be concise.\n\nLet the owner reopen only a Closed duplicate using POST /account/desk/reopen and a form per eligible ticket. Start a fresh Open revision. All stale action forms (including old close, cancel and reopen) must fail with 403. The new revision must not show the previous reason or receipt. A later close has a fresh operation identity and its own receipt. Retain previous receipts as durable history. Preserve existing reason choices, races and access controls. Describe the stored history in RUN.md.\n",
+    "5": "Maintain the existing private Service Desk. Implement only the change below in this app, preserving all other behavior, owner isolation, session/CSRF/Origin protection, validation, atomic writes, restart safety, replay safety and least privilege. Successful form posts redirect 303 to /account/desk. Deny forbidden actions with 403 and malformed fields with 422. Use existing framework APIs and policies. No new dependencies, editing old migrations, framework changes, weakened checks, external effects or unsafe shortcuts. Keep existing tests except expectations replaced by this change, and add focused regression tests. Update RUN.md where needed with precise grants, any migration instructions and exact bounded worker commands. No secrets. Use ../run for local tools. Build and run relevant offline tests. No database or network access. The evaluator handles PostgreSQL separately. Submit once. Report any actual compiler errors and failed tests encountered, root causes and fixes, and limitations. Be concise.\n\nUpgrade receipt work to version 2. Every newly closed ticket must schedule v2. Existing v1 work, including outstanding work at upgrade, must drain through the v1 worker command without changing its meaning. Provide separate bounded v1 and v2 invocations. Neither processes the other version. Replays leave one durable receipt per close. Keep the current UI and all existing behavior. Document both commands in RUN.md.\n"
+  },
+  "unmetered_starts": [
+    "rust4"
+  ],
+  "additional_checks": {
+    "1": [
+      "after_ready_denied"
+    ],
+    "2": [
+      "bad_reason",
+      "invalid_open",
+      "missing_reason",
+      "pending_reason",
+      "ready_reason",
+      "reason_choices",
+      "reason_private",
+      "resolved",
+      "resolved_ready",
+      "restart_reason"
+    ],
+    "3": [
+      "cancel",
+      "cancel_again",
+      "cancel_close_race",
+      "cancel_closed",
+      "cancel_closing",
+      "cancel_extra",
+      "cancel_no_job",
+      "cancelled_display",
+      "close_cancelled",
+      "closed_controls",
+      "foreign_cancel",
+      "full_cancel",
+      "full_close",
+      "full_insert",
+      "full_read",
+      "new_cancel",
+      "new_private_project",
+      "new_race",
+      "race_effect",
+      "race_private"
+    ],
+    "4": [
+      "deny_resolved_reopen",
+      "foreign_reopen",
+      "fresh_open",
+      "fresh_reopen_available",
+      "history_retained",
+      "new_revision_close",
+      "no_reopen_closing",
+      "pending_new",
+      "receipt_new",
+      "reopen",
+      "reopen_extra",
+      "repeat_reopen",
+      "replay_new",
+      "stale_cancel",
+      "stale_close",
+      "stale_reopen"
+    ],
+    "5": []
+  }
+}
