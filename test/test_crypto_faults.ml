@@ -80,6 +80,9 @@ let cancelled_cleanup env =
       in
       Fun.protect ~finally:finish_cleanup (fun () ->
         wait_for_cleanup ();
+        (* A collection must be able to rendezvous with the worker while
+           the caller still controls the cleanup barrier. *)
+        Gc.minor ();
         Eio.Cancel.cancel ctx Exit;
         require (Eio.Promise.await_exn outcome) "the caller did not receive cancellation";
         expect Error.Busy (Token.create rt P.value);
