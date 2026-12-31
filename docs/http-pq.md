@@ -164,7 +164,7 @@ generation. Cutover cancels old cooperative handlers and terminates their
 TLS children, and waits for cleanup before returning success. An old TLS
 connection with an incomplete HTTP request also loses its connection.
 
-`revoke ~through` raises the inclusive in-process floor, closes admission for
+`revoke ~through` raises the inclusive floor, closes admission for
 affected generations and waits for their cleanup. With no active enrollment,
 the listener closes new accepted sockets before TLS. A higher approved
 generation can restore service on the same socket. Cancellation cannot
@@ -175,7 +175,9 @@ failure seals the operator. Later management calls cannot confirm clean
 withdrawal or activate another generation, and scope completion reports
 `Cleanup_failed`.
 
-The operator stores its high-water and revocation floor only in memory.
+### External floor
+
+`Operator.with_operator` stores its high-water and revocation floor only in memory.
 The reviewed startup boundary requires a trusted, externally supplied
 `revoked_through` value. Startup refuses an absent floor. Use zero for a new
 deployment with no retired generations. To protect restart across a crash,
@@ -186,6 +188,60 @@ approval history when extending the roster and keep retired client keys out
 of new approvals. A sequence floor only rejects sequences and cannot
 authenticate a replacement roster. Deployment-wide certificate withdrawal
 requires corresponding controls at other accepting endpoints.
+
+### Retained floor on one host
+
+`Operator.with_retained_operator` is an opt-in development and test scope.
+It uses the same verified helper, public read routes and loopback listener.
+Production and unset environments remain refused. A generation at or below
+the retained floor cannot activate, even on a fresh process.
+
+1. Choose a dedicated private directory outside application backups,
+   credentials and helper snapshots. Use trusted ancestors and a local
+   filesystem. Assign this ingress a stable independent identifier of
+   64 lowercase hexadecimal characters. Keep the current retirement
+   checkpoint in separate operator custody.
+2. Build a descriptor with `Operator.retained_floor ~directory ~authority ~minimum`.
+   The minimum is the independently trusted inclusive lower bound. Zero
+   applies only where the authority has no prior retirements.
+3. For a **new** authority, `Operator.initial_floor_record floor ~dns_name ~approved`
+   returns the initial bytes. An authorized operator must provision them
+   exactly once in a new `revocations-v1` regular file, mode 0600, under
+   the effective user. Startup never creates, resets or repairs this file.
+   The record binds the authority, DNS name and ordered list of sequences,
+   certificate seals and client key pins. Reordering the list is harmless.
+   Adding or replacing an approval requires a separately reviewed migration
+   preserving the retirement checkpoint and key history.
+4. Pass `~floor` instead of `~revoked_through` to the retained scope.
+   Use the existing activation, serve and revocation calls inside it.
+   Activating sequence N durably retires through N minus one after the
+   candidate passes preflight. Revoking through N durably retires N too.
+   Each advance appends one record, syncs and reads it back before the
+   operation can succeed. Older or equal requests never lower the floor.
+
+The journal is bounded to 64 KiB. The scope rechecks file identity, contents
+and custody during management changes. It holds an exclusive advisory
+record lock and allows only one retained scope per process. Keep the file
+exclusive to this operator. On Linux, [closing another descriptor for the
+same file can release process locks](https://man7.org/linux/man-pages/man2/fcntl_locking.2.html).
+The file and its parent are [synced separately](https://man7.org/linux/man-pages/man2/fsync.2.html)
+at startup. Control-plane disk operations are synchronous on the operator
+thread. They can delay concurrent requests on a slow device. There is no
+journal I/O on the request path.
+
+**Recovery.** A busy authority refuses a competing operator. Missing,
+damaged, mismatched or stale state refuses startup. If a running operator
+reports `Floor_unconfirmed`, it retires all peers and refuses further
+management. Treat the last write as uncertain. Keep admission closed,
+inspect a trusted copy, reconcile against the independent retirement
+checkpoint and obtain approval before recovery. Never truncate, silently
+fall back to the in-memory API or retry an uncertain write.
+
+The SHA-256 chain detects damaged or reordered records. A valid older
+prefix may still verify. Protect the operator identity and use an
+independent minimum after any restore, rollback or suspected tampering.
+The journal cannot defend against a compromised writer, a rollback of both
+sources of state or revocation at a different accepting endpoint.
 
 ## Verify the package
 

@@ -56,6 +56,7 @@ def compile_consumers(stage, owned, env):
             (f"let raw = {module}.serve_fd", explicit, "Unbound value"),
             (f"let value : {module}.Operator.t = ()", explicit, "Operator.t"),
             (f"let value : {module}.Operator.generation = ()", explicit, "Operator.generation"),
+            (f"let value : {module}.Operator.floor = ()", explicit, "Operator.floor"),
         ):
             ordinary.write_text(source + "\n")
             call([*command, package, "-c", ordinary], owned, env, expected=diagnostic)
@@ -66,6 +67,8 @@ def compile_consumers(stage, owned, env):
             (f"let run = {module}.serve", True),
             (f"module Run = {module}\nlet run = Run.serve", True),
             (f"let revoke = {module}.Operator.revoke", True),
+            (f"let retain = {module}.Operator.with_retained_operator", True),
+            (f"module O = {module}.Operator\nlet journal = O.retained_floor", True),
             (f"module O = {module}.Operator\nlet activate = O.activate", True),
         ):
             ordinary.write_text(source + "\n")

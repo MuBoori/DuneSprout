@@ -65,10 +65,19 @@ Repeat this sequence when revoking the second enrollment.
 | Third enrollment active, second client rejected, third client served | 7 |
 
 After shutdown the probe checks the private working directory is empty.
-On restart with an externally supplied floor of two, enrollment two must
-fail before listening. Enrollment three accepts only the recovery client
-and records one handler entry. The fixture supplies that floor explicitly.
-It does not exercise durable floor storage.
+The [retained journal](../http-pq.md#retained-floor-on-one-host) lives outside
+that directory. With the original minimum of zero, a new process must refuse
+enrollment two before listening. Enrollment three accepts only the recovery
+client and records one handler entry.
+
+The [operator test](../../test/http_pq/qualify_operator.py) also kills its own
+process group after an acknowledged revocation. A replacement must acquire
+the lock and refuse the retired sequence. A competing operator, a changed
+roster, a missing middle record, a damaged tail, insecure permissions and
+an older copy below the trusted minimum all fail. Losing custody during
+cutover must drain the running request and leave the scope closed. This
+is a process crash test. Disk power loss and operator recovery after an
+actual backup restore still need staging evidence.
 
 **[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.**
 Both clients are test peers. The experiment covers two simultaneous public

@@ -49,7 +49,7 @@ module Operator : sig
   type generation
   type transport_error = error
   type error =
-    | Invalid_generation | Invalid_roster | Missing_floor | Superseded | Unknown_generation
+    | Invalid_generation | Invalid_roster | Missing_floor | Floor_unconfirmed | Superseded | Unknown_generation
     | No_active_generation | Busy | Closed | Enrollment_mismatch | Transport of transport_error
 
   val generation : sequence:int64 -> credential_directory:string -> certificate_sha256:string ->
@@ -57,6 +57,26 @@ module Operator : sig
   (** Declare an independently reviewed generation. Pins are lowercase
       SHA-256 hexadecimal strings for the four-certificate seal and the
       enrolled client's DER SubjectPublicKeyInfo. *)
+
+  type floor
+  val retained_floor : directory:string -> authority:string -> minimum:int64 -> (floor, error) result
+  (** Describe a separately provisioned operator directory. Bind an independent
+      64-character lowercase hex deployment identifier and a trusted inclusive
+      minimum. Reconcile the minimum outside the restored host after rollback. *)
+
+  val initial_floor_record : floor -> dns_name:string -> approved:generation list ->
+    (string, error) result
+  (** Pure initial bytes for a fresh authority. Never recreate a lost journal
+      from an old minimum. The ordered credential pins and DNS name are bound. *)
+
+  val with_retained_operator : Eio_unix.Stdenv.base -> helper:string -> work_directory:string ->
+    dns_name:string -> port:int -> floor:floor -> approved:generation list ->
+    (t -> 'a) -> ('a, error) result
+  (** Single-ingress loopback scope. Require one existing private revocations-v1
+      file and hold its lock until shutdown. Sync retirement before publishing
+      a higher generation or acknowledging revocation. Missing or inconsistent
+      state refuses startup. [Floor_unconfirmed] seals admission and requires
+      independent reconciliation before restarting. No production listener. *)
 
   val with_operator : Eio_unix.Stdenv.base -> helper:string -> work_directory:string ->
     dns_name:string -> port:int -> revoked_through:int64 option -> approved:generation list ->
@@ -73,7 +93,7 @@ module Operator : sig
       Failed warmup preserves the active generation. *)
 
   val revoke : t -> through:int64 -> (unit, error) result
-  (** Advance the inclusive process-local revocation floor and wait for
+  (** Advance the inclusive revocation floor and wait for
       affected child and request cleanup. A cleanup failure seals the
       operator and returns [Transport Cleanup_failed]. Already authorized
       output and committed application effects may have been observed. *)

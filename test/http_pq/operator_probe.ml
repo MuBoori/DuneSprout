@@ -9,6 +9,7 @@ let label = function
   | Error O.Invalid_generation -> "INVALID_GENERATION"
   | Error O.Invalid_roster -> "INVALID_ROSTER"
   | Error O.Missing_floor -> "MISSING_FLOOR"
+  | Error O.Floor_unconfirmed -> "FLOOR_UNCONFIRMED"
   | Error O.Superseded -> "SUPERSEDED"
   | Error O.Unknown_generation -> "UNKNOWN_GENERATION"
   | Error O.No_active_generation -> "NO_ACTIVE_GENERATION"
@@ -181,9 +182,21 @@ let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial genera
   let revoked_through = if floor = "missing" then None else Some (Int64.of_string floor) in
   let approved = approvals generations in
   let escaped = ref None in
-  let result = O.with_operator env ~helper ~work_directory ~dns_name:"http.fixture.test" ~port:0
-      ~revoked_through ~approved (fun operator ->
+  let dns_name = "http.fixture.test" in
+  let scope run =
+    match Sys.getenv_opt "FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY" with
+    | None -> O.with_operator env ~helper ~work_directory ~dns_name ~port:0 ~revoked_through ~approved run
+    | Some directory ->
+        let floor = required (O.retained_floor ~directory ~authority:(String.make 64 'a')
+            ~minimum:(Option.get revoked_through)) in
+        if initial = "record" then (
+          print_string (required (O.initial_floor_record floor ~dns_name ~approved));
+          exit 0);
+        O.with_retained_operator env ~helper ~work_directory ~dns_name ~port:0 ~floor ~approved run in
+  let result = scope (fun operator ->
         escaped := Some operator;
+        if Option.is_some (Sys.getenv_opt "FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY") then
+          assert (scope (fun _ -> ()) = Error O.Busy);
         let foreign = Domain.spawn (fun () -> O.revoke operator ~through:100L) in
         assert (Domain.join foreign = Error O.Closed);
         let offload = Eio_unix.run_in_systhread (fun () -> O.revoke operator ~through:100L) in

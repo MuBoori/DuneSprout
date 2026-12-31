@@ -14,7 +14,7 @@ import time
 from qualify import DNS, Fixture, baseline, issue, server
 from qualify_dispatch import response
 from qualify_listener import control, line
-from qualify_operator import command, generation, operator, outcome, readiness
+from qualify_operator import command, generation, operator, outcome, provision, readiness
 
 
 def comparison(fixture):
@@ -77,6 +77,9 @@ def cutover(args, fixture, run, read):
         denied(pending.result(timeout=5), b"HTTP_REFUSED")
 
     worker, helper = args.operator.resolve(), args.helper.resolve()
+    directory = fixture.work / "client-floor"
+    directory.mkdir(mode=0o700)
+    provision(fixture, worker, helper, run, roster, directory)
     with operator(fixture, worker, helper, run, roster, environment="production") as child:
         outcome(child, b"RESULT PRODUCTION_REFUSED")
     assert not list(run.iterdir())
@@ -85,7 +88,7 @@ def cutover(args, fixture, run, read):
     # during the handshake or on the first HTTP exchange. Check the server
     # counter in either case. A wrong server pin must fail on the client.
     stale_client = (b"TLS_REFUSED", b"HTTP_REFUSED")
-    with operator(fixture, worker, helper, run, roster) as child, ThreadPoolExecutor(max_workers=1) as pool:
+    with operator(fixture, worker, helper, run, roster, retained=directory) as child, ThreadPoolExecutor(max_workers=1) as pool:
         port = readiness(child)
         accepted(read(port, **old))
         count(child, 1)
@@ -112,10 +115,11 @@ def cutover(args, fixture, run, read):
         outcome(child)
     assert not list(run.iterdir())
 
-    # Reapply the revocation floor from outside the process on restart.
-    with operator(fixture, worker, helper, run, roster, floor="2", initial="2") as child:
+    # Restart with the original operator minimum. The retained state alone
+    # must rule out the retired generation.
+    with operator(fixture, worker, helper, run, roster, retained=directory, initial="2") as child:
         outcome(child, b"RESULT SUPERSEDED")
-    with operator(fixture, worker, helper, run, roster, floor="2", initial="3") as child:
+    with operator(fixture, worker, helper, run, roster, retained=directory, initial="3") as child:
         port = readiness(child)
         denied(read(port, **new), *stale_client)
         accepted(read(port, **recovered))
@@ -123,7 +127,7 @@ def cutover(args, fixture, run, read):
         control(child, b"STOP")
         outcome(child)
     assert not list(run.iterdir())
-    print("Controlled client verified live cutover, revocation, handler counts and restart with a supplied floor.")
+    print("Controlled client verified cutover, revocation, handler counts and restart with a retained floor.")
 
 
 def qualify(args, work):

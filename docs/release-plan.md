@@ -85,12 +85,14 @@ The P0 references preserve the original release checklist identifiers.
    installed generators. Separately built worker probes and current native
    and bytecode consumers passed on disposable PostgreSQL. The hosted
    [matrix and install](verification/production-preflight.md#verified-ci-revision)
-   passed on `bb6be12`. Repeat on the release candidate.
+   passed on `6ea78b6`. Repeat on the release candidate.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
 2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md#cutover-with-active-reads)
    checks enrolled peers and retires active reads during client and server
-   rotation. Review client key custody, persist the revocation floor and
-   exercise rotation at the agreed load. Then prove the deployed ingress
+   rotation. Review client key custody, qualify the [retained revocation
+   floor](http-pq.md#retained-floor-on-one-host) against an independent
+   checkpoint after host restore and exercise rotation at the agreed load.
+   Then prove the deployed ingress
    and authenticated handoff. Keep private
    form routes closed on the [test listener](http-pq.md).
 3. **Rehearse restoration and worker recovery.** Run the

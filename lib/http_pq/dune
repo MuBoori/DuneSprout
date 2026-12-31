@@ -11,9 +11,9 @@
 (library
  (name framework_http_pq_bootstrap)
  (public_name framework-http-pq.bootstrap)
- (modules framework_http_pq_bootstrap helper_digest)
- (private_modules helper_digest)
- (libraries framework-core framework-http framework-http.internal eio eio.unix unix threads cstruct mtime digestif digestif.ocaml))
+ (modules framework_http_pq_bootstrap helper_digest retained_floor)
+ (private_modules helper_digest retained_floor)
+ (libraries framework-core framework-core.custody framework-http framework-http.internal eio eio.unix unix threads cstruct mtime digestif digestif.ocaml))
 
 (install
  (package framework-http-pq)
