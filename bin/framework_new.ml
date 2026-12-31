@@ -219,8 +219,14 @@ let run name authenticated registration recovery frontend online_indexes templat
 
 module Form = Framework_core.Recipient_form
 
-let form_declaration fields =
+let form_declaration ~extended fields =
   let ( let* ) = Result.bind in
+  let module E = Form.Extended in
+  let max_fields, max_value_bytes, max_body_bytes =
+    if extended then E.max_fields, E.max_value_bytes, E.max_body_bytes
+    else Form.max_fields, Form.max_value_bytes, Form.max_body_bytes in
+  let oversized () = fail 2 "value_too_large" (Printf.sprintf
+    "Each decoded application value may use at most %d bytes before trimming." max_value_bytes) in
   let malformed () =
     fail 2 "invalid_field_spec" "Use --field NAME:BYTES with a decimal byte limit, not a form value." in
   let rec parse names = function
@@ -230,31 +236,34 @@ let form_declaration fields =
         | [name; size] when size <> "" && String.for_all (function '0'..'9' -> true | _ -> false) size ->
             (match int_of_string_opt size with
              | None -> malformed ()
-             | Some n when n > Form.max_value_bytes ->
-                 fail 2 "value_too_large" (Printf.sprintf
-                   "Each decoded application value may use at most %d bytes before trimming." Form.max_value_bytes)
-             | Some _ -> parse (name :: names) rest)
+             | Some n when n > max_value_bytes -> oversized ()
+             | Some n -> parse ((name,n) :: names) rest)
         | _ -> malformed () in
-  let* names = parse [] fields in
-  match Form.check_names names with
-  | Error Too_many_fields ->
+  let* fields = parse [] fields in
+  let checked =
+    if extended then Result.map ignore (E.declare fields)
+    else Result.map_error (fun e -> E.Name e) (Form.check_names (List.map fst fields)) in
+  match checked with
+  | Error E.Invalid_size -> oversized ()
+  | Error (E.Name Too_many_fields) ->
       fail 2 "too_many_fields" (Printf.sprintf
-        "Use at most %d application fields. The framework supplies %s separately." Form.max_fields Form.csrf_field)
-  | Error Reserved_name ->
+        "Use at most %d application fields. The framework supplies %s separately." max_fields Form.csrf_field)
+  | Error (E.Name Reserved_name) ->
       fail 2 "reserved_field" (Form.csrf_field ^ " is reserved for the framework.")
-  | Error Duplicate_name -> fail 2 "duplicate_field" "Declare each application field once."
-  | Error Invalid_name ->
+  | Error (E.Name Duplicate_name) -> fail 2 "duplicate_field" "Declare each application field once."
+  | Error (E.Name Invalid_name) ->
       fail 2 "invalid_field_name" (Printf.sprintf
         "Use 1–%d lowercase ASCII letters or underscores in each field name." Form.max_name_bytes)
   | Ok () ->
-      Ok (`Assoc ["field_count", `Int (List.length names);
-                  "limits", `Assoc [
-                    "max_fields", `Int Form.max_fields;
+      let total = if extended then ["max_total_value_bytes", `Int E.max_total_value_bytes] else [] in
+      Ok (`Assoc ["field_count", `Int (List.length fields);
+                  "limits", `Assoc (total @ [
+                    "max_fields", `Int max_fields;
                     "max_name_bytes", `Int Form.max_name_bytes;
-                    "max_value_bytes", `Int Form.max_value_bytes;
-                    "max_body_bytes", `Int Form.max_body_bytes;
+                    "max_value_bytes", `Int max_value_bytes;
+                    "max_body_bytes", `Int max_body_bytes;
                     "name_pattern", `String "^[a-z_]+$";
-                    "reserved", `List [`String Form.csrf_field]]])
+                    "reserved", `List [`String Form.csrf_field]])])
 
 (* Static navigation only. Installed starters may have different registrations.
    Keep each response bounded and independent of project files or credentials. *)
@@ -279,32 +288,32 @@ let guide topic =
   | "data" -> result [
       section "migration" "Preview make:migration:preview NAME --json, generate with make:migration, register in database/migrations/dune and app_migrations.ml. Never edit applied versions. Review config/ grants separately.";
       section "relations" "For account-private data use Schema.Owner_scoped.create ~belongs_to:[(field,parent)] table fields. Append action lists parent first. It generates id, owner_id, unique owner/id and same-owner link columns and constraints. Use ~optional for nullable links. For custom keys see Schema.Unique.make and Schema.Foreign_key.composite.";
-      section "queries" "Use typed Query.table, column, param, equal and and_. For multiple parameters pair Sql_type.scalar codecs via Sql_type.pair and project with Query.left/right. See lib/db/query.mli and app/repositories/owner_notes.ml in authenticated apps.";
+      section "queries" "Use typed Query.table, column, param, equal and and_. Name multiple arguments with Query.Params.(build (n @: n @: last text)) @@ fun params owner_id note_id value -> ... . Bind (owner,(id,value)) in that order. See app/repositories/owner_notes.ml.";
       section "access" "A generated shared repository is not owner-scoped. Follow Account_service.Recipient.with_owner with a live grant and Postgres.Work.with_access inside the transaction. Bind the verified recipient on every read and write. Register modules in app/repositories/dune."
     ]
   | "web" -> result [
       section "authenticated" "Follow bootstrap/owner_notes_browser.ml. Account_page.routes protects reads and mutations. Add your routes to private_pages in bootstrap/main.ml for discovery and serving.";
-      section "forms" "Use Account_service.Input.recipient_change, typed Framework_view.View.Form and Reply.Browser_output. Check declarations with dsprout --check-recipient-form --json. Validate exact input fields and retain origin and CSRF checks.";
+      section "forms" "Check compact recipient_change forms with dsprout --check-recipient-form --json. For up to 8 fields of 256 bytes use Recipient_form.Extended.declare, Account_service.Input.declared_form and Account_page.form_post. Add --extended to preflight. Keep exact fields, origin and CSRF checks.";
       section "commands" "Review bootstrap/main.ml commands and write registrations for effect declarations. Inspect the compiled command list before running any effects. Verify grants and policy boundaries.";
       section "build" "Review Dune edits then run framework-policy pin-inputs from the app root. Build @all @runtest. Verify routes, jobs and commands with inspect --json and examples with verify --examples --json."
     ]
   | _ -> fail 2 "unknown_guide" "Choose account, queue, data or web."
 
-let dispatch ~implicit name authenticated registration recovery frontend online_indexes templates feature_flags preview json check fields topic =
+let dispatch ~implicit name authenticated registration recovery frontend online_indexes templates feature_flags preview json check extended fields topic =
   let generating = Option.is_some name || authenticated || registration || recovery ||
     frontend || online_indexes || templates || feature_flags || preview in
   match topic with
   | Some topic ->
     let result =
-      if generating || check || fields <> [] then
+      if generating || check || extended || fields <> [] then
         fail 2 "invalid_profile" "Use --guide TOPIC alone or with --json."
       else guide topic in
     `Ok (render ~json "guide" result)
-  | None when check || fields <> [] ->
+  | None when check || extended || fields <> [] ->
     let result =
       if not check || generating then
-        fail 2 "invalid_profile" "Use --check-recipient-form with only --field and --json, without an application name."
-      else form_declaration fields in
+        fail 2 "invalid_profile" "Use --check-recipient-form with optional --extended, --field and --json, without an application name."
+      else form_declaration ~extended fields in
     `Ok (render ~json "check:recipient-form" result)
   | None -> match name with
     | None -> `Error (true, "missing application NAME")
@@ -318,6 +327,8 @@ let generate program man args =
     ~doc:"Print a short offline integration guide for account, queue, data or web. Omit NAME.") in
   let check = Arg.(value & flag & info ["check-recipient-form"]
     ~doc:"Show authenticated URL-encoded recipient form limits offline, or check --field declarations. Omit NAME. No project is created.") in
+  let extended = Arg.(value & flag & info ["extended"]
+    ~doc:"Check explicit Recipient_form.Extended byte declarations with --check-recipient-form.") in
   let fields = Arg.(value & opt_all string [] & info ["field"] ~docv:"NAME:BYTES"
     ~doc:"Declare a field and its maximum decoded byte length. Repeat with --check-recipient-form. Never pass submitted values.") in
   let name = Arg.(value & pos 0 (some string) None & info [] ~docv:"NAME") in
@@ -342,7 +353,7 @@ let generate program man args =
     else "Generate a fresh typed OCaml application." in
   let info = Cmd.info program ~man ~version:App_template.version ~doc in
   let command = Cmd.v info
-    Term.(ret (const (dispatch ~implicit:(program = "dsprout")) $ name $ authenticated $ registration $ recovery $ frontend $ online_indexes $ templates $ feature_flags $ preview $ json $ check $ fields $ topic)) in
+    Term.(ret (const (dispatch ~implicit:(program = "dsprout")) $ name $ authenticated $ registration $ recovery $ frontend $ online_indexes $ templates $ feature_flags $ preview $ json $ check $ extended $ fields $ topic)) in
   (* A 16-byte invocation reference from the OS entropy source, drawn before
      evaluation. Without entropy (for example an unsupported EIO_BACKEND) the
      original fixed line is printed. *)

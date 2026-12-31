@@ -185,6 +185,10 @@ require_type_error("install_supplied_scope",
                    owner_includes, "Scope.t", "->")
 require_type_error("private_serializer", "let emit = Framework_http_internal.Reply._render_browser",
                    owner_includes, "Unbound value")
+require_type_error("profile_is_not_origin", "module O = Framework_http_internal.Browser_origin\n"
+                   "let origin : O.t = O.Protected", owner_includes, "O.t")
+require_type_error("string_is_not_origin", "module O = Framework_http_internal.Browser_origin\n"
+                   'let origin : O.t = "https://example.invalid"', owner_includes, "string", "O.t")
 require_type_error("unchecked_retry", "module R = Framework_http_internal.Reply\n"
                    "let deny = R.Rate_limited 0", owner_includes, "int", "R.retry_after")
 print(f"Verified public View/Http and restricted declaration/output, "

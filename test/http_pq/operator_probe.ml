@@ -9,6 +9,7 @@ let label = function
   | Error O.Invalid_generation -> "INVALID_GENERATION"
   | Error O.Invalid_roster -> "INVALID_ROSTER"
   | Error O.Missing_floor -> "MISSING_FLOOR"
+  | Error O.Floor_unconfirmed -> "FLOOR_UNCONFIRMED"
   | Error O.Superseded -> "SUPERSEDED"
   | Error O.Unknown_generation -> "UNKNOWN_GENERATION"
   | Error O.No_active_generation -> "NO_ACTIVE_GENERATION"
@@ -20,16 +21,26 @@ let label = function
   | Error (O.Transport Pq.Production_disabled) -> "PRODUCTION_REFUSED"
   | Error (O.Transport _) -> "TRANSPORT_REFUSED"
 
-let routes operator =
+type reads = { mutable entered : int; mutable pause_next : bool }
+
+let routes operator reads =
   let endpoint name = required (H.public_get ~name:("operator." ^ name)
       ~path:(required (Framework_core.Safe_url.of_string ("/" ^ name))) ~reason:"owned PQ fixture") in
   let health = H.route (endpoint "health") (fun () () -> H.text "enrolled") in
-  let hold = H.route (endpoint "hold") (fun () () ->
+  let wait () =
     Printf.printf "ENTER\n%!";
-    Fun.protect Eio.Fiber.await_cancel ~finally:(fun () -> Printf.printf "LEFT\n%!")) in
+    Fun.protect Eio.Fiber.await_cancel ~finally:(fun () -> Printf.printf "LEFT\n%!") in
+  let hold = H.route (endpoint "hold") (fun () () -> wait ()) in
+  let reading = required (H.public_numeric_get ~name:"operator.reading"
+      ~prefix:(required (Framework_core.Safe_url.of_string "/reading"))
+      ~parameter:"number" ~reason:"controlled client cutover fixture") in
+  let read = H.route_numeric reading (fun () number ->
+    reads.entered <- reads.entered + 1;
+    if reads.pause_next then (reads.pause_next <- false; wait ())
+    else H.text ("reading=" ^ Int64.to_string (H.Numeric_id.to_int64 number))) in
   let self_revoke = H.route (endpoint "self-revoke") (fun () () ->
     H.text (label (O.revoke operator ~through:1L))) in
-  required (Pq.public_routes (required (H.create [health; hold; self_revoke])))
+  required (Pq.public_routes (required (H.create [health; hold; self_revoke; read])))
 
 (* One-shot barriers exist only in the probe. The delegated process manager
    still starts the installed executable with its original environment/fds. *)
@@ -100,7 +111,7 @@ let cancel_during_drain operator gate =
     gate.release ();
     expect_cancelled result)
 
-let commands env operator request_stop barriers =
+let commands env operator request_stop barriers (reads : reads) =
   let drain_gate = ref None in
   let input = Eio.Buf_read.of_flow ~max_size:64 (Eio.Stdenv.stdin env) in
   let report operation outcome = Printf.printf "%s %s\n%!" operation (label outcome) in
@@ -109,6 +120,10 @@ let commands env operator request_stop barriers =
     | "STOP" | exception End_of_file -> Eio.Promise.resolve request_stop (); `Stop_daemon
     | command ->
         (match String.split_on_char ' ' command with
+         | ["READS"] -> Printf.printf "READS %d\n%!" reads.entered
+         | ["PAUSE_NEXT"] when not reads.pause_next ->
+             reads.pause_next <- true;
+             report command (Ok ())
          | ["ACTIVATE"; value] -> report "ACTIVATE" (O.activate operator ~sequence:(Int64.of_string value))
          | ["REVOKE"; value] -> report "REVOKE" (O.revoke operator ~through:(Int64.of_string value))
          | ["RACE_FLOOR"] | ["CANCEL_WARMUP"] ->
@@ -167,9 +182,21 @@ let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial genera
   let revoked_through = if floor = "missing" then None else Some (Int64.of_string floor) in
   let approved = approvals generations in
   let escaped = ref None in
-  let result = O.with_operator env ~helper ~work_directory ~dns_name:"http.fixture.test" ~port:0
-      ~revoked_through ~approved (fun operator ->
+  let dns_name = "http.fixture.test" in
+  let scope run =
+    match Sys.getenv_opt "FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY" with
+    | None -> O.with_operator env ~helper ~work_directory ~dns_name ~port:0 ~revoked_through ~approved run
+    | Some directory ->
+        let floor = required (O.retained_floor ~directory ~authority:(String.make 64 'a')
+            ~minimum:(Option.get revoked_through)) in
+        if initial = "record" then (
+          print_string (required (O.initial_floor_record floor ~dns_name ~approved));
+          exit 0);
+        O.with_retained_operator env ~helper ~work_directory ~dns_name ~port:0 ~floor ~approved run in
+  let result = scope (fun operator ->
         escaped := Some operator;
+        if Option.is_some (Sys.getenv_opt "FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY") then
+          assert (scope (fun _ -> ()) = Error O.Busy);
         let foreign = Domain.spawn (fun () -> O.revoke operator ~through:100L) in
         assert (Domain.join foreign = Error O.Closed);
         let offload = Eio_unix.run_in_systhread (fun () -> O.revoke operator ~through:100L) in
@@ -179,10 +206,11 @@ let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial genera
         | Ok () ->
             Eio.Switch.run @@ fun sw ->
             let stop, request_stop = Eio.Promise.create () in
+            let reads = {entered=0; pause_next=false} in
             let ready port =
               Printf.printf "READY %d\n%!" port;
-              Eio.Fiber.fork_daemon ~sw (fun () -> commands env operator request_stop barriers) in
-            O.serve operator (routes operator) ~max_connections:2 ~stop ~on_listening:ready) in
+              Eio.Fiber.fork_daemon ~sw (fun () -> commands env operator request_stop barriers reads) in
+            O.serve operator (routes operator reads) ~max_connections:2 ~stop ~on_listening:ready) in
   let outcome = match result with Ok result -> result | Error _ as error -> error in
   (match !escaped with
    | None -> ()

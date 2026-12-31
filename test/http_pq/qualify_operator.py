@@ -41,8 +41,11 @@ def generation(fixture, sequence, name, leaf):
 
 @contextmanager
 def operator(fixture, worker, helper, work, approvals, *,
-             floor="0", initial="1", environment="test", release_fault=False):
+             floor="0", initial="1", environment="test", release_fault=False, retained=None):
     env = fixture.env.copy()
+    env.pop("FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY", None)
+    if retained is not None:
+        env["FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY"] = str(retained)
     if environment is not None:
         env["FRAMEWORK_ENV"] = environment
     if release_fault:
@@ -92,8 +95,25 @@ def finished_handshake(child):
     raise AssertionError("the pending peer did not complete mutual TLS")
 
 
+def provision(fixture, worker, helper, work, approvals, directory):
+    with operator(fixture, worker, helper, work, approvals, retained=directory, initial="record") as child:
+        data, errors = child.communicate(timeout=6)
+        assert child.returncode == 0 and not errors and data.startswith(b"v1 0 ") and len(data) == 70
+    roster = "".join(f"{seq} {seal} {key}\n" for seq, _, seal, key in sorted(approvals, key=lambda row: int(row[0])))
+    anchor = hashlib.sha256(("dsprout-http-floor-v1\n" + "a"*64 + "\nhttp.fixture.test\n" + roster).encode()).hexdigest()
+    assert data == b"v1 0 " + hashlib.sha256((anchor + "\nv1 0").encode()).hexdigest().encode() + b"\n"
+    file = directory / "revocations-v1"
+    with file.open("xb") as output:
+        os.fchmod(output.fileno(), 0o600)
+        output.write(data)
+    return file
+
+
 def qualification_byte(fixture, worker, helper, work, approvals, snapshot):
-    with operator(fixture, worker, helper, work, approvals) as child:
+    directory = fixture.work / "byte-floor"
+    directory.mkdir(mode=0o700)
+    journal = provision(fixture, worker, helper, work, approvals, directory)
+    with operator(fixture, worker, helper, work, approvals, retained=directory) as child:
         port = readiness(child, snapshot=snapshot)
         exchange(fixture, port, accepted=True, credential="client")
         command(child, "ACTIVATE", 2, "OK")
@@ -104,7 +124,8 @@ def qualification_byte(fixture, worker, helper, work, approvals, snapshot):
         control(child, b"STOP")
         outcome(child)
     assert not list(work.iterdir())
-    print("installed bytecode activated and revoked distinct enrolled peers on real mutual TLS", flush=True)
+    assert journal.read_bytes().splitlines()[-1].startswith(b"v1 2 ")
+    print("installed bytecode activated and durably revoked distinct peers on real mutual TLS", flush=True)
 
 
 def qualification_concurrency(fixture, worker, helper, work, approvals, *, snapshot):
@@ -160,6 +181,106 @@ def qualification_cleanup_failure(fixture, worker, helper, work, approvals):
     print("injected peer release failure remained sticky across later revoke and activate", flush=True)
 
 
+def qualification_retained(fixture, worker, helper, work, approvals):
+    directory = fixture.work / "retained"
+    directory.mkdir(mode=0o700)
+
+    def refused(expected=b"RESULT MISSING_FLOOR", *, roster=approvals, **options):
+        with operator(fixture, worker, helper, work, roster, retained=directory, **options) as child:
+            outcome(child, expected)
+
+    refused(b"RESULT PRODUCTION_REFUSED", environment="production")
+    refused()
+    assert not list(directory.iterdir())
+    journal = provision(fixture, worker, helper, work, approvals, directory)
+    initial = journal.read_bytes()
+    refused(floor="1")
+    refused(roster=approvals[:3])
+    for invalid in (b"", b"0\n", initial[:-1], initial + initial,
+                    initial.replace(b"v1 0 ", b"v1 1 "), initial + b"x" * 65536):
+        journal.write_bytes(invalid)
+        refused()
+        assert journal.read_bytes() == invalid
+    journal.write_bytes(initial)
+    journal.chmod(0o640)
+    refused()
+    journal.chmod(0o600)
+    directory.chmod(0o755)
+    refused()
+    directory.chmod(0o700)
+    alias = directory / "alias"
+    alias.hardlink_to(journal)
+    refused()
+    alias.unlink()
+    journal.rename(alias)
+    journal.symlink_to(alias)
+    refused()
+    journal.unlink()
+    alias.rename(journal)
+
+    # Lose custody during rotation with an old request inside the handler.
+    # No activation or continuation may succeed after a persistence failure.
+    with operator(fixture, worker, helper, work, approvals, retained=directory) as child:
+        port = readiness(child)
+        with peer(fixture, port, "/hold", "floor-retirement.trace") as pending:
+            assert line(child) == b"ENTER"
+            journal.chmod(0o640)
+            control(child, b"ACTIVATE 2")
+            assert line(child) == b"LEFT"
+            assert line(child) == b"ACTIVATE FLOOR_UNCONFIRMED"
+            assert not pending.communicate(timeout=5)[0]
+        journal.chmod(0o600)
+        command(child, "REVOKE", 1, "FLOOR_UNCONFIRMED")
+        command(child, "ACTIVATE", 2, "FLOOR_UNCONFIRMED")
+        exchange(fixture, port, credential="client")
+        control(child, b"STOP")
+        outcome(child, b"RESULT FLOOR_UNCONFIRMED")
+    assert journal.read_bytes() == initial
+
+    # A hard stop can leave the owned helper snapshot behind. The journal
+    # must survive independently and the advisory lock must be released.
+    with tempfile.TemporaryDirectory(dir=fixture.work) as scratch:
+        with operator(fixture, worker, helper, Path(scratch), approvals, retained=directory) as child:
+            port = readiness(child)
+            refused(b"RESULT BUSY")
+            command(child, "ACTIVATE", 4, "ENROLLMENT_MISMATCH")
+            assert journal.read_bytes() == initial
+            exchange(fixture, port, accepted=True, credential="client")
+            command(child, "ACTIVATE", 2, "OK")
+            assert journal.read_bytes().splitlines()[-1].startswith(b"v1 1 ")
+            command(child, "REVOKE", 2, "OK")
+            retained = journal.read_bytes()
+            assert retained.splitlines()[-1].startswith(b"v1 2 ")
+            command(child, "REVOKE", 1, "OK")
+            assert journal.read_bytes() == retained
+            # Leave without STOP. owned_probe kills this private process group.
+        assert child.returncode < 0
+    refused(b"RESULT SUPERSEDED", initial="2")
+    # Deleting an interior record must break the digest chain even when
+    # the final sequence looks high enough.
+    journal.write_bytes(initial + retained.splitlines(keepends=True)[-1])
+    refused()
+    journal.write_bytes(initial)
+    refused(floor="2")
+    journal.write_bytes(retained)
+    with operator(fixture, worker, helper, work, approvals[::-1], retained=directory, initial="3") as child:
+        port = readiness(child)
+        exchange(fixture, port, accepted=True, credential="third")
+        # Change a byte without changing permissions, inode or length. A
+        # failed retention check must withdraw even a higher active peer.
+        damaged = retained.replace(b"v1 2 ", b"v1 0 ")
+        journal.write_bytes(damaged)
+        command(child, "REVOKE", 1, "FLOOR_UNCONFIRMED")
+        command(child, "ACTIVATE", 4, "FLOOR_UNCONFIRMED")
+        exchange(fixture, port, credential="third")
+        control(child, b"STOP")
+        outcome(child, b"RESULT FLOOR_UNCONFIRMED")
+        assert journal.read_bytes() == damaged
+    refused()
+    assert not list(work.iterdir())
+    print("Private revocation journal survived a hard stop, rejected rollback below the minimum and sealed on drift.")
+
+
 def qualify(fixture, worker, helper, *, bytecode):
     if stubs := os.environ.get("CAML_LD_LIBRARY_PATH"):
         fixture.env["CAML_LD_LIBRARY_PATH"] = stubs
@@ -178,6 +299,8 @@ def qualify(fixture, worker, helper, *, bytecode):
     assert reused[2] != first[2] and reused[3] == first[3]
     forged = (*reused[:3], "0" * 64)
     approvals = [first, second, third, forged]
+    if not bytecode:
+        qualification_retained(fixture, worker, helper, work, approvals)
     snapshot = (work, helper.stat().st_size) if bytecode else None
     qualification_concurrency(fixture, worker, helper, work, approvals, snapshot=snapshot)
     if bytecode:

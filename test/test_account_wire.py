@@ -359,10 +359,15 @@ def wire_denials(port, pair, email, password):
     cookies = [f"fw-dev-{key}={value}" for key, value in pair.items()]
     one, two = cookies
     cookie = "; ".join(cookies)
+    protected = "; ".join(f"__Host-fw-{key}={value}" for key, value in pair.items())
     own = f"http://127.0.0.1:{port}"
     distinct = f"http://127.0.0.1:{port + 1 if port < 65535 else port - 1}"
     cases = [
         ("duplicate pair field", [cookie, cookie], [own], valid),
+        ("protected pair on loopback", [protected], [own], valid),
+        ("both cookie profiles", [f"{cookie}; {protected}"], [own], valid),
+        ("protected companion with valid pair", [f"{cookie}; __Host-fw-csrf={pair['csrf']}"], [own], valid),
+        ("protected session with valid pair", [f"__Host-fw-session={pair['session']}; {cookie}"], [own], valid),
         ("duplicate member", ["; ".join([one, two, one])], [own], valid),
         ("missing pair", [], [own], valid),
         ("missing companion", [one], [own], valid),
@@ -384,7 +389,7 @@ def wire_denials(port, pair, email, password):
             reply = receive_to_eof(client)
         assert reply == fixed_reply(b"403 Forbidden", b"Forbidden"), label
         assert authorization_state() == before, label
-    print("owned wire rejected 10 duplicate/missing/wrong pair, CSRF and Origin controls; fixed 403 and DB unchanged")
+    print(f"owned wire rejected {len(cases)} cookie profile, pair, CSRF and Origin controls; fixed 403 and DB unchanged")
 
 
 def quota_window():

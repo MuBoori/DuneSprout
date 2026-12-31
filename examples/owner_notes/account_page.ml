@@ -42,7 +42,18 @@ let label value =
 let hidden name id = fixed (F.hidden ~name ~value:(Int64.to_string id))
 let text name label = fixed (F.text ~name ~label ())
 
-let routes ?read_admission ~slug ~title ~introduction ~render ~posts
+type 'a perform = Framework_db.Postgres.pool -> G.change G.grant -> 'a ->
+  (unit, Reply.terminal_denial) result
+
+(* Each protected form keeps its own decoded input type, even on pages
+   combining unrelated actions. Scope and grant checks stay in the binder. *)
+type submission =
+  | Fields of string list * (string * string) list perform
+  | Typed : 'a A.Input.protected_form * 'a perform -> submission
+
+let form_post suffix form perform = suffix,Typed (form,perform)
+
+let routes ?read_admission ~slug ~title ~introduction ~render ?(posts=[]) ?(forms=[])
     ~pool ~select ~with_frame ~current () =
   let page = "/account/" ^ slug in
   let name suffix = "accounts." ^ slug ^ "." ^ suffix in
@@ -59,11 +70,12 @@ let routes ?read_admission ~slug ~title ~introduction ~render ~posts
   let post suffix = catalog Action_post suffix (page ^ "/" ^ suffix) D.protected_post in
   let rec collect acc = function
     | [] -> Ok (List.rev acc)
-    | (suffix,expected,perform)::rest ->
+    | (suffix,submission)::rest ->
         let* destination,declaration = post suffix in
-        collect ((destination,declaration,expected,perform)::acc) rest in
-  let* changes = collect [] posts in
-  let destinations = List.map (fun (destination,_,_,_) -> destination) changes in
+        collect ((destination,declaration,submission)::acc) rest in
+  let compact = List.map (fun (suffix,names,perform) -> suffix,Fields (names,perform)) posts in
+  let* changes = collect [] (compact @ forms) in
+  let destinations = List.map (fun (destination,_,_) -> destination) changes in
   let* target = decl (B.clean_target home) in
   let* layout = decl (B.layout ~title ~introduction) in
   let form suffix submit fields =
@@ -89,11 +101,16 @@ let routes ?read_admission ~slug ~title ~introduction ~render ~posts
     G.with_reader ~pool service scope attempt decoded (fun grant ->
       let* () = match read_admission with None -> Ok () | Some limit -> G.admit_read limit grant in
       display pool attempt grant) in
-  let change expected perform pool service scope attempt request =
-    let* decoded,fields = A.Input.recipient_change ~expected scope attempt request in
-    G.with_change ~pool service scope attempt decoded (fun grant ->
+  let change submission pool service scope attempt request =
+    let run perform grant fields =
       let* () = perform pool grant fields in
-      Ok (Reply.unchanged_cookies attempt (fun () -> Ok (B.clean_redirect target)))) in
-  let mutation (destination,declaration,expected,perform) =
-    bind declaration destination [home] (change expected perform) in
+      Ok (Reply.unchanged_cookies attempt (fun () -> Ok (B.clean_redirect target))) in
+    match submission with
+    | Fields (expected,perform) ->
+        let* decoded,fields = A.Input.recipient_change ~expected scope attempt request in
+        G.with_change ~pool service scope attempt decoded (fun grant -> run perform grant fields)
+    | Typed (form,perform) ->
+        G.with_form_change ~pool ~form service scope attempt request (run perform) in
+  let mutation (destination,declaration,submission) =
+    bind declaration destination [home] (change submission) in
   Ok (bind home_get home destinations read :: List.map mutation changes)

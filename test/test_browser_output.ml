@@ -95,12 +95,19 @@ let edit_fields = "<label>Body<textarea name=\"body\">\n" ^ projected ^ "</texta
 (* Compare the entire head and body. An extra canary, form, cookie, credential
    value attribute, header or projection in any other context changes the wire. *)
 let contexts profile =
+  let module O = Framework_http_internal.Browser_origin in
   let s_name, c_name, attrs = match profile with
     | B.Loopback -> "fw-dev-session", "fw-dev-csrf", "; HttpOnly; Path=/; SameSite=Lax"
     | B.Protected -> "__Host-fw-session", "__Host-fw-csrf", "; Secure; HttpOnly; Path=/; SameSite=Lax" in
   let cookies s c suffix =
     "set-cookie: " ^ s_name ^ "=" ^ s ^ attrs ^ suffix ^ "\r\n" ^
     "set-cookie: " ^ c_name ^ "=" ^ c ^ attrs ^ suffix ^ "\r\n" in
+  let other = match profile with B.Loopback -> B.Protected | Protected -> Loopback in
+  check "session name recognized" true (O.cookie_kind profile s_name = O.Session);
+  check "CSRF name recognized" true (O.cookie_kind profile c_name = O.Csrf);
+  check "foreign session denied" true (O.cookie_kind other s_name = O.Wrong_profile);
+  check "foreign CSRF denied" true (O.cookie_kind other c_name = O.Wrong_profile);
+  check "unrelated cookie" true (O.cookie_kind profile "preferences" = O.Other);
   let issue = cookies session csrf "" and clear = cookies "" "" "; Max-Age=0" in
   let hidden = Option.get (B.csrf_value other_csrf) in
   let location = "location: /fixture/detail\r\n" in

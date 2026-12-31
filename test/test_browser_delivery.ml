@@ -6,11 +6,13 @@ module Token = Framework_crypto.Token
 
 let require condition message = if not condition then failwith message
 let expires = Mtime.of_uint64_ns 10L
-let ingress () = Ingress.make ~meth:"GET" ~target:"/probe" ~headers:[] ~body:"" ~peer:(`Unix "/test")
+let peer = `Tcp (Eio.Net.Ipaddr.V4.loopback, 19000)
+let origin = Option.get (Ingress.loopback_origin peer)
+let ingress () = Ingress.make_bound ~origin ~meth:"GET" ~target:"/probe" ~headers:[] ~body:"" ~peer
 let app route = Result.get_ok (Contract.create [route])
 let route runtime = R.route runtime ~name:"probe" ~path:"/probe"
 let run ?(protect = false) clock app write =
-  Reply.with_browser_request ~profile:Protected ~clock ~expires @@ fun scope ->
+  Reply.with_listener_request ~origin ~clock ~expires @@ fun scope ->
   let dispatch () = Dispatch.dispatch_and_write app scope (ingress ()) (Output.create ~write) in
   if protect then Eio.Cancel.protect dispatch else dispatch ()
 
@@ -29,12 +31,10 @@ let fields name head = String.split_on_char '\n' head
         Some (String.sub line (colon + 1) (String.length line - colon - 1))
     | _ -> None)
 
-let protected_attributes = "; Secure; HttpOnly; Path=/; SameSite=Lax\r"
-
-let issued_value name field =
+let issued_value attrs name field =
   let prefix = " " ^ name ^ "=" in
-  require (String.length field = String.length prefix + 43 + String.length protected_attributes
-    && String.starts_with ~prefix field && String.ends_with ~suffix:protected_attributes field)
+  require (String.length field = String.length prefix + 43 + String.length attrs
+    && String.starts_with ~prefix field && String.ends_with ~suffix:attrs field)
     "invalid protected cookie value";
   String.sub field (String.length prefix) 43
 
@@ -48,14 +48,17 @@ let occurrences value wire =
     | _ -> total in
   count 0 0
 
-let issued_fields ~head ~body =
+let issued_fields profile ~head ~body =
+  let session_name, csrf_name, attrs = match profile with
+    | Browser_origin.Protected -> "__Host-fw-session", "__Host-fw-csrf", "; Secure; HttpOnly; Path=/; SameSite=Lax\r"
+    | Loopback -> "fw-dev-session", "fw-dev-csrf", "; HttpOnly; Path=/; SameSite=Lax\r" in
   check_status 303 head;
   require (fields "location" head = [" /detail\r"]) "incorrect protected redirect target";
   require (body = "") "nonempty protected redirect body";
   match fields "set-cookie" head with
   | [session; csrf] ->
-      let session = issued_value "__Host-fw-session" session in
-      let csrf = issued_value "__Host-fw-csrf" csrf in
+      let session = issued_value attrs session_name session in
+      let csrf = issued_value attrs csrf_name csrf in
       let wire = head ^ body in
       require (occurrences session wire = 1 && occurrences csrf wire = 1)
         "unexpected protected credential occurrence";
@@ -74,7 +77,7 @@ let response_controls () =
     ("HTTP/1.1 303 See Other\r\nlocation: " ^ location ^ "\r\n" ^
       session ^ csrf_field ^ extra ^ "\r\n", body) in
   let denial ?(extra = "") () = "HTTP/1.1 409 Conflict\r\n" ^ extra ^ "\r\n", "Conflict" in
-  let observe (head, body) = ignore (issued_fields ~head ~body) in
+  let observe (head, body) = ignore (issued_fields Protected ~head ~body) in
   let deny (head, _) = no_cookies head in
   observe (redirect ());
   observe (redirect ~session:("SeT-CoOkIe:" ^ session_field) ());
@@ -110,13 +113,35 @@ let real runtime =
   let app = app (route runtime ~on_attempt:(fun () -> incr attempts)
     ~on_candidates:(fun s c -> seen := Some (s,c)) R.issue_redirect) in
   let wire = capture (Clock.make ()) app in
-  let s, c = issued_fields ~head:wire.head ~body:wire.body in
+  let s, c = issued_fields Loopback ~head:wire.head ~body:wire.body in
   require (!attempts = 1) "one confirmed operation";
   match !seen with
   | Some (session,csrf) ->
       matches runtime C.Session.value session s;
       matches runtime C.Csrf.value csrf c
   | None -> failwith "expected candidate pair"
+
+(* Real tokens through the protected writer, without forging an HTTPS listener
+   or supplying any ingress to this render-only scope. *)
+let protected_writer runtime =
+  let clock = Clock.make () and attempts = ref 0 in
+  let predecessor = Result.get_ok (Token.create runtime C.Session.value) in
+  let session = Result.get_ok (Token.create runtime C.Session.value) in
+  let csrf = Result.get_ok (Token.create runtime C.Csrf.value) in
+  Reply.with_browser_request ~profile:Protected ~clock ~expires @@ fun scope ->
+  let ticket = Scope.with_handler scope (fun () ->
+    Reply.with_browser_entry scope @@ fun () ->
+    C.with_frame scope R.issue_redirect ~predecessor ~delivery:(R.delivery runtime scope)
+      ~outcome:Confirmed ~on_attempt:(fun () -> incr attempts) @@ fun () ->
+    Result.get_ok (C.stage scope (fun attempt ->
+      Result.map (Browser_fixture_bridge.issue_plan attempt) (C.issue scope attempt session csrf)))) in
+  let prepared = Reply.prepare scope ~head_only:false ticket in
+  Reply.authorize scope prepared;
+  let wire = Reply.wire prepared in
+  let s, c = issued_fields Protected ~head:wire.head ~body:wire.body in
+  require (!attempts = 1) "one protected issue";
+  matches runtime C.Session.value session s;
+  matches runtime C.Csrf.value csrf c
 
 (* Park a real provider's successful result before the scoped caller receives it.
    The mock clock changes only at that barrier, during Handling. *)
@@ -302,7 +327,7 @@ let outcomes runtime =
 let ticket_observers runtime =
   let observe = Browser_fixture_controller.observe in
   let clock = Clock.make () in
-  let request f = Reply.with_browser_request ~profile:Protected ~clock ~expires f in
+  let request f = Reply.with_listener_request ~origin ~clock ~expires f in
   let stage scope projection = Scope.with_handler scope (fun () ->
     Contract.handle (app (route runtime (R.read projection))) scope (ingress ())) in
   let view scope ticket code suffix =
@@ -333,6 +358,7 @@ let () = Eio_main.run @@ fun env ->
   response_controls ();
   Result.get_ok (R.with_runtime ~domain_mgr:(Eio.Stdenv.domain_mgr env) (fun runtime ->
     real runtime;
+    protected_writer runtime;
     handling_expiry runtime;
     evidence runtime;
     resumed_service runtime;

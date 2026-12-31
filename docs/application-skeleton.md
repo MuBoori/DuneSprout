@@ -505,6 +505,15 @@ These bounds govern `Account_service.Input.recipient_change` and
 The checker validates the proposed field list, without inspecting application
 code. Server-side enforcement still applies on every request.
 
+For larger forms, use [an explicit typed declaration](validation.md#larger-protected-forms)
+and pass `~forms:[Account_page.form_post "save" form save]` to
+`Account_page.routes`. Compact `~posts` and typed `~forms` may coexist on
+one page. They share session, CSRF, origin and clean redirect handling.
+Check the larger declaration offline with
+`dsprout --check-recipient-form --extended --field subject:80 --field detail:256 --json`.
+The extended limits include `max_total_value_bytes` for decoded application
+values. Existing forms retain their original limits.
+
 The schema-version 1 JSON operation is `check:recipient-form`. Exit 0 returns
 `data.field_count` and `data.limits`. Exit 2 reports `error.code` and
 `error.message` for invalid declarations. Codes are `too_many_fields`,

@@ -353,7 +353,7 @@ let serve env config app ~max_connections ~stop ~on_listening =
 module Operator = struct
   type transport_error = error
   type error =
-    | Invalid_generation | Invalid_roster | Missing_floor | Superseded | Unknown_generation
+    | Invalid_generation | Invalid_roster | Missing_floor | Floor_unconfirmed | Superseded | Unknown_generation
     | No_active_generation | Busy | Closed | Enrollment_mismatch | Transport of transport_error
 
   type generation = {
@@ -362,6 +362,8 @@ module Operator = struct
     certificate_sha256 : string;
     client_key_sha256 : string;
   }
+
+  type floor = {directory:string; authority:string; minimum:int64}
 
   type active = {
     generation : generation;
@@ -385,6 +387,8 @@ module Operator = struct
     close : unit Eio.Promise.u;
     mutable closed : bool;
     mutable cleanup_failed : bool;
+    journal : Retained_floor.t option;
+    mutable floor_failed : bool;
     mutable changing : unit Eio.Promise.t option;
     mutable revoked : int64;
     mutable highest : int64;
@@ -411,6 +415,22 @@ module Operator = struct
     distinct (fun g -> g.certificate_sha256) &&
     distinct (fun g -> g.client_key_sha256) &&
     List.for_all (fun g -> g.credential_directory <> work_directory) approved
+
+  let retained_floor ~directory ~authority ~minimum =
+    if not (Framework_custody.absolute directory && is_pin authority) || minimum < 0L
+    then Error Missing_floor else Ok {directory; authority; minimum}
+
+  let anchor floor ~dns_name ~approved =
+    let item g = Printf.sprintf "%Ld %s %s\n"
+      g.sequence g.certificate_sha256 g.client_key_sha256 in
+    let roster = List.sort (fun a b -> Int64.compare a.sequence b.sequence) approved in
+    Framework_custody.sha256 ("dsprout-http-floor-v1\n" ^ floor.authority ^ "\n" ^ dns_name ^
+      "\n" ^ String.concat "" (List.map item roster))
+
+  let initial_floor_record floor ~dns_name ~approved =
+    if not (canonical_dns dns_name && valid_roster floor.directory approved)
+    then Error Invalid_roster
+    else Ok (fst (Retained_floor.record (anchor floor ~dns_name ~approved) floor.minimum))
 
   let manage operator =
     if Thread.id (Thread.self ()) <> operator.owner_thread || operator.closed then Error Closed
@@ -443,7 +463,9 @@ module Operator = struct
       List.iter (retire operator) operator.live)
 
   let available operator =
-    if operator.cleanup_failed then Error (Transport Cleanup_failed) else Ok ()
+    if operator.cleanup_failed then Error (Transport Cleanup_failed)
+    else if operator.floor_failed then Error Floor_unconfirmed
+    else Ok ()
 
   let drain operator entries =
     Eio.Cancel.protect (fun () -> List.iter (fun active -> Eio.Promise.await active.drained) entries);
@@ -454,22 +476,35 @@ module Operator = struct
     let drained, finish = Eio.Promise.create () in
     {generation; config; withdrawn; withdraw; drained; finish; admitted=0; retired=false}
 
-  let with_operator env ~helper ~work_directory ~dns_name ~port ~revoked_through ~approved run =
+  let retain operator through =
+    match operator.journal with
+    | None -> Ok ()
+    | Some _ when operator.floor_failed -> Error Floor_unconfirmed
+    | Some journal ->
+        match Retained_floor.advance journal through with
+        | Ok () -> Ok ()
+        | Error _ ->
+            operator.floor_failed <- true;
+            operator.current <- None;
+            let live = operator.live in
+            List.iter (retire operator) live;
+            drain operator live
+
+  let prepare ~helper ~work_directory ~dns_name ~port ~approved =
     let ( let* ) = Result.bind in
-    let* revoked = match revoked_through with
-      | None -> Error Missing_floor
-      | Some value when value < 0L -> Error Invalid_generation
-      | Some value -> Ok value in
     let* mode = Result.map_error (fun error -> Transport error) (environment ()) in
     let* endpoint = Result.map_error (fun error -> Transport error)
       (endpoint ~helper ~work_directory ~dns_name ~port) in
-    if not (valid_roster work_directory approved) then Error Invalid_roster
-    else check_transport (fun () ->
+    if valid_roster work_directory approved then Ok (mode, endpoint) else Error Invalid_roster
+
+  let with_scope env (mode, endpoint) ~revoked ~approved ~journal run =
+    let ( let* ) = Result.bind in
+    Result.join (check_transport (fun () ->
       with_verified_executable endpoint (fun executable ->
         let closing, close = Eio.Promise.create () in
         let operator = {env; endpoint; executable; mode; approved; closing; close;
           owner_thread=Thread.id (Thread.self ()); closed=false; cleanup_failed=false; changing=None;
-          revoked; highest=0L; current=None; live=[]; listener=None} in
+          journal; floor_failed=false; revoked; highest=0L; current=None; live=[]; listener=None} in
         let shutdown () =
           operator.closed <- true;
           operator.current <- None;
@@ -481,8 +516,31 @@ module Operator = struct
             Option.iter Eio.Promise.await operator.changing;
             Option.iter Eio.Promise.await operator.listener) in
         let result = Fun.protect (fun () -> run operator) ~finally:shutdown in
-        if operator.cleanup_failed then raise (Refused Cleanup_failed);
-        result))
+        let* () = available operator in
+        Ok result)))
+
+  let with_operator env ~helper ~work_directory ~dns_name ~port ~revoked_through ~approved run =
+    let ( let* ) = Result.bind in
+    let* revoked = match revoked_through with
+      | None -> Error Missing_floor
+      | Some value when value < 0L -> Error Invalid_generation
+      | Some value -> Ok value in
+    let* prepared = prepare ~helper ~work_directory ~dns_name ~port ~approved in
+    with_scope env prepared ~revoked ~approved ~journal:None run
+
+  let with_retained_operator env ~helper ~work_directory ~dns_name ~port ~floor ~approved run =
+    let ( let* ) = Result.bind in
+    let* prepared = prepare ~helper ~work_directory ~dns_name ~port ~approved in
+    if floor.directory = work_directory || not (valid_roster floor.directory approved)
+    then Error Invalid_roster
+    else
+      let anchor = anchor floor ~dns_name ~approved in
+      match Retained_floor.with_open ~directory:floor.directory ~anchor ~minimum:floor.minimum
+        (fun journal -> with_scope env prepared ~revoked:journal.through ~approved ~journal:(Some journal) run) with
+      | Ok result -> result
+      | Error Busy -> Error Busy
+      | Error Unavailable -> Error Missing_floor
+      | Error Unconfirmed -> Error Floor_unconfirmed
 
   let superseded operator sequence = sequence <= max operator.revoked operator.highest
 
@@ -516,6 +574,7 @@ module Operator = struct
           else (
             let active = make_active generation config in
             let old = Option.to_list operator.current in
+            let* () = retain operator (Int64.pred sequence) in
             operator.live <- active :: operator.live;
             operator.current <- Some active;
             operator.highest <- sequence;
@@ -527,6 +586,7 @@ module Operator = struct
     let* () = manage operator in
     if through < 0L then Error Invalid_generation
     else (
+      let* () = retain operator through in
       operator.revoked <- max operator.revoked through;
       let affected entry = entry.generation.sequence <= operator.revoked in
       if Option.exists affected operator.current then operator.current <- None;

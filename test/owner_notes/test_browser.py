@@ -221,10 +221,13 @@ with wire.server(*listener_args, env=env, exe=executable) as port:
         assert post("update", first_pair, id=first_id, revision=first_form["revision"], body="")[0] == 422
         hops, body = submit(first, page+"/update", body="first replacement")
         assert statuses(hops) == [303,200] and b"first replacement" in body
+        assert post("update", first_pair, id=first_id, revision=first_form["revision"], body="stale edit")[0] == 403
         assert post("delete", first_pair, id=first_id, revision=first_form["revision"])[0] == 403
         # Two tabs can both hold the same current form. Exactly one edit may commit.
         current_form, = forms(first, page+"/update")
         expected_revision = current_form["revision"]
+        assert int(expected_revision) == int(first_form["revision"]) + 1
+        assert catalog.psql("MIGRATION", "SELECT body FROM fw_owner_notes WHERE revision=2") == "first replacement"
         edits = ["first concurrent edit", "second concurrent edit"]
         with ThreadPoolExecutor(max_workers=2) as workers:
             outcomes = list(workers.map(lambda value: post("update", first_pair,

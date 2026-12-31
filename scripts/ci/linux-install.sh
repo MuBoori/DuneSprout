@@ -28,9 +28,10 @@ if ! python3 scripts/provision_native.py --jobs "$OPAMJOBS" > ../native-build.lo
   exit 1
 fi
 grep -E '^(Verified |Installed verified native dependencies)' ../native-build.log
-python3 -B scripts/native_sbom.py > ../native.cdx.json
+mkdir ../inventory
+python3 -B scripts/native_sbom.py > ../inventory/native.cdx.json
 opam repository add framework-local ./config/opam-repository --this-switch --rank=1
 opam lint ./*.opam
 opam install . --deps-only --with-test --yes --no-depexts
-opam list --installed --columns=name,version
-opam exec -- bash scripts/ci/verify-install.sh
+opam list --installed --columns=name,version --color=never | tee ../inventory/opam.txt
+opam exec -- bash scripts/ci/verify-install.sh --inventory

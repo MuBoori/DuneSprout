@@ -881,8 +881,13 @@ def _():
         name = tag()
         run.tell(hold=[7600], after=str(at), timers=3000)
         started = run.start("tool", "silent", name)
-        running(name)
+        # The child can disappear before the first process listing. Observe
+        # the guard instead, then confirm it is still in the three-second
+        # cleanup window, just as in the cancellation-during-cleanup case.
+        guard_pid = running("--run")
         time.sleep(1)
+        left = processes()
+        assert guard_pid in left and not any(name in command for command in left.values()), "outside guard cleanup"
         at.touch()
         answer = run.result(started)
         assert answer.get("error") == "timeout:idle" and answer["took"] > 8, answer

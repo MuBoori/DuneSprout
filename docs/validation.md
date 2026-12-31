@@ -79,6 +79,39 @@ The preview callback receives a scoped read grant. The change callback
 receives a scoped change grant. Invalid forms use the fixed 422 reply,
 authorization refusals use 403, and an oversized body uses 413.
 
+## Larger protected forms
+
+Declare the maximum decoded byte length for every field. Bind the limits to
+the validation schema once at route construction. The names must agree,
+including optional fields. A declaration error must stop route construction.
+
+```ocaml
+module V = Framework_core.Validation
+module E = Framework_core.Recipient_form.Extended
+
+let text n = V.utf8_string ~min_scalars:1 ~max_scalars:n ~max_bytes:n ()
+let schema = V.map2 (fun subject detail -> subject,detail)
+  (V.required "subject" (text 80)) (V.optional "detail" (text 256))
+
+let form =
+  match E.declare ["subject",80; "detail",256] with
+  | Error _ -> None
+  | Ok limits -> Account_service.Input.declared_form limits schema
+```
+
+Use the resulting protected form with `with_form_reader`, `with_form_change`,
+or the authenticated starter’s `Account_page.form_post`. The handler gets the
+decoded pair after authorization. Keep authorization and revision checks in
+the repository. A compact form still rejects a fourth field or a 65-byte value.
+
+An extended form permits eight distinct application names with the same
+grammar. Each value must be valid UTF-8 and fit its own declared cap before
+trimming. The ceilings are 256 bytes per value, 2048 decoded value bytes
+in total and 8192 bytes on the wire including names, escaping and CSRF.
+The [wire fixture](../test/structured_json/test_validation_wire.py) renders
+eight fields, checks invalid submissions against the database log and submits
+all eight multibyte values at their byte limits.
+
 Use `with_form_feedback` when the preview should identify fields needing
 correction. The callback receives only the declared field names on a schema
 rejection. Choose authored messages for those names. The adapter keeps

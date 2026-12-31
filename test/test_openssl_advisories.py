@@ -13,6 +13,7 @@ import sys
 import tarfile
 import unittest
 from unittest.mock import MagicMock, Mock, patch
+from urllib.error import HTTPError, URLError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import advisory_source
@@ -130,6 +131,41 @@ class Versions(unittest.TestCase):
 
 
 class Source(unittest.TestCase):
+    def test_transient_open_retries_same_request_once(self):
+        url = f"{audit.API}/commits/main"
+        response = MagicMock(status=200)
+        response.__enter__.return_value = response
+        response.geturl.return_value = url
+        response.headers = Message()
+        response.headers["Content-Type"] = "application/json"
+        response.read.return_value = b"{}"
+        for failure in (TimeoutError(), URLError(TimeoutError()),
+                        HTTPError(url, 503, "untrusted", Message(), io.BytesIO())):
+            with self.subTest(failure=type(failure)), patch("time.sleep") as delay, \
+                    patch.object(advisory_source, "build_opener") as opener:
+                attempt = opener.return_value.open
+                attempt.side_effect = [failure, response]
+                self.assertEqual(audit.fetch(url, "application/json", 2)[0], b"{}")
+                self.assertEqual(attempt.call_count, 2)
+                self.assertEqual(attempt.call_args_list[0], attempt.call_args_list[1])
+                delay.assert_called_once()
+
+    def test_failed_opens_are_bounded_and_redacted(self):
+        url = f"{audit.API}/commits/main"
+        for code, wait, calls in ((403, None, 1), (429, None, 1), (503, "90", 1), (502, None, 2)):
+            headers = Message()
+            if wait:
+                headers["Retry-After"] = wait
+            with self.subTest(code=code), patch("time.sleep"), \
+                    patch.object(advisory_source, "build_opener") as opener:
+                attempt = opener.return_value.open
+                attempt.side_effect = [HTTPError(url, code, "untrusted", headers, io.BytesIO())
+                                       for _ in range(calls)]
+                with self.assertRaisesRegex(audit.AuditError, f"HTTP {code}") as error:
+                    audit.fetch(url, "application/json", 2)
+                self.assertNotIn("untrusted", str(error.exception))
+                self.assertEqual(attempt.call_count, calls)
+
     def test_json_parser_refuses_duplicate_and_nonstandard_input(self):
         for body in (b'{"sha":1,"sha":2}', b'{"number":NaN}', b"<html>"):
             with self.subTest(body=body), self.assertRaises(audit.AuditError):
@@ -147,6 +183,7 @@ class Source(unittest.TestCase):
         with patch.object(advisory_source, "build_opener", return_value=opener):
             with self.assertRaisesRegex(audit.AuditError, "fetch upstream metadata"):
                 audit.fetch(url, "application/json", 1024)
+        opener.open.assert_called_once()
 
     def test_bounded_read_checks_declared_length(self):
         # A bounded HTTPResponse.read() can return cleanly on early EOF.

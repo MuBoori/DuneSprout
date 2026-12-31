@@ -60,7 +60,9 @@ let segment value =
   while !hi > !lo && ows value.[!hi-1] do decr hi done;
   String.sub value !lo (!hi - !lo)
 
-let parse_cookies = function
+let parse_cookies input =
+  let profile = Ingress.browser_profile input in
+  match Ingress.cookie_field input with
   | Ingress.Absent -> Ok None
   | Multiple -> Error Reply.Denied
   | One line when String.length line > 4096 -> Error Reply.Denied
@@ -81,12 +83,11 @@ let parse_cookies = function
                 if pos = 0 || List.mem name seen || not (String.for_all token_name name && cookie_value value)
                 then Error Reply.Denied
                 else let next = collect (name :: seen) in
-                  match name with
-                  | "__Host-fw-session" | "__Host-fw-csrf" -> Error Reply.Denied
-                  | "fw-dev-session" when Account_model.valid_digest value -> next (Some value) csrf rest
-                  | "fw-dev-csrf" when Account_model.valid_digest value -> next session (Some value) rest
-                  | "fw-dev-session" | "fw-dev-csrf" -> Error Reply.Denied
-                  | _ -> next session csrf rest in
+                  match Browser_origin.cookie_kind profile name with
+                  | Session when Account_model.valid_digest value -> next (Some value) csrf rest
+                  | Csrf when Account_model.valid_digest value -> next session (Some value) rest
+                  | Session | Csrf | Wrong_profile -> Error Reply.Denied
+                  | Other -> next session csrf rest in
       if List.length parts > 32 then Error Reply.Denied else collect [] None None parts
 
 let peer input = match Ingress.direct_peer input with
@@ -95,12 +96,12 @@ let peer input = match Ingress.direct_peer input with
 
 let form_get scope attempt input =
   let binding = bind scope attempt in
-  let* cookies = parse_cookies (Ingress.cookie_field input) in
+  let* cookies = parse_cookies input in
   let* peer = peer input in
   Ok {binding; cookies; peer}
 
 let required input =
-  let* cookies = parse_cookies (Ingress.cookie_field input) in
+  let* cookies = parse_cookies input in
   Option.to_result ~none:Reply.Denied cookies
 
 let home_get scope attempt input =
@@ -168,17 +169,23 @@ let recovery_post ~expected scope attempt input =
   then Error Reply.Invalid_input else Ok (Recovery_post (binding,pair,csrf,peer,fields))
 
 module Recipient_form = Framework_core.Recipient_form
+module Extended = Recipient_form.Extended
 
 let recipient_form_names names = Result.is_ok (Recipient_form.check_names names)
 
-let recipient_form_envelope ~max_fields binding scope attempt input =
+let recipient_form_envelope ?limits ~max_fields binding scope attempt input =
   let* pair = required input in
-  let* supplied = fields ~max_bytes:Recipient_form.max_body_bytes binding scope attempt input max_fields in
+  let max_bytes = match limits with
+    | None -> Recipient_form.max_body_bytes
+    | Some _ -> Extended.max_body_bytes in
+  let* supplied = fields ~max_bytes binding scope attempt input max_fields in
   let* token = csrf_field supplied in
   let* token = canonical_csrf token in
   let values = List.remove_assoc Recipient_form.csrf_field supplied in
-  if not (List.for_all (fun (_,value) -> String.length value <= Recipient_form.max_value_bytes) values)
-  then Error Reply.Invalid_input else Ok (pair,token,values)
+  let valid = match limits with
+    | None -> List.for_all (fun (_,value) -> String.length value <= Recipient_form.max_value_bytes) values
+    | Some limits -> Extended.accepts limits values in
+  if valid then Ok (pair,token,values) else Error Reply.Invalid_input
 
 let recipient_change ~expected scope attempt input =
   let binding = bind scope attempt in
@@ -190,16 +197,21 @@ let recipient_change ~expected scope attempt input =
   then Error Reply.Invalid_input else Ok (Recipient_change (binding,pair,token),values)
 
 module V = Framework_core.Validation
-type 'a protected_form = {schema : 'a V.t; max_fields : int}
+type 'a protected_form = {schema : 'a V.t; max_fields : int; limits : Extended.t option}
 
 let protected_form schema =
   let names = V.field_names schema in
-  if recipient_form_names names then Some {schema; max_fields = 1 + List.length names} else None
+  if recipient_form_names names then Some {schema; max_fields = 1 + List.length names; limits=None} else None
+
+let declared_form limits schema =
+  let names = Extended.names limits in
+  if List.sort String.compare names = List.sort String.compare (V.field_names schema)
+  then Some {schema; max_fields = 1 + List.length names; limits=Some limits} else None
 
 let prepare_recipient_form ~form scope attempt input =
   let binding = bind scope attempt in
   if Ingress.browser_method input <> Ingress.Same_origin_post then Error Reply.Denied else
-  let* pair,token,values = recipient_form_envelope ~max_fields:form.max_fields binding scope attempt input in
+  let* pair,token,values = recipient_form_envelope ?limits:form.limits ~max_fields:form.max_fields binding scope attempt input in
   let names = List.map fst values in
   if List.length names <> List.length (List.sort_uniq String.compare names)
      || not (List.for_all (V.declares_field form.schema) names)

@@ -58,6 +58,7 @@
       %{lib:framework-view:framework_view__View.cmi}
 
     --owner-cmis %{lib:framework-http.internal:framework_http_internal.cmi}
+      %{lib:framework-http.internal:framework_http_internal__Browser_origin.cmi}
       %{lib:framework-http.internal:framework_http_internal__Contract.cmi}
       %{lib:framework-http.internal:framework_http_internal__Declaration.cmi}
       %{lib:framework-http.internal:framework_http_internal__Dispatch.cmi}

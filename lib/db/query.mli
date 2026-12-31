@@ -26,6 +26,25 @@ val param : 'a Sql_type.scalar -> ('a, 'a) param
 val left : ('a, 'v) param -> ('a * 'b, 'v) param
 val right : 'a Sql_type.t -> ('b, 'v) param -> ('a * 'b, 'v) param
 
+(** Build the parameter codec and its named arguments together, in binding
+    order. The callback runs once when declaring the query. The input to
+    [Work] is the right-nested product [a,(b,c)] for three parameters.
+
+    {[
+      Query.Params.(build (number @: number @: last text)) @@
+      fun params owner_id note_id contents ->
+        Query.update notes ~params [Query.set body contents]
+          ~where:(Query.and_ (Query.equal owner owner_id) (Query.equal id note_id))
+    ]} *)
+module Params : sig
+  type ('all, 'part, 'arguments, 'result) t
+  val last : 'a Sql_type.scalar ->
+    ('p, 'a, ('p, 'a) param -> 'r, 'r) t
+  val ( @: ) : 'a Sql_type.scalar -> ('p, 'b, 'fn, 'r) t ->
+    ('p, 'a * 'b, ('p, 'a) param -> 'fn, 'r) t
+  val build : ('p, 'p, 'fn, 'r) t -> ('p Sql_type.t -> 'fn) -> 'r
+end
+
 (** Compares values by equality. Two absent values of an optional scalar compare equal.
     Raises [Invalid_argument] if the parameter and column scalar descriptors differ. *)
 val equal : 'a column -> ('p, 'a) param -> 'p predicate

@@ -52,6 +52,23 @@ let pair a b = {columns = a.columns @ b.columns; codec = Sql_type.pair a.codec b
 let param scalar = {index = 0; scalar}
 let left value = {index = value.index; scalar = value.scalar}
 let right left_type value = {index = Sql_type.Adapter.width left_type + value.index; scalar = value.scalar}
+
+module Params = struct
+  type ('all, 'part, 'arguments, 'result) t = {
+    codec : 'part Sql_type.t;
+    apply : int -> 'arguments -> 'result;
+  }
+
+  let last scalar =
+    {codec = Sql_type.scalar scalar; apply = fun index build -> build {index;scalar}}
+
+  let ( @: ) scalar rest =
+    {codec = Sql_type.pair (Sql_type.scalar scalar) rest.codec;
+     apply = fun index build -> rest.apply (index + 1) (build {index;scalar})}
+
+  let build layout f = layout.apply 0 (f layout.codec)
+end
+
 let literal text = {text; cursor_text=None; query = (fun _ -> Q.lit text)}
 let parameter index = {text = "$" ^ string_of_int (index + 1); cursor_text=None;
                        query = (fun offset -> Q.param (index + offset))}

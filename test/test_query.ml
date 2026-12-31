@@ -90,6 +90,26 @@ let identifiers () =
     [""; "1notes"; "Notes"; "notes;DROP TABLE users"; "public.notes"; "a\000b"; String.make 64 'a'];
   Alcotest.(check string) "quoted name" "\"notes_2\"" (Identifier.quoted (Identifier.make "notes_2"))
 
+let named_parameters () =
+  let table = Query.table "notes" in
+  let n = Sql_type.int64 and text = Sql_type.text ~max_bytes:160 () in
+  let owner = Query.column table "owner_id" n and id = Query.column table "id" n
+  and revision = Query.column table "revision" n and body = Query.column table "body" text in
+  let replace = Query.Params.(build (n @: n @: n @: n @: last text)) @@
+    fun params recipient note_id expected next contents ->
+      Query.update table ~params [Query.set revision next; Query.set body contents]
+        ~where:(Query.and_ (Query.equal owner recipient)
+          (Query.and_ (Query.equal id note_id) (Query.equal revision expected))) in
+  Alcotest.(check string) "bindings follow declaration order across SET and WHERE"
+    {|UPDATE "public"."notes" SET "revision" = $4, "body" = $5 WHERE ("owner_id" = $1 AND ("id" = $2 AND "revision" = $3))|}
+    (Query.sql replace);
+  let count = Query.Params.(build (last n)) @@ fun params recipient ->
+    Query.count table ~params ~where:(Query.equal owner recipient) in
+  assert (String.ends_with ~suffix:{|WHERE "owner_id" = $1|} (Query.sql count));
+  rejects (fun () -> Query.Params.(build (n @: last (Sql_type.text ~max_bytes:159 ()))) @@
+    fun params note_id contents ->
+      Query.update table ~params [Query.set body contents] ~where:(Query.equal id note_id))
+
 let queries () =
   let table = Query.table "notes" in
   let text = Sql_type.text ~max_bytes:64 () in
@@ -432,6 +452,7 @@ let integer_aggregate_shapes () =
   rejects (fun () -> Query.Read.avg table ~params:(Sql_type.scalar long) ~column ~where)
 
 let () = Alcotest.run "typed queries" ["builders", [
+  Alcotest.test_case "named typed parameters" `Quick named_parameters;
   Alcotest.test_case "typed group shape and budgets" `Quick group_limits;
   Alcotest.test_case "aggregate statement shapes and bindings" `Quick aggregate_shapes;
   Alcotest.test_case "integer aggregates preserve typed scope and bindings" `Quick integer_aggregate_shapes;

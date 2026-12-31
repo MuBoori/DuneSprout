@@ -216,7 +216,7 @@ let emergency ~head_only error =
 
 module Browser_output = struct
   module Form = Framework_view.View.Form
-  type profile = Loopback | Protected
+  type profile = Browser_origin.profile = Loopback | Protected
   type layout = { title : string; introduction : string }
   type projection = string
   type login_action = Login_action of string
@@ -402,9 +402,10 @@ let form_body result doc (Browser_output.Csrf csrf) =
 
 let cookie_fields profile cookies =
   let open Browser_output in
-  let session_name, csrf_name, attrs = match profile with
-    | Loopback -> "fw-dev-session", "fw-dev-csrf", "; HttpOnly; Path=/; SameSite=Lax"
-    | Protected -> "__Host-fw-session", "__Host-fw-csrf", "; Secure; HttpOnly; Path=/; SameSite=Lax" in
+  let session_name, csrf_name = Browser_origin.cookie_names profile in
+  let attrs = match profile with
+    | Loopback -> "; HttpOnly; Path=/; SameSite=Lax"
+    | Protected -> "; Secure; HttpOnly; Path=/; SameSite=Lax" in
   let fields session csrf suffix =
     let field name value = "set-cookie: " ^ name ^ "=" ^ value ^ attrs ^ suffix ^ "\r\n" in
     field session_name session ^ field csrf_name csrf in
@@ -510,9 +511,10 @@ type state =
   | Ready of approval
   | Finished
 type entry = Fresh | Active of unit ref | Spent
+type browser_context = Render_only of Browser_output.profile | Listener of Browser_origin.t
 type slot = {
   scope : Scope.t;
-  profile : Browser_output.profile;
+  context : browser_context;
   mutable entry : entry;
   mutable state : state;
   mutable vary_accept : bool;
@@ -521,12 +523,22 @@ type slot = {
 let request_key : slot Eio.Fiber.key = Eio.Fiber.create_key ()
 let entry_key : unit ref Eio.Fiber.key = Eio.Fiber.create_key ()
 
-let with_browser_request ?trace ?log_sink ~profile ~clock ~expires fn =
+let with_context ?trace ?log_sink context ~clock ~expires fn =
   Scope.with_request ?trace ?log_sink ~clock ~expires @@ fun scope ->
-  let slot = { scope; profile; entry = Fresh; state = Empty; vary_accept = false } in
+  let slot = { scope; context; entry = Fresh; state = Empty; vary_accept = false } in
   Eio.Fiber.with_binding request_key slot @@ fun () ->
   Fun.protect (fun () -> fn scope)
     ~finally:(fun () -> slot.entry <- Spent; slot.state <- Finished)
+
+let with_browser_request ?trace ?log_sink ~profile =
+  with_context ?trace ?log_sink (Render_only profile)
+
+let with_listener_request ?trace ?log_sink ~origin =
+  with_context ?trace ?log_sink (Listener origin)
+
+let output_profile = function
+  | Render_only profile -> profile
+  | Listener origin -> Browser_origin.profile origin
 
 (* Validate Scope (including domain) before looking up mutable fiber state. A
    nested plain Scope can inherit the outer key, but owns no browser slot. *)
@@ -545,6 +557,11 @@ let admitted_slot scope =
   | _ -> raise Scope.Invalid_scope
 
 let check_browser_entry scope = ignore (admitted_slot scope)
+let admits_listener scope origin =
+  match (admitted_slot scope).context with
+  | Render_only _ -> false
+  | Listener listener -> Browser_origin.same_listener listener origin
+
 let check_browser_reservation scope attempt =
   match (admitted_slot scope).state with
   | Reserved (active, None) when active == attempt -> ()
@@ -639,7 +656,7 @@ let prepare_candidate ~connection slot candidate =
      | _ -> raise Scope.Invalid_scope);
     let wire = match result with
       | Ok output when output_effect output = plan.cookies ->
-          _render_browser ~profile:slot.profile ~connection ~vary_accept:slot.vary_accept output
+          _render_browser ~profile:(output_profile slot.context) ~connection ~vary_accept:slot.vary_accept output
       | Ok _ | Error Delivery_unavailable -> None in
     Scope.check_writing slot.scope;
     match wire with

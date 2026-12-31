@@ -138,7 +138,7 @@ let serve_connection ~trace_random ~log_sink ~clock ~span ~max_body_bytes ~max_h
         trace := Option.map fresh_trace trace_random;
         started := true;
         log Started;
-        Reply.with_browser_request ?trace:!trace ?log_sink ~profile:Loopback ~clock ~expires @@ fun scope ->
+        Reply.with_listener_request ?trace:!trace ?log_sink ~origin ~clock ~expires @@ fun scope ->
         let meth, target, headers, framing =
           read_headers ~head_only ~limit:max_header_bytes ~host ~allow_default_host ~max_body_bytes input in
         in_body := true;

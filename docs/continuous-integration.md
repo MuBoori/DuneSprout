@@ -12,6 +12,12 @@ The job uses a hosted runner, read-only repository contents, a pinned checkout
 without persisted credentials, no secrets, no shared build cache and no
 publishing step. Keep untrusted PR code off self-hosted runners.
 
+The advisory reader retries an opening timeout or HTTP 500, 502, 503 or
+504 once after two seconds. A Retry-After header ends the check so the
+operator can retry later. A redirect, denied request, incomplete body,
+invalid record or unresolved finding still fails the job. A failed fetch
+cannot substitute for an audit result.
+
 The [bootstrap](../scripts/ci/linux-install.sh) checks the platform and clean
 tree, creates a fresh switch with opam 2.6.1 and OCaml 5.5.2, and provisions
 the checksum-pinned native dependencies. Only the disposable non-root Docker
@@ -40,9 +46,24 @@ excluded. Use Bash so an archive failure stops the pipeline.
 ```bash
 set -eo pipefail
 git rev-parse HEAD
+inventory=$(mktemp -d)
 git archive --format=tar HEAD | docker build --platform linux/amd64 --no-cache \
+  --target inventory --output "type=local,dest=$inventory" \
   --progress=plain --file scripts/ci/linux.Dockerfile -
+python3 -I scripts/ci/install_inventory.py summary "$inventory"
+printf 'Review files in %s\n' "$inventory"
 ```
+
+The final Docker stage exports three files. `installed.json` indexes regular
+files in the tested release prefix by relative path, size, mode and SHA-256.
+`native.cdx.json` describes the three provisioned native dependencies.
+`opam.txt` lists the packages and versions in the build switch, including
+test dependencies. The export excludes binaries, logs and the switch.
+The summary lists six SHA-256 values in order for `bin/dsprout`,
+`bin/framework-demo`, `bin/framework-new`, then the three inventory files
+in the order above. Hosted checks keep these digests in the job log.
+Retain the files from the exact reviewed build for a release assessment.
+A later build can resolve different packages and produce different binaries.
 
 The installed test prefix is temporary. Discard the disposable runner or
 engine after the run. No system-wide framework installation is required.
@@ -65,6 +86,54 @@ merging, then record both run links and the tested commit. Check token
 permissions and fork approval settings on each destination repository.
 A skipped or unstarted job is missing evidence. No workflow here publishes
 packages, changes visibility or configures branch protection.
+
+## Collect evidence for one revision
+
+Dispatch both workflows on a reviewed candidate ref. Use the full commit ID
+and numeric Actions run IDs from the run URLs. From a clone containing that
+commit, run the following with Python 3.12 or later and GitHub CLI.
+
+```sh
+python3 -I scripts/ci/candidate_checks.py "$REVISION" \
+  --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN"
+```
+
+The command reads GitHub metadata and the clean installation job log. It
+prints JSON only on success. It requires both platforms, the development
+and release suites, dependency audits, installed consumers and a clean
+Linux install. Both platforms must run compiled discovery before each full
+build. Linux must also pass the explicit native `@test/account_browser` gate
+and the independently installed account and HTTP consumers in development
+and release. The [browser step](../scripts/ci/account-browser.sh) uses the
+runner's Chrome, disposable profiles and a separate Python environment
+with the [driver wheel pinned by digest](../scripts/ci/browser-requirements.txt).
+A missing browser or driver fails the step. These tests use loopback HTTP
+and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
+
+Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
+in both profiles. Linux must also pass the [PostgreSQL restore and worker
+recovery drill](verification/restore-drill.md) independently in both profiles.
+Each run includes a separate, two-account test that follows the accepted
+edit through a worker crash, receipt and session revocation. Earlier
+restore-only runs do not satisfy this requirement.
+An earlier successful job retained during a partial retry counts only for the same revision.
+The install run must use manual dispatch because the pull request event
+can check out a synthetic merge with a different archive digest.
+
+Review the tested workflows themselves. Check names alone cannot establish
+what code ran. The checker compares the revision and digest printed before
+the container build against the requested commit and the local
+`git archive --format=tar` SHA-256. It refuses missing or ambiguous archive
+steps, unavailable logs, reads over 60 seconds and logs larger than 4 MiB.
+The raw log is neither saved nor printed. If logs expire, rerun the clean
+install on the exact candidate before collecting new evidence.
+The required inventory step supplies `linux_install_sha256`. It records
+the three tested commands and three inventory digests from the same job.
+They identify a development preview installation. The checker cannot
+verify the retained files independently or authenticate a release.
+The deployable artifact, complete runtime dependency inventory, signed
+provenance, reviewer decisions and staging evidence still need separate
+verification. This command has no release or deployment authority.
 
 ## Public compatibility checks
 

@@ -2,6 +2,13 @@
 
 The default stack includes the separately packaged `framework-auth` service. The demo enables it only with `serve --accounts` in `development` or `test` and a dedicated `FRAMEWORK_ACCOUNTS_DATABASE_URL`. Two processes may share one private Unix-socket PostgreSQL database. Each serving domain owns its token and password runtimes and its PostgreSQL pool. The ordinary controller receives only an opaque response ticket for its current request.
 
+The HTTP listener binds request and reply to the same [origin](http-pq.md#boundary-for-a-protected-https-profile).
+Account code can read only `fw-dev-session` and `fw-dev-csrf` here. Either
+`__Host-fw-session` or `__Host-fw-csrf` in the Cookie header causes a denial,
+including alongside a valid development pair. Forwarded headers cannot
+change this profile. A new listener identity does not invalidate sessions
+in a shared database. The check applies to requests within the server.
+
 | Request | Local behavior |
 | --- | --- |
 | GET `/login` | A cookie-free request may allocate one anonymous session. The empty 303 sets two cookies and redirects to a clean GET `/login`. A valid anonymous pair redisplays the form. A valid authenticated pair redirects to `/account`. |

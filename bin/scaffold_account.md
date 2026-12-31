@@ -1,14 +1,12 @@
 # Account development reference
 
-Use these patterns with explicit module registration. See README.md for
-bindings and role setup. For unusual cases check the installed interfaces.
+Register modules explicitly. See README.md for roles.
 
 ## app/repositories
 
-For transitions use Framework_core.Workflow.Make. Define Rule.actions once.
-Render Workflow.offers. Inside run_owned use Workflow.run with an owner-scoped
-load, an ID and revision target, and a conditional write in perform. A page
-offer cannot authorize a write. Limit each page to 64 actions.
+Framework_core.Workflow.Make shares Rule.actions. Render Workflow.offers
+(64 actions max). In run_owned use Workflow.run with owner-scoped load, ID,
+revision and conditional write. Always reauthorize.
 
 Open Framework_db. Use G = Account_service.Recipient, W = Postgres.Work,
 O = Schema.Owner_scoped and Q = Query. A public .mli can expose
@@ -33,17 +31,13 @@ let list ~pool grant = G.access_owned ~pool grant (fun a owner ->
 | O.insert_pair c d | W.find a query (owner,(x,y)) | generated ID |
 | O.compare_and_set c | W.exec a query ((owner,id),(old,next)) | affected count |
 
-Use Sql_type.option for nullable columns. NULL compares safely. Return errors
-to roll back including when a required update affects no row. The recipient
-lock spans the transaction. Take owner only from the callback. Authorize
-parent lookups before child inserts. Use config/owner-notes-grants.sql as
-a pattern for granting only required columns and sequence USAGE.
+Use Sql_type.option for nullable columns. Return errors to roll back, including
+missed updates. Take owner only from the callback. Authorize parents before
+inserting children. See config/owner-notes-grants.sql for minimal grants.
 
 ## bootstrap
 
-Open Account_page. Assume Files exposes list and an authorized rename. Define `render ~pool grant form` returning
-`Ok (paragraphs, actions)`. Use let* for terminal (the DB result adapter),
-text name caption, hidden name int64 and form suffix submit fields.
+Open Account_page. Use terminal for DB results. Return paragraphs and actions.
 
 ```ocaml
 let render ~pool grant form =
@@ -73,9 +67,16 @@ label rejects invalid UTF-8, controls before trimming, line separators and
 blank strings. positive accepts canonical positive decimal int64. Errors map
 to 422 for input, 403 for Error.Not_found and 409 for Error.Conflict.
 
+For up to 8 fields use `Framework_core.Recipient_form.Extended.declare ["detail",256]`
+with all byte caps, then `Account_service.Input.declared_form limits schema`
+with matching Validation fields. Reject Error or None at startup. Pass
+`~forms:[form_post "save" form save]` where save takes pool, grant and decoded input.
+Check with `dsprout --check-recipient-form --extended --field detail:256 --json`.
+Allow 256 UTF-8 bytes per value, 2048 total, 8192 encoded including CSRF.
+
 ## app/jobs/app_jobs.ml
 
-For receipt-only background work replace the initial empty native list with
+Receipt-only job
 
 ```ocaml
 let refresh = Queue_native.job ~name:"refresh" ~version:1
@@ -83,8 +84,8 @@ let refresh = Queue_native.job ~name:"refresh" ~version:1
 let native = [refresh]
 ```
 
-The storage migration is automatically included. Check its order. The
-operation_id must be globally unique and stable (32 lowercase hex characters).
+Check automatic migration order. Use a stable globally unique operation_id
+(32 lowercase hex characters).
 Use G.run_owned ~pool grant (fun work owner -> ...) for multiple phases.
 Use W.with_access ~pool work (fun a -> ...) per database phase. Dispatch
 outside those callbacks before domain locks and store the returned int64 ID
