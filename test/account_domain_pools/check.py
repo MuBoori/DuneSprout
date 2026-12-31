@@ -8,6 +8,7 @@ import subprocess
 import sys
 import time
 from urllib.parse import urlencode
+from session_wait import wait_for_pair
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import test_account_catalog as catalog
@@ -84,8 +85,9 @@ with subprocess.Popen([fixture, "serve"], env=base, stdin=subprocess.PIPE, stdou
                 with ThreadPoolExecutor(max_workers=8) as threads:
                     futures = [threads.submit(entry) for _ in range(8)]
                     try:
-                        until(lambda: sql("""SELECT count(*) FROM pg_stat_activity
-                            WHERE usename='framework_account' AND wait_event_type='Lock'"""), "2")
+                        wait_for_pair(futures, lambda: threads.submit(entry),
+                                      lambda: sql("""SELECT count(*) FROM pg_stat_activity
+                                          WHERE usename='framework_account' AND wait_event_type='Lock'"""))
                         assert backends() == "2"
                     finally:
                         locker.communicate("ROLLBACK;\n", timeout=5)

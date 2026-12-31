@@ -6,7 +6,12 @@
 
 (rule
  (alias runtest)
- (deps ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py)
+ (deps session_wait.py)
+ (action (run python3 -B %{dep:test_session_wait.py})))
+
+(rule
+ (alias runtest)
+ (deps session_wait.py ../test_account_catalog.py ../test_account_wire.py ../test_browser_wire.py)
  (action
   (run python3 -B %{dep:../with_postgres.py} --owned-tree python3 -B %{dep:check.py}
     %{exe:fixture.exe} %{exe:../../examples/demo/main.exe} %{exe:../account_login_setup.exe}
