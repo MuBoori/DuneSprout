@@ -1,13 +1,15 @@
 # DuneSprout production roadmap
 
-**Public development preview · production serving disabled · 30 December 2026**
+**Public development preview · production serving disabled · 31 December 2026**
 
 The [source preview](https://github.com/MuBoori/DuneSprout/commit/f3e13a596fdecc91b32cd3e0cc70b07a9a4b2ffa)
 is public under [Apache-2.0](../LICENSE) with [retained third-party terms](../THIRD_PARTY_NOTICES.md).
-There is no supported production release. The active research question is whether one OCaml
-business rule can govern a whole application. Keep production serving disabled.
+The first release target is one Linux server with local PostgreSQL and a
+controlled post-quantum client. Keep production serving disabled until all
+gates below pass for the same reviewed candidate. See the
+[revision-specific results](verification/production-preflight.md).
 
-## Research first
+## Application rules and maintainability
 
 1. **Write the rule once.** Use the [ticket workflow](typed-workflows.md)
    to check whether the page and POST handler agree on the available action.
@@ -20,16 +22,11 @@ business rule can govern a whole application. Keep production serving disabled.
    Next exercise additional rule edits and repeat the
    [five changes](typed-workflows.md#five-changes-to-compare) with matched
    resources and rotated order. Record which errors reach the grader.
-3. **Remove friction before growing the framework.** Try a larger,
-   schema-declared form on the desk. The [current limits](application-skeleton.md)
-   are three application fields and 64 decoded bytes per value. Prototype
-   eight fields and 256 bytes per value with explicit aggregate and encoded
-   request bounds. Preserve existing narrower schemas. Test UTF-8 byte
-   boundaries, repeated or undeclared fields, CSRF, origin and generated
-   preflight diagnostics. Then replace the nested `Q.left` and `Q.right` in
-   [owner notes](../examples/owner_notes/owner_notes.ml) with named typed
-   parameters. Prove parameter order, ownership, revision checks and
-   rejection of stale updates on PostgreSQL.
+3. **Verify larger forms and named queries.** The [opt-in declaration](validation.md#larger-protected-forms)
+   accepts up to eight fields of 256 UTF-8 bytes each. Compact forms retain
+   the original three-field and 64-byte limits. The [owner notes repository](../examples/owner_notes/owner_notes.ml)
+   now binds named typed parameters. Repeat the wire, compiler and PostgreSQL
+   checks before measuring the cost of editing a larger desk.
 
 The [PHP feature inventory](laravel-acceptance.md) remains a historical
 reference. Pause parity work, throughput tuning and new post-quantum
@@ -69,8 +66,8 @@ separate authorization.
 
 ## Priorities and exit criteria
 
-These are future release requirements. Transport qualification is paused.
-Production promotion requires every row.
+Production promotion requires every row. Local transport work is limited
+to synthetic identities, public reads and disposable loopback fixtures.
 The P0 references preserve the original release checklist identifiers.
 
 | Order | Owner and status | Next change | Evidence required to finish |
@@ -81,19 +78,20 @@ The P0 references preserve the original release checklist identifiers.
 | 3 | Database and operations (P0.11) · **open** | Rehearse a migration, backup restore, worker crash and key rotation using disposable instances. | Restore to an empty database, compare ledger and rows, prove least privilege, verify one durable receipt after replay and reconcile uncertain commits. Document rollback or forward repair for each irreversible change. |
 | 4 | Reliability and security (P0.9, P0.12) · **open** | Agree workload and recovery budgets, then run soak, overload, failure and independent security reviews. | Record p95/p99 latency, errors, CPU, memory, pool and queue saturation, shutdown deadlines, alert delivery, recovery time and maximum data loss against thresholds set before the run. Retest fixes and exercise rollback. |
 
-## Deferred production work
+## Qualification work
 
-1. **Public checkout compatibility · locally verified.** The first public
+1. **Public checkout compatibility · verified on the CI revision.** The first public
    import is the fixed ancestor. The same view extension rebuilt with both
    installed generators. Separately built worker probes and current native
-   and bytecode consumers passed on disposable PostgreSQL. Require the
-   hosted run before closing this item. [Procedure and limits](continuous-integration.md#public-compatibility-checks)
-2. **Qualify a controlled application client.** Start with one public read in
-   test mode. Make certificate policy symmetric, cap resource use and prove
-   rejection on the client before it sends HTTP. Keep private form routes
-   closed. The [current listener](http-pq.md) admits only bounded, bodyless
-   requests to ordinary public routes. Passing [loopback tests](verification/pq-http-preview.md)
-   does not demonstrate an authenticated browser session.
+   and bytecode consumers passed on disposable PostgreSQL. The hosted
+   [matrix and install](verification/production-preflight.md#verified-ci-revision)
+   passed on `bb6be12`. Repeat on the release candidate.
+   [Procedure and limits](continuous-integration.md#public-compatibility-checks)
+2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md)
+   checks the server's presented chain and enrolled trust anchor before one
+   typed public read. Review client key custody, revoke and rotate under load,
+   then prove the deployed ingress and authenticated handoff. Keep private
+   form routes closed on the [test listener](http-pq.md).
 3. **Rehearse restoration and worker recovery.** Run the
    [disposable restore drill](verification/restore-drill.md) on a generated authenticated
    starter, synthetic accounts, separate roles and a fresh database. Capture
@@ -122,9 +120,9 @@ The P0 references preserve the original release checklist identifiers.
   Confirm private fallback and conduct contacts before wider release.
 - **Clean Linux install passed for the public preview.** [Run 52753618765](https://github.com/MuBoori/DuneSprout/actions/runs/52753618765)
   verified public commit `f3e13a5`. Recheck the exact release candidate.
-  The full hosted matrix, required reviews, branch protection and fork
-  isolation need separate evidence. A skipped or unstarted job provides
-  no evidence.
+  A successful [hosted matrix](verification/production-preflight.md#verified-ci-revision)
+  on a review branch does not establish required reviews, branch protection
+  or fork isolation. Verify each separately.
 - **Local evidence.** See the [qualification record](verification/production-baseline.md)
   for commands, tested revisions, results and remaining gaps. Repeat affected
   checks whenever the source, native dependencies or deployment changes.
@@ -147,9 +145,9 @@ published evidence.
   promotion. Follow the [dependency audit](dependency-audit.md).
 - [ ] Review the [privileged modules](../config/trusted-modules.md), compiler
   rejection tests, protocol fuzzing, redaction and key custody. Exercise
-  emergency rotation and revocation under traffic. Map relevant
-  [ASVS](https://owasp.org/www-project-application-security-verification-standard/)
-  controls to tests. Obtain an independent review and retest findings.
+  emergency rotation and revocation under traffic. Complete the
+  [ASVS test map](verification/security-review.md) for the candidate.
+  Obtain an independent review and retest findings.
 - [ ] Install the exact candidate on staging and complete the two-account
   scenario, failure drills and recovery targets above. Developer benchmarks
   do not qualify a production workload.

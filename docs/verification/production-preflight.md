@@ -1,0 +1,122 @@
+# Production preparation evidence
+
+**31 December 2026 UTC · Development preview · Promotion blocked**
+
+This record covers the [initial CI repair](https://github.com/MuBoori/DuneSprout/pull/3),
+the [test fixes](https://github.com/MuBoori/DuneSprout/pull/4) and the
+separate local development branch. Each result applies only to the revision
+tested. No release artifact has been selected or signed.
+
+## Verified CI revision
+
+The [candidate checker](../continuous-integration.md#collect-evidence-for-one-revision)
+verified `bb6be126d6b76b424bd0c7077980a7878f86c1f9` on 31 December 2026 UTC.
+All three jobs completed on attempt one for this revision.
+
+| Job | Result |
+| --- | --- |
+| [Linux](https://github.com/MuBoori/DuneSprout/actions/runs/52873621443/job/163684942069) | 41 successful steps, including both full builds and forced suites, OpenSSL and PostgreSQL advisories, both OCaml audits, sanitizer and installed-package checks. |
+| [macOS](https://github.com/MuBoori/DuneSprout/actions/runs/52873621443/job/163684942471) | 39 successful steps, including both full builds and forced suites, both OCaml audits, sanitizer and installed-package checks. The console step took 106 seconds. |
+| [Clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/52873641785/job/163685012137) | The archive digest in the runner log matched the local Git archive. |
+
+The source archive SHA-256 was
+`9a509c1a684400e9ada414692d2448943268d5837cc93e1427e247b1916984f5`.
+The [PR event](https://github.com/MuBoori/DuneSprout/actions/runs/52882259716)
+separately passed the install check on GitHub's synthetic merge. Check the
+final release commit independently.
+
+```sh
+python3 -I scripts/ci/candidate_checks.py bb6be126d6b76b424bd0c7077980a7878f86c1f9 \
+  --framework-run 52873621443 --install-run 52873641785
+```
+
+## Initial CI repair
+
+The source commit is `54a9eb706742c8c9f4c5f6f8c4a613e867a725d7`.
+The [clean Linux install](https://github.com/MuBoori/DuneSprout/actions/runs/52836741750)
+passed on that commit. Its uncompressed Git archive matched the local
+SHA-256 `5f65d9bcc9892e6d63ba7454044c9a935e170a38569c93d7d782e32932ea280f`.
+This is a source digest. The [automatic PR check](https://github.com/MuBoori/DuneSprout/actions/runs/52834052888)
+used GitHub's synthetic merge and has a separate archive.
+
+The [Linux job](https://github.com/MuBoori/DuneSprout/actions/runs/52834046023/job/163550801958)
+passed both full profiles, the advisory and dependency checks, sanitizers
+and installed consumers. Local macOS builds and both forced suites passed.
+The [hosted macOS retry](https://github.com/MuBoori/DuneSprout/actions/runs/52834046023/job/163582878886)
+passed both full suites. The manual run was cancelled after its installed
+console step stalled for 43 minutes.
+
+The [merge](https://github.com/MuBoori/DuneSprout/commit/1225fbb10647a89b1e26964c0a8404aca8dfcb35)
+has the identical Git tree `7a7b71689fc626d221fa1dc0dc151924ef672e3e`.
+Its [post-merge checks](https://github.com/MuBoori/DuneSprout/actions/runs/52837169452)
+passed Linux and both full macOS suites. The installed console step stalled
+again on macOS. Neither run qualifies the complete matrix.
+
+## Follow-up on the installed console test
+
+The [first diagnostic run](https://github.com/MuBoori/DuneSprout/actions/runs/52861421135/job/163643651869)
+found Python waiting indefinitely in subprocess cleanup on the first
+interactive bytecode case. The next run [reported ENOTTY](https://github.com/MuBoori/DuneSprout/actions/runs/52867763451/job/163678223836)
+when checking terminal attributes after child exit. Three local regressions
+reproduced stale readiness, a full 8,192-byte terminal transcript and loss
+of the slave after the child reopened its terminal. The test now uses an
+isolated process group without making the child a session leader, drains
+the master while the process exits and bounds cleanup. It still checks
+both descriptor flags and terminal attributes.
+
+Two Linux test issues arose on intermediate revisions.
+
+- Forcing a minor collection while the instrumented worker waited at its
+  cleanup barrier reproduced the isolated `rng-drain` timeout. The fixture
+  now releases the OCaml runtime around the test-only wait. All eleven
+  local fault cases passed, including the new collection regression.
+- The PostgreSQL retained reader missed the five-second startup marker
+  deadline once. Delaying the opening marker by 5.2 seconds reproduced
+  the failure locally. The fixture now uses the existing twelve-second
+  client allowance for startup and keeps the five-second deadline for
+  subsequent markers, including partial lines. The original runner did
+  not establish why startup was delayed. No production timeout changed.
+
+## Local changes based on the initial CI repair
+
+| Revision | Verified scope on macOS arm64 |
+| --- | --- |
+| `d827ce8d993d255190cb312a3a1746a17bedc2ef` | Installed authenticated starter and [restore drill](restore-drill.md) in development and release against disposable PostgreSQL 15.20. Two accounts and notes, two jobs, one prior receipt and one prior effect survived restore. Lease recovery produced the second receipt and effect. Repeating the completed operation changed no tracked rows. |
+| `182cae2670d4bad62cf87b61bfac5a70bcbef586` | Integrated form, query, recovery and CI tooling changes. Discovery, both full builds and both forced suites passed serially with four Dune jobs. Each suite started 121 disposable clusters. Both passed 163 database compilation rejection cases. |
+| `93b10da7ecd4ab89a561b18cfe0710622d39185e` | Adds only test fixtures and documentation. [Controlled client](pq-http-preview.md#controlled-application-client) passed in both profiles and under ASan and UBSan. Single-job release checks passed discovery, CI smoke, Service Desk, form wire, owner-note browser, HTTP transport and typed dispatch targets. The generated CLI preflight and the existing maintenance and replay table checks passed. |
+
+The restored application migration manifest digest was
+`3137d0d3a30ffd8400939e96b265ee54df1e19ef279a4e0550eaf08354d66632`
+in both profiles. The recovery exercise used synthetic records and no
+operator data. The Service Desk table checks validated existing evidence.
+Fresh independent comparisons remain open. The local changes in this table
+are outside the hosted test-fix revision. Rerun all checks on the combined
+source before selecting a release candidate.
+
+Two earlier runs under concurrent local load exposed process-test failures.
+One observer could miss a child with a 500 ms idle limit. Delaying the
+observer by 900 ms reproduced the failure. Checking the guard's cleanup
+window passed both delayed and normal runs. A separate error-table case
+reported a guard refusal before the expected idle timeout. It passed in
+isolation and in both integrated suites. Its original cause remains
+unconfirmed. Retain both cases in future runs.
+
+## Requirements before promotion
+
+- Select an exact Linux candidate and repeat the complete matrix, clean
+  installation and dependency audits. Verify upstream OpenSSL availability
+  and provenance, requalify the replacement for the interim backports,
+  and record the final artifact digest, inventory and signed provenance.
+- A no-reply commit check alone does not enforce the CI gates. Confirm the
+  required review and check rules with an authorized failing-merge exercise.
+  Validate the private security-reporting channel independently.
+- Qualify controlled ingress, the supported client and authenticated
+  handoff under load. Keep development listeners closed to production.
+  Test the two-account scenario and session revocation on approved staging.
+- Agree workload, shutdown, recovery time and data loss limits before
+  testing. Rehearse overload, alerting, restore, rotation, reconciliation
+  and rollback. Start the independent review with the [security test map](security-review.md)
+  and retest the findings.
+- Record release-owner and security-reviewer approval against the exact
+  artifact. Deployment and publication each require operator authorization.
+  See the [roadmap](../release-plan.md) for all exit criteria.
