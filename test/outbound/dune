@@ -5,9 +5,12 @@
   (run python3 -B %{dep:build_c.py} --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
    --include ../../lib/db_pq/native --source cert_policy_alpn.c --output %{target} -- %{cc})))
 
+(alias (name runtest) (deps (alias cert_policy)))
+
 (rule
- (alias runtest)
+ (alias cert_policy)
  (deps (universe) build_c.py ../pq_postgres/pki_fixture.py ../../lib/db_pq/native/profile.c ../../lib/db_pq/native/mutual.c
+       ../http_pq/controlled_client.c ../http_pq/qualify_controlled.py
        ../../lib/db_pq_server/server_guard.c ../pq_postgres/server_guard.c ../../lib/db_pq/native/cert_policy.h)
  (action
   (setenv PG_BINDIR %{env:PG_BINDIR=}

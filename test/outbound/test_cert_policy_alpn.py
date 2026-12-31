@@ -61,8 +61,9 @@ HEADER = "lib/db_pq/native/cert_policy.h"
 TEST_CALLER = "test/outbound/cert_policy_alpn.c"
 POSTGRESQL_CALLERS = {"lib/db_pq/native/profile.c", "lib/db_pq/native/mutual.c",
                       "lib/db_pq_server/server_guard.c", "test/pq_postgres/server_guard.c"}
-# The one HTTP caller: the outbound-01 helper. It must use FW_ALPN_HTTP_1_1 only.
-HTTP_ALLOWED = {"lib/outbound_pq/native/client.c"}
+# The installed helper and the uninstalled loopback peer must both require
+# HTTP/1.1. Every other caller is still checked against PostgreSQL.
+HTTP_ALLOWED = {"lib/outbound_pq/native/client.c", "test/http_pq/controlled_client.c"}
 SKIP_DIRS = {"_build", "_opam", "node_modules"}
 # C, C++ and Objective-C translation units and headers, and included fragments,
 # matched case-insensitively (`.C` and `.H` are C++ on case-sensitive systems).
@@ -215,6 +216,7 @@ OPENSSL_INCLUDE = "{openssl}"
 #   lib/db_pq/native/build_helper.py (operator helper, pack generation, --wal-relay),
 #   lib/db_pq_server/build_guard.py, lib/http_pq/native/build_helper.py,
 #   lib/outbound_pq/native/build_helper.py (and its --test-variant), test/outbound/dune,
+#   test/http_pq/qualify_controlled.py,
 #   test/pq_postgres/{qualify,mutual_qualify,generation_qualify,driver_qualify,routing_qualify,wal_qualify}.py.
 _DB = ["-std=c11", "-I", OPENSSL_INCLUDE]
 _DB_DEFINES = [["-DFWPQ_OPERATOR"],
@@ -235,6 +237,7 @@ PROFILES = {
                                          ["-DFWPQ_STANDBY_FIXTURE"], ["-DFWPQ_WAL_FIXTURE"])],
     "lib/http_pq/native/server.c": [_HTTP, _HTTP + ["-DFRAMEWORK_HTTP_PQ_FIXED_TEST"]],
     "lib/outbound_pq/native/client.c": [_HTTP, _HTTP + ["-DFRAMEWORK_OUTBOUND_TEST_PROVIDER_WITHOUT_MLKEM"]],
+    "test/http_pq/controlled_client.c": [_HTTP],
     "test/outbound/pending_connect.c": [_HTTP],
     "test/outbound/config_hardening.c": [_HTTP + ["-I", "lib/outbound_pq/native"]],
 }
@@ -591,6 +594,7 @@ BUILD_SCRIPTS = {
     "lib/outbound_pq/native/build_helper.py": {"-DFRAMEWORK_OUTBOUND_TEST_PROVIDER_WITHOUT_MLKEM": 1,
                                                "-I{prefix / 'include'}": 1, "-I{args.cert_policy.parent}": 1},
     "test/http_pq/dune": {},
+    "test/http_pq/qualify_controlled.py": {"-I": 2},
     "test/outbound/build_c.py": {"--define": 1, "--include": 1, "-D{name}": 1, "-I{prefix / 'include'}": 1,
                                  "-I{path}": 1},
     "test/outbound/dune": {"--include": 4},
