@@ -67,6 +67,7 @@ label rejects invalid UTF-8, controls before trimming, line separators and
 blank strings. positive accepts canonical positive decimal int64. Errors map
 to 422 for input, 403 for Error.Not_found and 409 for Error.Conflict.
 
+See bootstrap/owner_notes_browser.ml for typed create and update with 160-byte notes.
 For up to 8 fields use `Framework_core.Recipient_form.Extended.declare ["detail",256]`
 with all byte caps, then `Account_service.Input.declared_form limits schema`
 with matching Validation fields. Reject Error or None at startup. Pass

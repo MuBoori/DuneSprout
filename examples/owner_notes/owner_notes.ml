@@ -9,8 +9,10 @@ type body = Body of string
 type note = {id:int64; revision:int64; body:string}
 type key = {id:int64; revision:int64}
 
+let max_body_bytes = 160
+
 let body value =
-  if String.length value <= 160 && String.trim value <> "" && String.is_valid_utf_8 value &&
+  if String.length value <= max_body_bytes && String.trim value <> "" && String.is_valid_utf_8 value &&
      String.for_all (fun c -> Char.code c >= 32 && c <> '\x7f') value
   then Some (Body value) else None
 
@@ -24,7 +26,7 @@ let key ~id ~revision = match positive id,positive revision with
 
 let table = Q.table "fw_owner_notes"
 let n = S.int64
-let text = S.text ~max_bytes:160 ()
+let text = S.text ~max_bytes:max_body_bytes ()
 let scalar = S.scalar
 let id = Q.column table "id" n
 let owner = Q.column table "owner_id" n

@@ -163,6 +163,8 @@ def generate(generator, base, env):
         assert all(api in reference for api in ("access_owned", "run_owned", "compare_and_set", "Account_page.routes"))
         assert "ACCOUNT.md" in sources["AGENTS.md"]
         assert "Account_page" in sources["bootstrap/owner_notes_browser.ml"]
+        assert "N.max_body_bytes" in sources["bootstrap/owner_notes_browser.ml"]
+        assert "--extended --field id:19 --field revision:19 --field body:160" in sources["README.md"]
         assert "recipient_change" in sources["bootstrap/account_page.ml"]
         assert "let private_pages = [owned_notes]" in sources["bootstrap/main.ml"]
         assert "account_page" in sources["bootstrap/dune"]

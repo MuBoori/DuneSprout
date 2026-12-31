@@ -3,6 +3,7 @@
 type body
 type note = private {id:int64; revision:int64; body:string}
 type key
+val max_body_bytes : int
 val body : string -> body option
 val key : id:string -> revision:string -> key option
 val list : pool:Framework_db.Postgres.pool -> Account_service.Recipient.read Account_service.Recipient.grant ->

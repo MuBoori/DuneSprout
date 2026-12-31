@@ -6,6 +6,25 @@ Notes are single-line UTF-8 entries of up to 160 bytes. Each owner can keep ten.
 
 The dedicated `framework_owner_notes` login uses a separate pool from sign-in. Point both pools at the same private socket directory, port and database name. Omitting the port selects 5432, the same target as an explicit port of 5432. Recipient grants refuse a different configured database before invoking the repository. Its column grants allow the account library to lock and recheck live authorization, and allow the repository to modify note content and revisions. It cannot change an existing note's owner, read password verifiers or issue sessions. The reviewed repository obtains the owner from the live grant in the same transaction as the query and explicitly includes that owner in every predicate. Direct SQL executed with the reviewed notes login can see all note rows, so keep that login and the pool within reviewed bootstrap and repository code. [Role grants](../config/postgresql/owner-notes-grants.sql)
 
+## Protected note forms
+
+Create and update use a typed form with the repository's
+`Owner_notes.max_body_bytes` limit. A note can contain 160 ASCII bytes
+or 80 copies of `é` (U+00E9). The server rejects a 161st byte, even a
+trailing space, before writing. The update and delete selectors must be
+canonical positive decimal 64-bit integers. Ownership comes from the
+session. Delete uses the compact form, as it needs only the selectors.
+
+Check the update declaration offline with the installed CLI.
+
+```sh
+dsprout --check-recipient-form --extended --field id:19 --field revision:19 --field body:160 --json
+```
+
+The command checks the declared field sizes. The repository checks note
+content, ownership and revision. Other [compact forms](validation.md#larger-protected-forms)
+keep their 64-byte limit.
+
 ## Composition for an authenticated starter
 
 The example keeps the repository and route extension together in a private Dune library. The optional `dsprout new NAME --authenticated` profile uses this composition:
