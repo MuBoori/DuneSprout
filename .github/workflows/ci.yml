@@ -35,7 +35,7 @@ jobs:
       - name: Native build prerequisites (macOS)
         if: runner.os == 'macOS'
         run: |
-          command -v pkg-config >/dev/null || brew install pkgconf
+          command -v pkgconf >/dev/null || brew install pkgconf
           pkg-config --exists gmp || brew install gmp
       - name: Build qualified native dependencies
         run: |
@@ -64,7 +64,7 @@ jobs:
       - name: Install OCaml dependencies
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then
-            export PATH="$PWD/scripts/pkg-config:$PATH" PKG_CONFIG=dsprout-pkg-config
+            . ./scripts/macos-libpq.sh
             sh test/test_macos_libpq.sh
           fi
           opam install . --deps-only --with-test --yes --no-depexts

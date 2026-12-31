@@ -23,7 +23,7 @@ opam switch create . ocaml-base-compiler.5.5.2 --no-install --yes
 opam repository add framework-local ./config/opam-repository --this-switch --rank=1
 (
   if [ "$(uname -s)" = Darwin ]; then
-    export PATH="$PWD/scripts/pkg-config:$PATH" PKG_CONFIG=dsprout-pkg-config
+    . ./scripts/macos-libpq.sh || exit 1
     sh test/test_macos_libpq.sh || exit 1
   fi
   opam install . --deps-only --with-test --yes
@@ -37,8 +37,10 @@ FRAMEWORK_ENV=development opam exec -- dune exec framework-demo -- serve --port 
 ```
 
 On macOS the [opam Homebrew helper](https://github.com/ocaml/opam-repository/commit/b5b39fec79b1333240ccf86dfeb59598a74f2d0e)
-can put a different libpq first during dependency installation. The wrapper
-restores the provisioned path at query time. It does not change Homebrew or
+can put a different libpq first during dependency installation. Use pkgconf
+and a checkout path containing only letters, digits, underscores, dots, slashes
+and hyphens. The helper selects the provisioned path even when Dune clears
+the environment for a query. It does not change Homebrew or
 the global switch. Stop if the linkage check fails. For a switch built with
 the wrong client, repeat the subshell with `opam reinstall postgresql` in
 place of the install command, then verify the linkage and rebuild consumers.

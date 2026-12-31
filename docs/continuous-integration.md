@@ -75,7 +75,7 @@ This reuses the host switch and does not demonstrate a clean Linux install.
 
 Before testing the applications on macOS, CI puts a competing libpq ahead
 of the provisioned client in a disposable discovery test. It then installs
-the OCaml dependencies using the [scoped selector](../scripts/pkg-config/dsprout-pkg-config).
+the OCaml dependencies using the [scoped selector](../scripts/macos-libpq.sh).
 The [linkage check](../scripts/ci/check-macos-libpq.sh) requires the installed
 binding to load the provisioned client and rejects direct SSL or crypto
 library dependencies on that client. Missing evidence fails revision
