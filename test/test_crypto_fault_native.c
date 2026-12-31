@@ -193,12 +193,16 @@ static void checked_guard_clear(fw_guard *guard)
     if (fault != none)
         atomic_fetch_add(&guard_clears, 1);
     if (fault == rng_drain) {
-        /* The failed native operation and guard teardown have executed. Hold
-         * return to the worker so the caller can cancel and test admission. */
+        /* Guard teardown is complete. The caller may trigger a collection
+         * before releasing this test barrier. Park outside the runtime so
+         * the collector does not need the waiting worker to make progress.
+         * Only the standalone atomic is accessed while the lock is released. */
+        caml_release_runtime_system();
         atomic_store(&cleanup_wait, 1);
         const struct timespec delay = { .tv_nsec = 1000000 };
         while (atomic_load(&cleanup_wait) == 1)
             nanosleep(&delay, NULL);
+        caml_acquire_runtime_system();
     }
 }
 

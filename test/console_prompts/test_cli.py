@@ -103,8 +103,11 @@ def terminal_child(argv, env):
         with tty() as (master, slave):
             flags = fcntl.fcntl(slave, fcntl.F_GETFL)
             attributes = termios.tcgetattr(slave)
+            # Isolate signals without making the child a session leader.
+            # Otherwise reopening stdin can acquire the PTY as its controlling
+            # terminal and Darwin revokes the parent's slave on child exit.
             proc = subprocess.Popen(argv, env=env, stdin=slave, stderr=slave,
-                                    stdout=subprocess.PIPE, start_new_session=True)
+                                    stdout=subprocess.PIPE, process_group=0)
             yield Session(proc, master)
             assert fcntl.fcntl(slave, fcntl.F_GETFL) & os.O_NONBLOCK == flags & os.O_NONBLOCK
             assert termios.tcgetattr(slave) == attributes
@@ -143,8 +146,15 @@ def check_prompt_drain():
     # A PTY can fill before our transcript limit. The child must be able
     # to finish its last terminal write before it closes JSON stdout.
     result = json.dumps(dict(schema_version=1, operation=COMMAND, ok=True))
-    script = "import sys; sys.stderr.write('x'*8192); sys.stderr.flush(); print(sys.argv[1])"
-    with terminal_child([sys.executable, "-c", script, result], None) as active:
+    script = """
+import os, sys
+os.close(os.open(os.ttyname(0), os.O_RDONLY))
+assert os.getpgrp() == os.getpid() and os.getsid(0) != os.getpid()
+sys.stderr.write("x" * 8192)
+sys.stderr.flush()
+print(sys.argv[1])
+"""
+    with terminal_child([sys.executable, "-I", "-S", "-c", script, result], None) as active:
         active.finish(0)
         assert active.transcript == b"x" * 8192
 
