@@ -20,8 +20,8 @@ JOBS = {"ci.yml": (LINUX, MAC), "pull-request.yml": (INSTALL,)}
 ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
 STARTER = "Installed default starter and typed configuration on Linux"
 RESTORE = (
-    "Restore authenticated starter and recover interrupted worker (dev)",
-    "Restore authenticated starter and recover interrupted worker (release)",
+    "Restore starter and verify private workflow recovery (dev)",
+    "Restore starter and verify private workflow recovery (release)",
 )
 COMMON = (
     "Inventory provisioned native files",

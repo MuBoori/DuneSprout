@@ -32,6 +32,23 @@ def worker(app):
     return command, settings
 
 
+def worker_once(app):
+    command, settings = worker(app)
+    return subprocess.run(command, env=settings, capture_output=True, text=True,
+                          timeout=20, check=True).stdout
+
+
+def recover_worker(app):
+    # The durable lease survives interruption. Retry empty polls only.
+    deadline = time.monotonic() + 45
+    while True:
+        reply = worker_once(app)
+        if "done" in reply:
+            return
+        assert "empty" in reply and time.monotonic() < deadline
+        time.sleep(1)
+
+
 def crash_before_commit(app):
     # Hold the fixture effect table while the worker claims a lease. Kill
     # only the child we started, once PostgreSQL confirms it reached INSERT.
@@ -108,11 +125,6 @@ def drill(mode, app, transfer):
     assert psql("ADMIN", "SELECT count(*) FROM pg_tables WHERE schemaname='public'") == "0"
     psql("ADMIN", """CREATE ROLE framework_owner_notes LOGIN; CREATE ROLE framework_queue_worker LOGIN;
         GRANT CONNECT ON DATABASE framework_test TO framework_owner_notes, framework_queue_worker""")
-    command, settings = worker(app)
-
-    def once():
-        return subprocess.run(command, env=settings, capture_output=True, text=True,
-                              timeout=20, check=True).stdout
 
     if mode == "backup":
         if any(transfer.iterdir()):
@@ -130,7 +142,7 @@ def drill(mode, app, transfer):
         psql("MIGRATION", """INSERT INTO fw_owner_notes(owner_id,revision,body)
             SELECT id,1,'synthetic note ' || id FROM fw_accounts""")
         key = execute(app, producer, "commit", **runtime).strip()
-        assert "done" in once()
+        assert "done" in worker_once(app)
         execute(app, producer, "standalone", **runtime)
         crash_before_commit(app)
         assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE active AND state=1 AND attempt=1") == "1"
@@ -152,17 +164,10 @@ def drill(mode, app, transfer):
         AND NOT has_column_privilege('framework_owner_notes','fw_native_receipts','work_item_id','INSERT')
         AND NOT has_table_privilege('framework_queue_worker','fw_owner_notes','SELECT')""") == "t"
     execute(app, producer, "status", key, **runtime)
-    # The durable lease survives restoration. Retry empty polls only.
-    deadline = time.monotonic() + 45
-    while True:
-        reply = once()
-        if "done" in reply:
-            break
-        assert "empty" in reply and time.monotonic() < deadline
-        time.sleep(1)
+    recover_worker(app)
     recovered = snapshot(executable)
     execute(app, producer, "replay", **runtime)
-    assert "empty" in once()
+    assert "empty" in worker_once(app)
     final = snapshot(executable)
     assert recovered == final, "duplicate dispatch changed durable state"
     assert final["manifest"] == before["manifest"]

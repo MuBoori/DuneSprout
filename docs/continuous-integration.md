@@ -83,6 +83,9 @@ and release suites, dependency audits, installed consumers and a clean
 Linux install. Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
 in both profiles. Linux must also pass the [PostgreSQL restore and worker
 recovery drill](verification/restore-drill.md) independently in both profiles.
+Each run includes a separate, two-account test that follows the accepted
+edit through a worker crash, receipt and session revocation. Earlier
+restore-only runs do not satisfy this requirement.
 An earlier successful job retained during a partial retry counts only for the same revision.
 The install run must use manual dispatch because the pull request event
 can check out a synthetic merge with a different archive digest.

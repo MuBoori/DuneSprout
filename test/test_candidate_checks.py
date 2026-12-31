@@ -123,7 +123,7 @@ class Candidate(unittest.TestCase):
             for index, label in (
                 (0, f"Verify controlled PQ client cutover ({profile})"),
                 (1, f"Verify controlled PQ client cutover ({profile})"),
-                (0, f"Restore authenticated starter and recover interrupted worker ({profile})"),
+                (0, f"Restore starter and verify private workflow recovery ({profile})"),
             ):
                 page = deepcopy(self.page)
                 job = page["jobs"][index]
@@ -131,9 +131,18 @@ class Candidate(unittest.TestCase):
                 with self.subTest(runner=job["name"], label=label), self.assertRaises(ValueError):
                     gate["verify"](SHA, self.source, 1, self.run, page)
 
+    def test_standalone_restore_no_longer_covers_the_private_workflow(self):
+        for profile in ("dev", "release"):
+            page = deepcopy(self.page)
+            for step in page["jobs"][0]["steps"]:
+                if step["name"] == f"Restore starter and verify private workflow recovery ({profile})":
+                    step["name"] = f"Restore authenticated starter and recover interrupted worker ({profile})"
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                gate["verify"](SHA, self.source, 1, self.run, page)
+
     def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
         for profile in ("dev", "release"):
-            name = f"Restore authenticated starter and recover interrupted worker ({profile})"
+            name = f"Restore starter and verify private workflow recovery ({profile})"
             page = deepcopy(self.page)
             linux, mac = page["jobs"]
             linux["steps"] = [step for step in linux["steps"] if step["name"] != name]

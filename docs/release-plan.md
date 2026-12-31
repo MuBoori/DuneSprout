@@ -97,7 +97,8 @@ The P0 references preserve the original release checklist identifiers.
    [disposable restore drill](verification/restore-drill.md) on a generated authenticated
    starter, synthetic accounts, separate roles and a fresh database. Capture
    pre-failure and restored counts, the manifest checksum, job status and
-   receipt uniqueness. Test [migration recovery](postgresql.md) without
+   receipt uniqueness. Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
+   with competing edits and a second account through sign-out. Test [migration recovery](postgresql.md) without
    automatically retrying `commit_unknown`.
 4. **Refresh the native dependency as soon as a reviewed release is available.**
    Keep the [interim backports](dependency-audit.md) until the replacement passes qualification.

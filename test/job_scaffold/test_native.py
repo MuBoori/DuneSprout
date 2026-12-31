@@ -57,7 +57,7 @@ def database(app):
 def register(app, profile):
     cli=app/'_build/default/bootstrap/main.exe'
     def inspect():
-        execute(app,'dune','build','--root','.','--profile',profile,'@all','@runtest')
+        execute(app,'dune','build','-j','1','--root','.','--profile',profile,'@all','@runtest')
         return json.loads(execute(app,cli,'inspect','--json'))['data']
     empty=inspect()
     assert not empty['jobs'] and not any(c['name']=='queue:work' for c in empty['commands'])

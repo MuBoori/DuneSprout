@@ -10,15 +10,20 @@ each profile as a separate Linux step after its full build and suite.
 
 ```sh
 opam exec --root .opam-root --switch . -- dune build -j 1 bin/framework_grant.exe
-opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_restore.py --profile dev
-opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_restore.py --profile release
+opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_private.py --profile dev
+opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_private.py --profile release
 ```
 
 Each run installs the selected profile, generates an application and
-registers the same typed job used by the installed starter tests.
-The test harness creates two successive clusters with fsync enabled
-and private Unix sockets. Each cluster has distinct migration, account,
-setup, producer and worker roles.
+registers the same typed job used by the installed starter tests. Three
+successive clusters use fsync, private Unix sockets and distinct migration,
+account, setup, producer and worker roles. The app installation is shared.
+Each cluster starts empty.
+
+## Backup and replay
+
+The [restore test](../../test/job_scaffold/check_restore.py) uses the first
+two clusters. Run it alone with the same profile flag to diagnose a failure.
 
 1. Apply the registered migrations and grants, create two synthetic
    accounts and private notes, then complete one job.
@@ -43,6 +48,35 @@ effect counts are both two. The reported interval begins immediately before
 restore and includes lease expiry and replay. It excludes provisioning and
 backup creation. The dump digest checks accidental changes inside this
 private fixture. It provides no independent authentication of a backup.
+
+## Private submission through sign-out
+
+The [third cluster](../../test/job_scaffold/check_private.py) runs an isolated
+test application on a loopback port. Its [migration](../../test/job_scaffold/private/m20261231020000_add_note_review.ml)
+adds a nullable, unique job ID to each note. The default starter is unchanged.
+The [page](../../test/job_scaffold/private/owner_notes_browser.ml) offers
+one submission per draft. The [repository](../../test/job_scaffold/private/note_review.ml)
+checks the same rule on a fresh owner-scoped row inside the recipient transaction.
+
+1. Sign in as two preprovisioned users. Deny the anonymous credentials after
+   login. Create a draft, then reject another owner's submission, an invalid
+   CSRF token and an extra owner field. Check the draft and job counts.
+2. Withhold the producer's update privilege on the new column. Require
+   the failed write to leave no job, item, effect or receipt. Grant that
+   single column and race two submissions of the same form. Require one
+   redirect and one denial. Match the winning edit to its job.
+3. Require a pending receipt, no offered update and denials for both a
+   stale revision and a repeated action using the current revision. Kill
+   the worker while its effect is blocked. Check the same conditions again.
+4. Restart a worker and wait for lease recovery. Require one effect and
+   one matching receipt, an empty subsequent poll and one visible receipt
+   for the owner. The other user must see neither the body nor its status
+   at any stage. Replay the signed-out session on a read and a write.
+   Require both to fail and the durable counts to stay unchanged.
+
+This exercise uses development cookies, an HTTP test client and synthetic
+records. It does not expose private routes on the PQ listener. Repeat it
+with the controlled client and authenticated handoff on approved staging.
 
 ## Remaining evidence
 
