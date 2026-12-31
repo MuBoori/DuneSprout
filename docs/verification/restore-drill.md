@@ -114,13 +114,43 @@ This exercise uses development cookies, an HTTP test client and synthetic
 records. It does not expose private routes on the PQ listener. Repeat it
 with the controlled client and authenticated handoff on approved staging.
 
+## Migration recovery decisions
+
+These decisions cover the four migrations in the restored starter and the
+additional migration in the private submission fixture. Verify the actual
+versions and checksums in the compiled manifest. A deployment can choose a
+later unused job storage version before first applying it.
+
+| Version and definition | Risk on reversal | Recovery for a populated database |
+| --- | --- | --- |
+| [20261204010000 · create_account_login](../../database/migrations/m20261204010000_create_account_login.ml) | The down migration drops accounts, sessions and quotas. | Keep the authentication schema. Restore only compatible application code. Repair schema drift in a subsequent reviewed migration, then verify grants, sign-in, quotas and revocation. |
+| [20261204035959 · add_recipient_session_lock](../../database/migrations/m20261204035959_add_recipient_session_lock.ml) | No down migration. | Retain the nullable `recipient_lock` column and its ledger entry. Stop incompatible session writers. Add a corrective migration if the definition needs to change and recheck concurrent sign-in and logout before resuming. |
+| [20261205020000 · create_owner_notes](../../database/migrations/m20261205020000_create_owner_notes.ml) | The down migration drops private notes. | Keep the rows, owner reference and revision. Recheck ownership, competing edits and the other account's denial after repair. |
+| [20261205020001 · create_native_jobs](../../bin/app_auth_template.ml) | No down migration. Losing job or receipt history can repeat completed work. | Stop producers. Reconcile pending leases and receipts with a compatible worker. Preserve the registered job versions while work remains. Set `retain_storage = true` in the generated manifest before retiring the last job. Verify the same storage version and checksum remain in the compiled manifest. |
+| [20261231020000 · add_note_review](../../test/job_scaffold/private/m20261231020000_add_note_review.ml) | Dropping `review_job_id` loses the link between the accepted edit and its receipt. | Keep the link and disable submissions until each accepted edit is reconciled. Require one matching receipt and no duplicate effect after replay. |
+
+Before a change, save the reviewed manifest and a verified recovery point.
+If a migration result is uncertain, stop writes and follow the
+[ledger reconciliation procedure](../postgresql.md) on a fresh connection.
+Compare the observed prefix, checksums and schema with the saved evidence.
+If they disagree, keep the target isolated for review. Never rewrite a
+ledger row or edit an applied migration to force a match.
+
+For a forward repair, generate a new migration, review the typed changes,
+register it explicitly and build the manifest. Pin the next version and
+checksum in a preview on a restored copy. Repeat the affected checks
+above, including the [overlap test](../postgresql.md#rolling-release-qualification)
+where two application versions must coexist. Obtain separate authorization
+for any live change. If recovery requires an earlier snapshot, reconcile
+later account revocations and external effects independently before replay.
+
 ## Remaining evidence
 
 Run on the candidate Linux host under approved recovery objectives. Rehearse
 the actual backup custody and key rotation process, measure data loss and
 end-to-end recovery time, test restoration of real deployment grants and
-verify cross-account isolation through the qualified ingress. Review
-forward repair for irreversible migrations. A known completed operation
+verify cross-account isolation through the qualified ingress. Rehearse
+the migration decisions above with the exact deployed manifest. A known completed operation
 in this test does not authorize retry of an uncertain commit. For
 `commit_unknown`, reconcile current ledger or operation status with
 authorized reads before considering a new action.
