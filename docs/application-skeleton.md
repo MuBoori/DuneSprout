@@ -318,8 +318,12 @@ switch, PostgreSQL binaries in `PG_BINDIR`, and an installed Chrome or Chromium:
 
 ```sh
 opam exec --root .opam-root --switch . -- \
-  python3 -B test/application_skeleton/test_authenticated.py --profile release
+  python3 -B test/application_skeleton/test_authenticated.py --profile release --both
 ```
+
+Use `--both` for the server-rendered starter and the optional JavaScript
+frontend, `--frontend` for just the latter, or omit both flags for the
+server-rendered starter. Repeat with `--profile dev` for development.
 
 Every generated project includes an `AGENTS.md` with its offline discovery commands, role boundaries and migration recovery workflow. The file is included in the deterministic generator preview.
 

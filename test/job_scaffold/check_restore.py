@@ -222,7 +222,7 @@ def drill(mode, app, transfer):
         first = enroll(executable, "first@example.test")
         enroll(executable, "second@example.test")
         psql("MIGRATION", """INSERT INTO fw_owner_notes(owner_id,revision,body)
-            SELECT id,1,'synthetic note ' || id FROM fw_accounts""")
+            SELECT id,1,rpad('synthetic note ' || id,160,'x') FROM fw_accounts""")
         key = execute(app, producer, "commit", **runtime).strip()
         assert "done" in worker_once(app)
         execute(app, producer, "standalone", **runtime)
@@ -236,6 +236,7 @@ def drill(mode, app, transfer):
             page = wire.clean(wire.request(port, "GET", PAGE, pair=owner), 200)
             fields = dict(wire.Form(page).fields)
             assert fields["revision"] == "1" and fields["_token"] == owner["csrf"]
+            assert len(fields["body"].encode()) == 160
             form = {"_token": owner["csrf"], "id": fields["id"], "revision": "1", "body": "Stale edit"}
             anonymous = wire.pair_redirect(wire.request(port, "GET", "/login"), "/login")
             assert session_counts() == "2|1|2"
@@ -277,7 +278,8 @@ def drill(mode, app, transfer):
         fresh = signin(port, *first)
         assert session_counts() == "1|1|1"
         page = wire.clean(wire.request(port, "GET", PAGE, pair=fresh), 200)
-        assert dict(wire.Form(page).fields)["id"] == form["id"]
+        fields = dict(wire.Form(page).fields)
+        assert fields["id"] == form["id"] and len(fields["body"].encode()) == 160
         logout(port, fresh)
         assert session_counts() == "0|0|0"
     assert snapshot(executable) == before, "session replay changed durable data"

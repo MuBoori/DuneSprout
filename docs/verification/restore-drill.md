@@ -119,18 +119,21 @@ one submission per draft. The [repository](../../test/job_scaffold/private/note_
 checks the same rule on a fresh owner-scoped row inside the recipient transaction.
 
 1. Sign in as two preprovisioned users. Deny the anonymous credentials after
-   login. Create a draft, then reject another owner's submission, an invalid
-   CSRF token and an extra owner field. Check the draft and job counts.
+   login. Create a 160-byte draft. Reject 161-byte creation and edits,
+   another owner's submission, an invalid CSRF token and an extra owner
+   field. Check the draft and job counts.
 2. Withhold the producer's update privilege on the new column. Require
    the failed write to leave no job, item, effect or receipt. Grant that
-   single column and race two submissions of the same form. Require one
+   single column and race two full-size submissions of the same form, one
+   ASCII and one multibyte. Require one
    redirect and one denial. Match the winning edit to its job.
 3. Require a pending receipt, no offered update and denials for both a
    stale revision and a repeated action using the current revision. Kill
    the worker while its effect is blocked. Check the same conditions again.
 4. Restart a worker and wait for lease recovery. Require one effect and
    one matching receipt, an empty subsequent poll and one visible receipt
-   for the owner. The other user must see neither the body nor its status
+   for the owner. Group submitted notes by receipt status so the label never
+   takes bytes away from the note. The other user must see neither the body nor its status
    at any stage. Replay the signed-out session on a read and a write.
    Require both to fail and the durable counts to stay unchanged.
 

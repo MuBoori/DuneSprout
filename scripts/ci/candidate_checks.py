@@ -21,8 +21,8 @@ ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
 MAC_LIBPQ = "Verify macOS PostgreSQL binding linkage"
 STARTER = "Installed default starter and typed configuration on Linux"
 ACCOUNT = (
-    "Native account browser (dev)",
-    "Native account browser (release)",
+    "Native account browser and installed note forms (dev)",
+    "Native account browser and installed note forms (release)",
     "Installed account and HTTP consumers (dev)",
     "Installed account and HTTP consumers (release)",
 )

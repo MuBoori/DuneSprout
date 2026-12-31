@@ -17,8 +17,8 @@ import test_account_wire as wire
 
 
 UPDATE = PAGE + "/update"
-DRAFT = "Private first draft"
-EDITS = ["First private submission", "Second private submission"]
+DRAFT = "Private first draft".ljust(160, "d")
+EDITS = ["First private submission".ljust(160, "a"), "é" * 80]
 
 
 def assert_rows(revision, jobs, receipts, body):
@@ -51,6 +51,8 @@ def exercise(app, port, first, second):
         assert ("post", UPDATE) not in wire.Form(raw).forms
         wire.clean(post(other, id=target["id"], revision=revision, body="Wrong owner"), 403)
 
+    assert all(len(value.encode()) == 160 for value in (DRAFT, *EDITS))
+    wire.clean(post(owner, PAGE + "/create", body=DRAFT + " "), 422)
     wire.clean(post(owner, PAGE + "/create", body=DRAFT), 303, PAGE)
     draft = page(owner)
     parsed = wire.Form(draft)
@@ -59,6 +61,7 @@ def exercise(app, port, first, second):
     target = {"id": fields["id"], "revision": fields["revision"]}
     assert target["revision"] == "1" and fields["_token"] == owner["csrf"]
     isolated("1")
+    wire.clean(post(owner, **target, body=EDITS[1] + "x"), 422)
     wire.clean(post(owner, **target, body="Rejected", _token=other["csrf"]), 403)
     wire.clean(post(owner, **target, body="Rejected", owner_id="1"), 422)
     assert_rows(1, 0, 0, DRAFT)

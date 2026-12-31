@@ -106,16 +106,21 @@ python3 -I scripts/ci/candidate_checks.py "$REVISION" \
   --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN"
 ```
 
-The command reads GitHub metadata and the clean installation job log. It
+The command reads GitHub metadata and both Linux job logs. It
 prints JSON only on success. It requires both platforms, the development
 and release suites, dependency audits, installed consumers and a clean
 Linux install. Both platforms must run compiled discovery before each full
-build. Linux must also pass the explicit native `@test/account_browser` gate
-and the independently installed account and HTTP consumers in development
-and release. The [browser step](../scripts/ci/account-browser.sh) uses the
+build. Linux must also pass the native `@test/account_browser` and
+`@test/owner_notes/browser` gates, both installed note applications and
+the independently installed account and HTTP consumers in development and
+release. The [browser step](../scripts/ci/account-browser.sh) uses the
 runner's Chrome, disposable profiles and a separate Python environment
 with the [driver wheel pinned by digest](../scripts/ci/browser-requirements.txt).
-A missing browser or driver fails the step. These tests use loopback HTTP
+A missing browser or driver fails the step. The two generated apps share
+one generator installation per profile. Each has separate deployment files,
+browser profiles and databases. The browser checks submit the full
+[160-byte note](owner-notes.md#protected-note-forms) and reject oversized
+edits before verifying the saved text. These tests use loopback HTTP
 and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
 
 Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)

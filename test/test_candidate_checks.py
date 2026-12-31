@@ -193,9 +193,18 @@ class Candidate(unittest.TestCase):
                 with self.subTest(profile=profile, old=old), self.assertRaises(ValueError):
                     gate["verify"](SHA, self.source, 1, self.run, page)
 
+    def test_account_only_browser_evidence_cannot_qualify_note_forms(self):
+        for profile in ("dev", "release"):
+            page = deepcopy(self.page)
+            for step in page["jobs"][0]["steps"]:
+                if step["name"] == f"Native account browser and installed note forms ({profile})":
+                    step["name"] = f"Native account browser ({profile})"
+            with self.subTest(profile=profile), self.assertRaises(ValueError):
+                gate["verify"](SHA, self.source, 1, self.run, page)
+
     def test_linux_browser_and_installed_consumers_must_both_run(self):
         for profile in ("dev", "release"):
-            for check in ("Native account browser", "Installed account and HTTP consumers"):
+            for check in ("Native account browser and installed note forms", "Installed account and HTTP consumers"):
                 label = f"{check} ({profile})"
                 page = deepcopy(self.page)
                 linux, mac = page["jobs"]
