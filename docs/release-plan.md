@@ -85,7 +85,7 @@ The P0 references preserve the original release checklist identifiers.
    installed generators. Separately built worker probes and current native
    and bytecode consumers passed on disposable PostgreSQL. The hosted
    [matrix and install](verification/production-preflight.md#verified-ci-revision)
-   passed on `6ea78b6`. Repeat on the release candidate.
+   passed on `bba3bac`. Repeat on the release candidate.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
 2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md#cutover-with-active-reads)
    checks enrolled peers and retires active reads during client and server
@@ -99,7 +99,9 @@ The P0 references preserve the original release checklist identifiers.
    [disposable restore drill](verification/restore-drill.md) on a generated authenticated
    starter, synthetic accounts, separate roles and a fresh database. Capture
    pre-failure and restored counts, the manifest checksum, job status and
-   receipt uniqueness. Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
+   receipt uniqueness. Require [session reconciliation](verification/restore-drill.md#offline-session-reconciliation)
+   and denial of credentials revoked after backup before reopening.
+   Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
    with competing edits and a second account through sign-out. Test [migration recovery](postgresql.md) without
    automatically retrying `commit_unknown`.
 4. **Refresh the native dependency as soon as a reviewed release is available.**

@@ -27,8 +27,8 @@ ACCOUNT = (
     "Installed account and HTTP consumers (release)",
 )
 RESTORE = (
-    "Restore starter and verify private workflow recovery (dev)",
-    "Restore starter and verify private workflow recovery (release)",
+    "Restore starter, reject stale sessions and verify private workflow recovery (dev)",
+    "Restore starter, reject stale sessions and verify private workflow recovery (release)",
 )
 COMMON = (
     "Verify compiled discovery (dev)",

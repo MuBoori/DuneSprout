@@ -30,13 +30,21 @@ two clusters. Run it alone with the same profile flag to diagnose a failure.
 2. Dispatch a second operation. Hold the effect table lock until PostgreSQL
    confirms that the worker is waiting to insert. Kill only the worker
    child. Require a claimed job, one effect and one receipt.
-3. Dump as the migration role into a private temporary directory. Stop the
-   first cluster. Create a fresh role set and restore the dump into an
-   empty database in one transaction.
-4. Check the applied migration manifest and compare ordered row digests
+3. Sign in and save an edit form. Open a second, anonymous session.
+   Confirm that the offline procedure rejects a populated session table.
+   Dump as the migration role into a private temporary directory with
+   `--exclude-table-data=public.fw_sessions`. Sign out after the snapshot,
+   check that the old cookie is denied, then stop the first cluster.
+4. Restore into an empty database in one transaction under fresh roles.
+   Check the applied migration manifest and compare ordered row digests
    for all seven tracked relations. Check that the producer cannot write
    receipts or effects and the worker cannot insert jobs or read notes.
-5. Verify the first receipt. Poll for work until the second lease expires.
+5. Reconcile the empty session table as described below. Require HTTP 403
+   for the old private read, saved edit and anonymous login form. Sign in
+   again, read the original note and sign out. Require zero sessions,
+   a zero physical count and unchanged durable rows. The test transfers
+   synthetic credentials and cookie pairs between clusters in memory.
+6. Verify the first receipt. Poll for work until the second lease expires.
    Require exactly one matching receipt and effect for each operation.
    Re-submit the completed operation with its original key, require a
    successful terminal status and prove no tracked rows changed.
@@ -48,6 +56,34 @@ effect counts are both two. The reported interval begins immediately before
 restore and includes lease expiry and replay. It excludes provisioning and
 backup creation. The dump digest checks accidental changes inside this
 private fixture. It provides no independent authentication of a backup.
+
+## Offline session reconciliation
+
+A complete database snapshot can restore an authenticated session that
+the owner revoked after backup. The preprovisioned starter drill keeps
+the session table definition, sequence and grants but excludes its rows.
+The gate still contains the old count. Never start the app or worker in
+this intermediate state.
+
+The [offline SQL](../../config/postgresql/restore-empty-sessions.sql)
+applies only to the reviewed starter schema and role layout in this drill.
+Use a fresh isolated target, a trusted archive, a private socket and the
+non-superuser migration owner. Keep other clients disconnected and revoke
+database CONNECT from PUBLIC and all other non-superuser logins before
+restoration. The drill deliberately leaves one unused role enabled to
+test refusal, then removes its access. Run the script in a fresh
+`psql -X -v ON_ERROR_STOP=1` session after verifying the restored manifest.
+It locks the session tables and refuses unexpected gate settings or any
+session rows. It resets only the physical count. Check the clock floor,
+sequence and quota gates against the backup before granting runtime access.
+On error keep the target isolated and investigate. Do not clear a live table.
+
+The drill covers neither physical backups nor applications with extra
+session dependencies such as flash or recovery tokens. Require a separate
+review for those layouts. Before any real reopening, reconcile account
+disables, credential changes, role revocations and client trust changes
+since the backup against independently retained records. An empty session
+table alone cannot establish that restored credentials remain authorized.
 
 ## Private submission through sign-out
 

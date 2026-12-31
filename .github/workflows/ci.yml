@@ -121,7 +121,7 @@ jobs:
         run: |
           opam exec -- python3 -B test/test_account_install.py --profile dev
           opam exec -- python3 -B test/test_http_consumer.py --profile dev
-      - name: Restore starter and verify private workflow recovery (dev)
+      - name: Restore starter, reject stale sessions and verify private workflow recovery (dev)
         if: runner.os == 'Linux'
         timeout-minutes: 12
         env:
@@ -156,7 +156,7 @@ jobs:
         run: |
           opam exec -- python3 -B test/test_account_install.py --profile release
           opam exec -- python3 -B test/test_http_consumer.py --profile release
-      - name: Restore starter and verify private workflow recovery (release)
+      - name: Restore starter, reject stale sessions and verify private workflow recovery (release)
         if: runner.os == 'Linux'
         timeout-minutes: 12
         env:

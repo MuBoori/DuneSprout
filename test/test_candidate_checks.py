@@ -125,7 +125,7 @@ class Candidate(unittest.TestCase):
                 (1, f"Verify controlled PQ client cutover ({profile})"),
                 (0, f"Verify compiled discovery ({profile})"),
                 (1, f"Verify compiled discovery ({profile})"),
-                (0, f"Restore starter and verify private workflow recovery ({profile})"),
+                (0, f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})"),
             ):
                 page = deepcopy(self.page)
                 job = page["jobs"][index]
@@ -133,14 +133,16 @@ class Candidate(unittest.TestCase):
                 with self.subTest(runner=job["name"], label=label), self.assertRaises(ValueError):
                     gate["verify"](SHA, self.source, 1, self.run, page)
 
-    def test_standalone_restore_no_longer_covers_the_private_workflow(self):
+    def test_older_restore_steps_are_insufficient(self):
         for profile in ("dev", "release"):
-            page = deepcopy(self.page)
-            for step in page["jobs"][0]["steps"]:
-                if step["name"] == f"Restore starter and verify private workflow recovery ({profile})":
-                    step["name"] = f"Restore authenticated starter and recover interrupted worker ({profile})"
-            with self.subTest(profile=profile), self.assertRaises(ValueError):
-                gate["verify"](SHA, self.source, 1, self.run, page)
+            for old in ("Restore starter and verify private workflow recovery",
+                        "Restore authenticated starter and recover interrupted worker"):
+                page = deepcopy(self.page)
+                for step in page["jobs"][0]["steps"]:
+                    if step["name"] == f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})":
+                        step["name"] = f"{old} ({profile})"
+                with self.subTest(profile=profile, old=old), self.assertRaises(ValueError):
+                    gate["verify"](SHA, self.source, 1, self.run, page)
 
     def test_linux_browser_and_installed_consumers_must_both_run(self):
         for profile in ("dev", "release"):
@@ -162,7 +164,7 @@ class Candidate(unittest.TestCase):
 
     def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
         for profile in ("dev", "release"):
-            name = f"Restore starter and verify private workflow recovery ({profile})"
+            name = f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})"
             page = deepcopy(self.page)
             linux, mac = page["jobs"]
             linux["steps"] = [step for step in linux["steps"] if step["name"] != name]

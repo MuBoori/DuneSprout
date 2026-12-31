@@ -3,12 +3,12 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
-import secrets
 import subprocess
 import sys
 from unittest.mock import patch
 
 import check_restore
+from check_restore import PAGE, enroll, signin
 from test_native import HERE, ROOT, execute, repin
 from test_account_catalog import cli, psql, require_owned_environment
 from test_authenticated import generate_auth
@@ -16,27 +16,9 @@ from test_generator import installed
 import test_account_wire as wire
 
 
-PAGE = "/account/notes"
 UPDATE = PAGE + "/update"
 DRAFT = "Private first draft"
 EDITS = ["First private submission", "Second private submission"]
-
-
-def enroll(exe, email):
-    password = secrets.token_urlsafe(24)
-    settings = wire.environment("test", FRAMEWORK_ACCOUNT_SETUP_DATABASE_URL=os.environ["FRAMEWORK_TEST_SETUP_URI"])
-    subprocess.run([exe, "account:setup", email], input=password.encode(), env=settings,
-                   capture_output=True, timeout=20, check=True)
-    return email, password
-
-
-def signin(port, email, password):
-    pair = wire.pair_redirect(wire.request(port, "GET", "/login"), "/login")
-    credentials = {"email": email, "password": password, "_token": pair["csrf"]}
-    active = wire.pair_redirect(wire.request(port, "POST", "/login", form=credentials, pair=pair), "/account")
-    assert all(pair[key] != active[key] for key in pair)
-    wire.clean(wire.request(port, "GET", PAGE, pair=pair), 403)
-    return active
 
 
 def assert_rows(revision, jobs, receipts, body):
@@ -141,10 +123,7 @@ def drill(app):
         AND NOT has_column_privilege('framework_owner_notes','fw_native_receipts','work_item_id','INSERT')""") == "t"
     first = enroll(exe, "first@example.test")
     second = enroll(exe, "second@example.test")
-    env = wire.environment("test", FRAMEWORK_ASSET_ROOT=str(app / "public"),
-                           FRAMEWORK_ACCOUNTS_DATABASE_URL=os.environ["FRAMEWORK_TEST_ACCOUNT_URI"],
-                           FRAMEWORK_OWNER_NOTES_DATABASE_URL=check_restore.login("framework_owner_notes"))
-    with wire.server("--port=0", env=env, exe=exe, cwd=app) as port:
+    with check_restore.server(app) as port:
         exercise(app, port, first, second)
     print("Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.")
 
