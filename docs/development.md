@@ -21,11 +21,27 @@ export OPAMROOT="$PWD/.opam-root"
 opam init --bare --no-setup --yes
 opam switch create . ocaml-base-compiler.5.5.2 --no-install --yes
 opam repository add framework-local ./config/opam-repository --this-switch --rank=1
-opam install . --deps-only --with-test --yes
+(
+  if [ "$(uname -s)" = Darwin ]; then
+    export PATH="$PWD/scripts/pkg-config:$PATH" PKG_CONFIG=dsprout-pkg-config
+    sh test/test_macos_libpq.sh || exit 1
+  fi
+  opam install . --deps-only --with-test --yes
+)
+if [ "$(uname -s)" = Darwin ]; then
+  opam exec -- sh scripts/ci/check-macos-libpq.sh
+fi
 opam exec -- dune build @all
 opam exec -- dune runtest --force
 FRAMEWORK_ENV=development opam exec -- dune exec framework-demo -- serve --port 8080
 ```
+
+On macOS the [opam Homebrew helper](https://github.com/ocaml/opam-repository/commit/b5b39fec79b1333240ccf86dfeb59598a74f2d0e)
+can put a different libpq first during dependency installation. The wrapper
+restores the provisioned path at query time. It does not change Homebrew or
+the global switch. Stop if the linkage check fails. For a switch built with
+the wrong client, repeat the subshell with `opam reinstall postgresql` in
+place of the install command, then verify the linkage and rebuild consumers.
 
 On Linux, provision native dependencies before installing the OCaml `postgresql` binding. The provisioner adds the final libpq directory to the linker flags in `libpq.pc`. This lets programs load the pinned library even when a child process clears `LD_LIBRARY_PATH`. If you have an older Linux installation, provision fresh prefixes and rebuild the binding against the new pkg-config metadata. The crypto executables also carry runtime search paths for their qualified OpenSSL and Argon2 libraries.
 

@@ -153,6 +153,13 @@ class Candidate(unittest.TestCase):
                 with self.subTest(label=label), self.assertRaises(ValueError):
                     gate["verify"](SHA, self.source, 1, self.run, page)
 
+    def test_mac_requires_verified_postgresql_linkage(self):
+        mac = self.page["jobs"][1]
+        label = "Verify macOS PostgreSQL binding linkage"
+        mac["steps"] = [step for step in mac["steps"] if step["name"] != label]
+        with self.assertRaises(ValueError):
+            self.check()
+
     def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
         for profile in ("dev", "release"):
             name = f"Restore starter and verify private workflow recovery ({profile})"

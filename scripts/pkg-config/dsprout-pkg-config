@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run after opam has applied package-specific PKG_CONFIG_PATH changes.
+# Keep PKG_CONFIG itself a single fixed name for the binding's shell probe.
+set -eu
+lib=$(cd "${PG_BINDIR:?}/../lib" && pwd -P)
+test -f "$lib/pkgconfig/libpq.pc"
+export PKG_CONFIG_PATH="$lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+test "$(pkg-config --variable=libdir libpq)" = "$lib" || {
+  echo "Expected the provisioned PostgreSQL client" >&2
+  exit 1
+}
+exec pkg-config "$@"

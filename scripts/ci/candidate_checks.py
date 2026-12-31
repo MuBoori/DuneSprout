@@ -18,6 +18,7 @@ MAC = "check (macos-latest)"
 INSTALL = "Clean Linux install"
 JOBS = {"ci.yml": (LINUX, MAC), "pull-request.yml": (INSTALL,)}
 ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
+MAC_LIBPQ = "Verify macOS PostgreSQL binding linkage"
 STARTER = "Installed default starter and typed configuration on Linux"
 ACCOUNT = (
     "Native account browser (dev)",
@@ -66,12 +67,12 @@ COMMON = (
 )
 REQUIRED = {
     LINUX: (*COMMON, ADVISORIES, STARTER, *ACCOUNT, *RESTORE),
-    MAC: COMMON,
+    MAC: (*COMMON, MAC_LIBPQ),
     INSTALL: (ADVISORIES, "Build and verify the tracked candidate in a fresh x86-64 container",
               "Record Linux installation digests"),
 }
 OPTIONAL_SKIPS = {
-    LINUX: {"Native build prerequisites (macOS)"},
+    LINUX: {"Native build prerequisites (macOS)", MAC_LIBPQ},
     MAC: {ADVISORIES, STARTER, *ACCOUNT, *RESTORE, "Native build prerequisites (Linux)"},
     INSTALL: set(),
 }

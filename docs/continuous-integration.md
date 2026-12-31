@@ -73,6 +73,14 @@ This reuses the host switch and does not demonstrate a clean Linux install.
 
 ## Full checks and release evidence
 
+Before testing the applications on macOS, CI puts a competing libpq ahead
+of the provisioned client in a disposable discovery test. It then installs
+the OCaml dependencies using the [scoped selector](../scripts/pkg-config/dsprout-pkg-config).
+The [linkage check](../scripts/ci/check-macos-libpq.sh) requires the installed
+binding to load the provisioned client and rejects direct SSL or crypto
+library dependencies on that client. Missing evidence fails revision
+verification. See [local setup and repair](development.md#new-checkout).
+
 [Framework checks](../.github/workflows/ci.yml) runs on pushes to main,
 version tags matching `v*` and manual dispatch. It retains the Linux and
 macOS matrix, advisory and dependency checks, installed consumers, native
