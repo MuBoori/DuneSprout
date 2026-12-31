@@ -4,10 +4,36 @@
 
 This record covers the [initial CI repair](https://github.com/MuBoori/DuneSprout/pull/3),
 the [test fixes](https://github.com/MuBoori/DuneSprout/pull/4) and the
-separate local development branch. Each result applies only to the revision
+subsequent work on review branches. Each result applies only to the revision
 tested. No release artifact has been selected or signed.
 
 ## Verified CI revision
+
+The [combined source](https://github.com/MuBoori/DuneSprout/commit/6ea78b6541e55fb8fa58b461ba3358b3a2300e1d)
+passed the [revision checker](../continuous-integration.md#collect-evidence-for-one-revision)
+on 31 December 2026 UTC. All three jobs passed on their first attempt.
+The [machine-readable record](ci-6ea78b6.json) contains the exact workflow
+and job IDs, source archive digest and six preview installation digests.
+
+| Job | Successful steps | Checks |
+| --- | ---: | --- |
+| [Linux](https://github.com/MuBoori/DuneSprout/actions/runs/52892214961/job/163746726825) | 45 | Both builds and forced suites, advisory and OCaml audits, sanitizer and installed checks, controlled cutover and both recovery drills. |
+| [macOS](https://github.com/MuBoori/DuneSprout/actions/runs/52892214961/job/163746727278) | 41 | Both builds and forced suites, OCaml audits, sanitizer, installed checks and controlled cutover. |
+| [Clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/52892220534/job/163746746918) | 7 | Source archive matched. Both generated starters passed in development and release. The job recorded hashes for the installed commands and inventories. |
+
+Linux restored the expected seven relations. After replay both profiles
+had two receipts and two effects. The interval from restore through replay,
+including lease expiry, was 29.857 seconds in development and 29.847 seconds
+in release. Both profiles also passed the [two-account submission](restore-drill.md#private-submission-through-sign-out).
+These intervals exclude provisioning and backup creation.
+
+On the preceding revision `c68d2dc`, both suites rejected an unregistered
+test client in the protocol audit. The [repair](https://github.com/MuBoori/DuneSprout/commit/f59e7f6899f12e9db0bde4f37cfa99406ffe576d)
+requires HTTP/1.1 for this source in both the textual and preprocessed checks.
+The later retained journal changes are outside the verified `6ea78b6` revision.
+Its loopback restart still supplied the retirement floor externally.
+
+## Earlier console repair revision
 
 The original checker at `dc8edcc` verified
 `bb6be126d6b76b424bd0c7077980a7878f86c1f9` on 31 December 2026 UTC.

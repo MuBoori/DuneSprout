@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "Clean Linux install": {
+      "attempt": 1,
+      "job_id": 163746746918,
+      "run_id": 52892220534,
+      "url": "https://github.com/MuBoori/DuneSprout/actions/runs/52892220534/job/163746746918"
+    },
+    "check (macos-latest)": {
+      "attempt": 1,
+      "job_id": 163746727278,
+      "run_id": 52892214961,
+      "url": "https://github.com/MuBoori/DuneSprout/actions/runs/52892214961/job/163746727278"
+    },
+    "check (ubuntu-latest)": {
+      "attempt": 1,
+      "job_id": 163746726825,
+      "run_id": 52892214961,
+      "url": "https://github.com/MuBoori/DuneSprout/actions/runs/52892214961/job/163746726825"
+    }
+  },
+  "linux_install_sha256": {
+    "bin/dsprout": "bb9405ab11f9f78f4e29c04231b54a5d01557e7c6bc344fe4ea00f348facacdf",
+    "bin/framework-demo": "9df745efe9c97283a5dff87516dcee740cee6475ec0290dd4ddd58e0a358a0c6",
+    "bin/framework-new": "bb9405ab11f9f78f4e29c04231b54a5d01557e7c6bc344fe4ea00f348facacdf",
+    "installed.json": "eaeddaeced2202b30286a1a2146dc743c3ca35c65b599757c07111620ad54b70",
+    "native.cdx.json": "b3b699cfa12fe5adf0c2cd00e1bf38da515478358ab97f09bbb92d330a57916c",
+    "opam.txt": "612a826266ab804288a82ce7c21ca1420fdabb2281b57afe0561abeb02b74036"
+  },
+  "repository": "MuBoori/DuneSprout",
+  "revision": "6ea78b6541e55fb8fa58b461ba3358b3a2300e1d",
+  "schema_version": 1,
+  "source_tar_sha256": "d6706deca8c987e87d01daa650ad5be48c2f125a1b52e78f07aaa3164bd1112e"
+}
