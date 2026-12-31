@@ -6,6 +6,7 @@ import re
 import select
 import subprocess
 import sys
+import time
 from urllib.parse import urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -25,6 +26,7 @@ writer = "v5_floor_writer"
 table = "public.fw_v5_reader_floor"
 reader_view = table + "_read"
 writer_view = table + "_raise"
+CLIENT_TIMEOUT = 12
 
 
 def sql(statement, *, db=database, login="framework_admin", refused=False, variables=()):
@@ -77,7 +79,7 @@ def invoke(operation, variant="approved", number=None, *, login=None, **options)
     args = [client, operation, variant]
     if number is not None:
         args.append(str(number))
-    return subprocess.check_output(args, env=environment(role, **options), text=True, timeout=12).strip()
+    return subprocess.check_output(args, env=environment(role, **options), text=True, timeout=CLIENT_TIMEOUT).strip()
 
 
 enrollment = digest()
@@ -186,8 +188,18 @@ assert invoke("boot", number=15) == "opened\nsuperseded\nclean"
 
 
 def expect(process, status):
-    assert select.select([process.stdout], [], [], 5)[0], status
-    assert process.stdout.readline().strip() == status
+    # Opening includes the same authority read as a one-shot invocation.
+    # Retain the shorter bound for the lock and saturation protocol.
+    deadline = time.monotonic() + (CLIENT_TIMEOUT if status == "opened" else 5)
+    pending = (status + "\n").encode("ascii")
+    while pending:
+        remaining = deadline - time.monotonic()
+        assert remaining > 0 and select.select([process.stdout], [], [], remaining)[0], status
+        # Read exactly one marker. A partial line must not bypass the deadline
+        # or pull later output into the text wrapper before communicate().
+        chunk = os.read(process.stdout.fileno(), len(pending))
+        assert chunk and pending.startswith(chunk), status
+        pending = pending[len(chunk):]
 
 
 def send(process, command):

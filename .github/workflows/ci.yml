@@ -71,6 +71,15 @@ jobs:
           opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-audit.export" || audit_failed=1
           opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-upstream-audit.export" || audit_failed=1
           exit "$audit_failed"
+      # Run the interactive consumers before the lengthy matrix suites.
+      # The step deadline also covers stalls outside the child timeouts.
+      - name: Installed command authoring, interruption and prompts on generated applications
+        timeout-minutes: 20
+        run: |
+          opam exec -- python3 -B test/console_authoring/check_installed.py --profile release
+          opam exec -- python3 -B test/console_eio/check_installed.py --profile release
+          echo "Starting installed PTY checks"
+          EIO_BACKEND=posix opam exec -- python3 -B test/console_prompts/check_installed.py --profile release
       - name: Verify installed mutual PQ HTTP transport and PostgreSQL quotas
         env:
           EIO_BACKEND: posix
@@ -144,11 +153,6 @@ jobs:
           opam exec -- python3 -B test/package_scaffold/check_compatibility.py
       - name: Installed bounded compute and reviewed kernel composition
         run: opam exec -- python3 -B test/compute/check_install.py --profile release
-      - name: Installed command authoring, interruption and prompts on generated applications
-        run: |
-          opam exec -- python3 -B test/console_authoring/check_installed.py --profile release
-          opam exec -- python3 -B test/console_eio/check_installed.py --profile release
-          EIO_BACKEND=posix opam exec -- python3 -B test/console_prompts/check_installed.py --profile release
       - name: Installed event publishers, request isolation and PostgreSQL after-commit delivery
         env:
           EIO_BACKEND: posix
