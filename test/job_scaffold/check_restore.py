@@ -160,6 +160,41 @@ def logout(port, pair):
                                     form={"_token": pair["csrf"]}), "/login", clear=True)
 
 
+def grant_runtime_access():
+    # Keep all normal logins out until the complete policy has passed.
+    grant = """GRANT CONNECT ON DATABASE framework_test TO framework_account,
+        framework_owner_notes, framework_queue_worker;"""
+    check = Path(__file__).with_name("restore_access.sql").read_text()
+    role_changes = (
+        "GRANT framework_account TO framework_queue_worker",
+        "GRANT framework_migrator TO framework_app",
+        "ALTER ROLE framework_owner_notes CREATEDB",
+    )
+    access_changes = (
+        "GRANT SELECT(body) ON fw_owner_notes TO framework_queue_worker",
+        "GRANT INSERT(id) ON effects TO framework_owner_notes",
+        "GRANT INSERT(payload) ON fw_jobs TO framework_queue_worker",
+        "GRANT SELECT(verifier) ON fw_accounts TO framework_owner_notes",
+        "GRANT SELECT(session_digest) ON fw_sessions TO PUBLIC",
+        "GRANT CREATE ON SCHEMA public TO framework_queue_worker",
+        "GRANT CONNECT ON DATABASE framework_test TO framework_account_setup",
+        "GRANT SELECT ON fw_jobs TO framework_queue_worker WITH GRANT OPTION",
+        "REVOKE INSERT(work_item_id) ON fw_native_receipts FROM framework_queue_worker",
+        "GRANT USAGE ON SEQUENCE fw_accounts_id_seq TO framework_queue_worker",
+        "ALTER TABLE effects OWNER TO framework_owner_notes",
+    )
+    for changes, code in ((role_changes, "P5101"), (access_changes, "P5102")):
+        for drift in changes:
+            # Only the disposable admin can inject role and ownership changes.
+            probe = f"BEGIN; {grant} {drift}; SET LOCAL ROLE framework_migrator; {check} ROLLBACK;"
+            psql("ADMIN", probe, error=code)
+    assert psql("MIGRATION", """SELECT count(*) FROM pg_roles WHERE rolcanlogin
+        AND NOT rolsuper AND rolname <> current_user
+        AND has_database_privilege(oid,current_database(),'CONNECT')""") == "0"
+    psql("MIGRATION", f"BEGIN; {grant} {check} COMMIT;")
+    return len(role_changes) + len(access_changes)
+
+
 def drill(mode, app, transfer):
     require_owned_environment()
     if not __debug__ or Path(os.environ["FRAMEWORK_TEST_TREE_ROOT"]) != Path(os.environ["FRAMEWORK_TEST_SOCKET"]).parent:
@@ -231,8 +266,8 @@ def drill(mode, app, transfer):
     psql("ADMIN", "REVOKE CONNECT ON DATABASE framework_test FROM framework_app")
     psql("MIGRATION", reset)
     assert session_counts() == "0|0|0" and session_metadata() == metadata
-    psql("ADMIN", """GRANT CONNECT ON DATABASE framework_test TO framework_account,
-        framework_owner_notes, framework_queue_worker""")
+    psql("MIGRATION", "REVOKE USAGE ON SCHEMA public FROM framework_app")
+    rejected_grants = grant_runtime_access()
     first, owner, form, anonymous = json.load(sys.stdin)
     with server(app) as port:
         wire.clean(wire.request(port, "GET", PAGE, pair=owner), 403)
@@ -246,10 +281,6 @@ def drill(mode, app, transfer):
         logout(port, fresh)
         assert session_counts() == "0|0|0"
     assert snapshot(executable) == before, "session replay changed durable data"
-    assert psql("ADMIN", """SELECT NOT has_table_privilege('framework_owner_notes','effects','INSERT')
-        AND NOT has_table_privilege('framework_queue_worker','fw_jobs','INSERT')
-        AND NOT has_column_privilege('framework_owner_notes','fw_native_receipts','work_item_id','INSERT')
-        AND NOT has_table_privilege('framework_queue_worker','fw_owner_notes','SELECT')""") == "t"
     execute(app, producer, "status", key, **runtime)
     recover_worker(app)
     recovered = snapshot(executable)
@@ -266,7 +297,7 @@ def drill(mode, app, transfer):
         FROM fw_native_receipts r JOIN fw_native_items i ON i.id=r.work_item_id
         JOIN effects e ON e.id=i.original_job_id""") == "2|2|2"
     print(json.dumps(dict(manifest=before["manifest"], restored_counts={k: v[0] for k, v in before["rows"].items()},
-                          denied_session_replays=3,
+                          denied_session_replays=3, rejected_access_changes=rejected_grants,
                           final_receipts=final["rows"]["fw_native_receipts"][0],
                           final_effects=final["rows"]["effects"][0],
                           restore_and_replay_seconds=round(time.monotonic() - started, 3))))

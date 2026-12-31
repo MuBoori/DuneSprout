@@ -137,11 +137,11 @@ def archive_hash(revision):
     return digest
 
 
-def install_log(job_id):
+def job_log(job_id, limit_mib):
     # Read only from the verified job. Never write the raw log to disk or
     # propagate its contents into the evidence JSON or an error message.
     if type(job_id) is not int or job_id <= 0:
-        raise ValueError("invalid clean install job ID")
+        raise ValueError("invalid job ID")
     path = f"repos/{REPO}/actions/jobs/{job_id}/logs"
     deadline = time.monotonic() + 60
     data = bytearray()
@@ -154,15 +154,15 @@ def install_log(job_id):
             while True:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0 or not selector.select(remaining):
-                    raise ValueError("clean install log timed out")
+                    raise ValueError("job log timed out")
                 chunk = os.read(child.stdout.fileno(), 65536)
                 if not chunk:
                     break
                 data.extend(chunk)
-                if len(data) > 4 * 1024 * 1024:
-                    raise ValueError("clean install log exceeds the review limit")
+                if len(data) > limit_mib * 1024 * 1024:
+                    raise ValueError("job log exceeds the review limit")
             if child.wait(timeout=max(0, deadline - time.monotonic())):
-                raise ValueError("clean install log unavailable")
+                raise ValueError("job log unavailable")
         finally:
             if child.poll() is None:
                 child.kill()
@@ -174,10 +174,10 @@ def step_output(log, marker):
     content = b"\n" + content.replace(b"\r\n", b"\n")
     section = b"\n" + marker + b"\n"
     if content.count(marker) != 1 or section not in content:
-        raise ValueError("expected a unique clean installation step")
-    _, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
-    if not end:
-        raise ValueError("incomplete installation step header")
+        raise ValueError("expected a unique CI step")
+    header, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
+    if not end or b"\n##[group]" in header:
+        raise ValueError("incomplete CI step header")
     return output
 
 
@@ -201,6 +201,67 @@ def verify_inventory_log(log):
     return dict(zip(names, record.decode("ascii").split()[1:], strict=True))
 
 
+def postgres_pin(revision):
+    result = subprocess.run(
+        ["git", "cat-file", "blob", revision + ":config/native-dependencies.json"],
+        cwd=ROOT, capture_output=True, check=True, timeout=10,
+        env=dict(os.environ, GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1"))
+    version = json.loads(result.stdout)["postgresql"]["version"]
+    if not re.fullmatch(r"[1-9][0-9]?\.(?:0|[1-9][0-9]{0,2})", version):
+        raise ValueError("invalid PostgreSQL version in candidate")
+    return version
+
+
+def recovery_summary(line):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(pairs) != len(result):
+            raise ValueError("duplicate recovery field")
+        return result
+
+    if len(line) > 4096:
+        raise ValueError("oversized recovery summary")
+    try:
+        data = json.loads(line, object_pairs_hook=unique)
+    except (ValueError, RecursionError):
+        raise ValueError("invalid recovery summary") from None
+    counts = {"fw_accounts": 2, "fw_owner_notes": 2, "fw_jobs": 2, "fw_native_items": 2,
+              "fw_native_receipts": 1, "effects": 1, "framework_internal.framework_migrations": 4}
+    expected = {"denied_session_replays": 3, "rejected_access_changes": 14,
+                "final_receipts": 2, "final_effects": 2}
+    if not isinstance(data, dict) or set(data) != set(expected) | {
+            "manifest", "restored_counts", "restore_and_replay_seconds"}:
+        raise ValueError("incomplete or unexpected recovery fields")
+    # The isolated cluster harness has a hard 180-second lifetime. This
+    # rejects invalid measurements without defining a production objective.
+    elapsed = data["restore_and_replay_seconds"]
+    if (not isinstance(data["manifest"], str) or not re.fullmatch("[a-f0-9]{64}", data["manifest"])
+            or type(elapsed) not in (float, int) or not 0 < elapsed < 180
+            or data["restored_counts"] != counts
+            or any(type(n) is not int for n in data["restored_counts"].values())
+            or any(type(data[k]) is not int or data[k] != n for k, n in expected.items())):
+        raise ValueError("unexpected recovery results")
+    return data
+
+
+def verify_recovery_log(log, postgres):
+    cluster = f"postgres (PostgreSQL) {postgres} — isolated test cluster".encode()
+    completed = b"Two accounts, one accepted edit, one recovered receipt and revoked session checks passed."
+    records = {}
+    for profile in ("dev", "release"):
+        marker = f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}"
+        output = step_output(log, marker.encode()).partition(b"\n##[group]")[0]
+        lines = output.strip().splitlines()
+        installed = f"Installed {profile} scaffolder and generated application passed.".encode()
+        if (len(lines) != 6 or lines[:2] != [cluster, cluster]
+                or lines[3:] != [cluster, completed, installed]):
+            raise ValueError(f"missing or ambiguous Linux recovery evidence for {profile}")
+        records[profile] = recovery_summary(lines[2])
+    if records["dev"]["manifest"] != records["release"]["manifest"]:
+        raise ValueError("different restored migration manifests")
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", help="full Git commit ID")
@@ -215,9 +276,12 @@ def main():
         jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
         checks.update(verify(args.revision, workflow, run_id, run, jobs))
     digest = archive_hash(args.revision)
-    log = install_log(checks[INSTALL]["job_id"])
+    log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
+    postgres = postgres_pin(args.revision)
+    recovery = verify_recovery_log(job_log(checks[LINUX]["job_id"], 16), postgres)
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
+                      "linux_recovery": recovery, "postgresql": postgres,
                       "linux_install_sha256": verify_inventory_log(log),
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 

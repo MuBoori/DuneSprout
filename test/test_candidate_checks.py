@@ -1,5 +1,6 @@
 """Exercise candidate CI evidence offline, including a partial job rerun."""
 from copy import deepcopy
+import json
 from pathlib import Path
 import runpy
 import unittest
@@ -7,6 +8,54 @@ import unittest
 gate = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/ci/candidate_checks.py"))
 SHA = "a" * 40
 DIGEST = "b" * 64
+
+
+class RecoveryEvidence(unittest.TestCase):
+    def setUp(self):
+        self.counts = dict(fw_accounts=2, fw_owner_notes=2, fw_jobs=2, fw_native_items=2,
+                           fw_native_receipts=1, effects=1, **{"framework_internal.framework_migrations": 4})
+        self.record = dict(manifest=DIGEST, restored_counts=self.counts, denied_session_replays=3,
+                           rejected_access_changes=14, final_receipts=2, final_effects=2,
+                           restore_and_replay_seconds=28.5)
+
+    def step(self, profile):
+        cluster = "postgres (PostgreSQL) 15.20 — isolated test cluster"
+        return [f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}",
+                "shell: /bin/bash", "##[endgroup]", cluster, cluster, json.dumps(self.record), cluster,
+                "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
+                f"Installed {profile} scaffolder and generated application passed."]
+
+    def verify(self, lines):
+        log = "".join("2026-12-31T00:49:57.0920502Z " + line + "\r\n" for line in lines)
+        return gate["verify_recovery_log"](log.encode(), "15.20")
+
+    def test_both_profiles(self):
+        data = self.verify(self.step("dev") + self.step("release"))
+        self.assertEqual(data, {"dev": self.record, "release": self.record})
+
+    def test_missing_duplicate_or_later_step(self):
+        dev, release = self.step("dev"), self.step("release")
+        for lines in (dev, release, dev + dev + release, dev + release[:-1],
+                      dev[:2] + ["##[group]Run different step"] + dev[2:] + release,
+                      dev[:5] + ["##[group]Run other", "##[endgroup]"] + dev[5:] + release,
+                      dev + release[:6] + release[5:], dev + release[:-1] + [dev[-1]],
+                      dev + release[:4] + [release[4].replace("15.20", "15.19")] + release[5:]):
+            with self.assertRaises(ValueError):
+                self.verify(lines)
+
+    def test_bad_summary(self):
+        dev, release = self.step("dev"), self.step("release")
+        for change in (dict(denied_session_replays=0), dict(rejected_access_changes=13),
+                       dict(manifest="c" * 64), dict(final_receipts=1), dict(final_effects=3),
+                       dict(restore_and_replay_seconds=float("nan")), dict(restore_and_replay_seconds=-1),
+                       dict(restored_counts={**self.counts, "effects": True}), dict(unexpected="private")):
+            release[5] = json.dumps({**self.record, **change})
+            with self.subTest(keys=list(change)), self.assertRaises(ValueError):
+                self.verify(dev + release)
+        for line in ('{"final_receipts": 0, ' + dev[5][1:], "{", "x" * 4097):
+            release[5] = line
+            with self.assertRaises(ValueError):
+                self.verify(dev + release)
 
 
 class SourceArchive(unittest.TestCase):

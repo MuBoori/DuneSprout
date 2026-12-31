@@ -37,9 +37,9 @@ two clusters. Run it alone with the same profile flag to diagnose a failure.
    check that the old cookie is denied, then stop the first cluster.
 4. Restore into an empty database in one transaction under fresh roles.
    Check the applied migration manifest and compare ordered row digests
-   for all seven tracked relations. Check that the producer cannot write
-   receipts or effects and the worker cannot insert jobs or read notes.
-5. Reconcile the empty session table as described below. Require HTTP 403
+   for all seven tracked relations.
+5. Reconcile the empty session table and verify the restored grants before
+   allowing application connections. Require HTTP 403
    for the old private read, saved edit and anonymous login form. Sign in
    again, read the original note and sign out. Require zero sessions,
    a zero physical count and unchanged durable rows. The test transfers
@@ -84,6 +84,30 @@ review for those layouts. Before any real reopening, reconcile account
 disables, credential changes, role revocations and client trust changes
 since the backup against independently retained records. An empty session
 table alone cannot establish that restored credentials remain authorized.
+
+## Restored role isolation
+
+The [access check](../../test/job_scaffold/restore_access.sql) covers this
+starter and its synthetic effects table. The migration owner grants database
+CONNECT to the account, notes and worker roles in a transaction. Before
+commit the check compares ownership and grants against a separate list of
+expected permissions. It checks the database, public and ledger schemas,
+public relations, sequences and individual columns. It rejects role
+memberships, elevated role flags and grants that can be delegated. The
+setup role retains its provisioned rights but cannot connect. The harness
+removes the unused app role's schema access.
+
+The drill introduces 14 changes one at a time, including worker access
+to just the note body, a PUBLIC session digest grant, receipt permission
+loss and a change of table owner. Each must fail with the expected error.
+Verify that all runtime logins remain disconnected before committing the
+reviewed grants. Start the listener only after the transaction succeeds.
+
+This policy applies to the four-migration fixture. The separate workflow
+below adds a fifth migration and different permissions. For staging, review
+the actual role and object inventory, including routines, default privileges,
+host authentication rules and administrative access. The fixture does
+not certify an arbitrary database or untrusted archive.
 
 ## Private submission through sign-out
 

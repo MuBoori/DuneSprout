@@ -133,9 +133,20 @@ Review the tested workflows themselves. Check names alone cannot establish
 what code ran. The checker compares the revision and digest printed before
 the container build against the requested commit and the local
 `git archive --format=tar` SHA-256. It refuses missing or ambiguous archive
-steps, unavailable logs, reads over 60 seconds and logs larger than 4 MiB.
-The raw log is neither saved nor printed. If logs expire, rerun the clean
-install on the exact candidate before collecting new evidence.
+steps, unavailable logs and reads over 60 seconds. The clean install log
+is limited to 4 MiB and the Linux framework log to 16 MiB. Raw logs stay
+in memory. If logs expire, rerun the affected workflow on the exact
+candidate before collecting new evidence.
+
+The checker reads the PostgreSQL pin from that commit. For both Linux
+profiles it requires three isolated clusters at the pinned version, the
+expected seven relation counts, three denied session replays, 14 rejected
+[access changes](verification/restore-drill.md#restored-role-isolation),
+two effects, two receipts and the completed private workflow. Both profiles
+must restore the same migration manifest. The `linux_recovery` field retains
+the checked counts, manifest digest and replay interval. These intervals
+include lease expiry and cannot establish a staging recovery target.
+
 The required inventory step supplies `linux_install_sha256`. It records
 the three tested commands and three inventory digests from the same job.
 They identify a development preview installation. The checker cannot
