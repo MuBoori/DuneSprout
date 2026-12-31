@@ -46,9 +46,33 @@ missing client authentication, wrong ALPN and mismatched keys. It swaps
 the server enrollment between fresh processes and requires rejection of the
 old pin. A silent peer must hit the four-second process deadline.
 
+### Cutover with active reads
+
+The same controlled client also connects to the [operator probe](../../test/http_pq/operator_probe.ml).
+The test changes both pinned leaves while the first connection has a
+request inside the handler. A second connection completes a read before
+cutover. The controller requires the first handler to leave before it
+acknowledges the change. The held client must receive no HTTP response.
+Repeat this sequence when revoking the second enrollment.
+
+| Checkpoint | Cumulative handler entries |
+| --- | ---: |
+| First successful read and premature replacement attempt | 1 |
+| Server and client rotation with two overlapping requests | 3 |
+| Old pins, a stale client with a current server pin, and the converse | 3 |
+| Replacement read followed by two overlapping requests during revocation | 6 |
+| Rejected reactivation and all three clients while admission is closed | 6 |
+| Third enrollment active, second client rejected, third client served | 7 |
+
+After shutdown the probe checks the private working directory is empty.
+On restart with an externally supplied floor of two, enrollment two must
+fail before listening. Enrollment three accepts only the recovery client
+and records one handler entry. The fixture supplies that floor explicitly.
+It does not exercise durable floor storage.
+
 **[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.**
-Both clients are test peers. This experiment has no production key store,
-online revocation, private routes or authenticated handoff. Require an
-independently reviewed client, rotation under traffic, deployed ingress and
-sustained-load evidence before proposing support. General browser access,
-remote PostgreSQL and production serving remain outside this result.
+Both clients are test peers. The experiment covers two simultaneous public
+reads on loopback. Production key custody, independent client review,
+authenticated handoff, a deployed ingress and sustained traffic remain
+open. General browser access, remote PostgreSQL and production serving
+remain outside this result.

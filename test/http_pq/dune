@@ -34,10 +34,12 @@
 
 (rule
  (alias controlled_client)
- (deps startup.py qualify.py qualify_dispatch.py ../pq_postgres/pki_fixture.py)
+ (deps startup.py qualify.py qualify_dispatch.py qualify_listener.py qualify_operator.py
+       ../pq_postgres/pki_fixture.py)
  (action
   (run python3 -B %{dep:qualify_controlled.py}
    --worker %{exe:installed_probe.exe}
+   --operator %{exe:operator_probe.exe}
    --helper %{dep:../../lib/http_pq/framework-pq-http-helper}
    --openssl-prefix "%{env:FRAMEWORK_OPENSSL_PREFIX=}"
    --source %{dep:controlled_client.c}

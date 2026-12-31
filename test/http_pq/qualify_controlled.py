@@ -1,5 +1,6 @@
 """Controlled loopback client for one public read. Only synthetic peers."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import signal
@@ -12,6 +13,8 @@ import time
 
 from qualify import DNS, Fixture, baseline, issue, server
 from qualify_dispatch import response
+from qualify_listener import control, line
+from qualify_operator import command, generation, operator, outcome, readiness
 
 
 def comparison(fixture):
@@ -28,6 +31,99 @@ def compile_probe(args, binary):
                     "-I", prefix / "include", "-I", args.cert_policy.parent, args.source,
                     library / "libssl.a", library / "libcrypto.a", *libraries, "-o", binary],
                    stdin=subprocess.DEVNULL, check=True, timeout=60)
+
+
+def cutover(args, fixture, run, read):
+    # Three approvals, one listener. Each pinned client has its own key,
+    # and the first cutover also changes the server leaf under the same CA.
+    work = fixture.work
+    issue(work, fixture.ssl, "replacement", "replacement", "client-root", "clientAuth")
+    issue(work, fixture.ssl, "recovery", "recovery", "client-root", "clientAuth")
+    for name in ("replacement", "recovery"):
+        fixture.ssl("pkcs8", "-topk8", "-nocrypt", "-in", name+".key",
+                    "-outform", "DER", "-out", name+".pk8")
+    first = generation(fixture, 1, "initial-material", "client")
+    fixture.put("server.der", "successor.der")
+    fixture.put("server.pk8", "successor.pk8")
+    second = generation(fixture, 2, "replacement-material", "replacement")
+    third = generation(fixture, 3, "recovery-material", "recovery")
+    roster = [first, second, third]
+    old = dict(peer="server", local="client", key="client")
+    new = dict(peer="successor", local="replacement", key="replacement")
+    recovered = dict(peer="successor", local="recovery", key="recovery")
+
+    def accepted(result):
+        assert result.returncode == 0 and not result.stderr, (result.returncode, result.stderr[:80])
+        response(result.stdout, 200, b"reading=41")
+
+    def denied(result, *reasons):
+        assert result.returncode == 1 and not result.stdout, (result.returncode, len(result.stdout))
+        assert result.stderr in [reason+b"\n" for reason in reasons], result.stderr[:80]
+
+    def count(child, n):
+        control(child, b"READS")
+        assert line(child) == f"READS {n}".encode()
+
+    def during_request(child, port, pool, identity, operation):
+        control(child, b"PAUSE_NEXT")
+        assert line(child) == b"PAUSE_NEXT OK"
+        pending = pool.submit(read, port, **identity)
+        assert line(child) == b"ENTER"
+        accepted(read(port, **identity))
+        assert not pending.done()
+        control(child, operation)
+        assert line(child) == b"LEFT"
+        assert line(child) == operation.split()[0] + b" OK"
+        denied(pending.result(timeout=5), b"HTTP_REFUSED")
+
+    worker, helper = args.operator.resolve(), args.helper.resolve()
+    with operator(fixture, worker, helper, run, roster, environment="production") as child:
+        outcome(child, b"RESULT PRODUCTION_REFUSED")
+    assert not list(run.iterdir())
+
+    # A TLS 1.3 client may observe the server's refusal of its certificate
+    # during the handshake or on the first HTTP exchange. Check the server
+    # counter in either case. A wrong server pin must fail on the client.
+    stale_client = (b"TLS_REFUSED", b"HTTP_REFUSED")
+    with operator(fixture, worker, helper, run, roster) as child, ThreadPoolExecutor(max_workers=1) as pool:
+        port = readiness(child)
+        accepted(read(port, **old))
+        count(child, 1)
+        denied(read(port, **new), b"PEER_REFUSED")
+        count(child, 1)
+        during_request(child, port, pool, old, b"ACTIVATE 2")
+        count(child, 3)
+        denied(read(port, **old), b"PEER_REFUSED")
+        denied(read(port, **dict(old, peer="successor")), *stale_client)
+        denied(read(port, **dict(new, peer="server")), b"PEER_REFUSED")
+        count(child, 3)
+        accepted(read(port, **new))
+        during_request(child, port, pool, new, b"REVOKE 2")
+        count(child, 6)
+        command(child, "ACTIVATE", 2, "SUPERSEDED")
+        for pins in (old, new, recovered):
+            denied(read(port, **pins), b"TLS_REFUSED")
+        count(child, 6)
+        command(child, "ACTIVATE", 3, "OK")
+        denied(read(port, **new), *stale_client)
+        accepted(read(port, **recovered))
+        count(child, 7)
+        control(child, b"STOP")
+        outcome(child)
+    assert not list(run.iterdir())
+
+    # Reapply the revocation floor from outside the process on restart.
+    with operator(fixture, worker, helper, run, roster, floor="2", initial="2") as child:
+        outcome(child, b"RESULT SUPERSEDED")
+    with operator(fixture, worker, helper, run, roster, floor="2", initial="3") as child:
+        port = readiness(child)
+        denied(read(port, **new), *stale_client)
+        accepted(read(port, **recovered))
+        count(child, 1)
+        control(child, b"STOP")
+        outcome(child)
+    assert not list(run.iterdir())
+    print("Controlled client verified live cutover, revocation, handler counts and restart with a supplied floor.")
 
 
 def qualify(args, work):
@@ -84,6 +180,7 @@ def qualify(args, work):
     # Rotate the server between fresh listener processes. Neither the old
     # nor the new leaf implicitly authorizes the other under a common root.
     fixture.ssl("pkcs8", "-topk8", "-nocrypt", "-in", "successor.key", "-outform", "DER", "-out", "successor.pk8")
+    cutover(args, fixture, run, read)
     for current, other in (("server", "successor"), ("successor", "server")):
         fixture.put("server.der", current+".der")
         fixture.put("server.pk8", current+".pk8")
@@ -121,7 +218,7 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("requires assertions")
     parser = argparse.ArgumentParser(description=__doc__)
-    for flag in ("worker", "helper", "openssl-prefix", "source", "cert-policy", "rsa-certificate"):
+    for flag in ("worker", "operator", "helper", "openssl-prefix", "source", "cert-policy", "rsa-certificate"):
         parser.add_argument("--"+flag, required=True, type=Path)
     parser.add_argument("compiler", nargs=argparse.REMAINDER)
     args = parser.parse_args()
