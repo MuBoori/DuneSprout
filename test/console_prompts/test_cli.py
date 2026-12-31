@@ -63,8 +63,22 @@ class Session:
             assert output, "terminal closed while waiting for prompt"
             self.transcript += output
 
+    def drain_terminal(self):
+        while chunk := self.read():
+            self.transcript += chunk
+            assert len(self.transcript) <= 8192, "oversized terminal transcript"
+
     def finish(self, code, error=None):
-        out, _ = self.proc.communicate(timeout=6)
+        # communicate() only drains the stdout pipe. Service the independent
+        # terminal too, including during the child's final flush and exit.
+        deadline = time.monotonic() + 6
+        while self.proc.poll() is None:
+            remaining = deadline - time.monotonic()
+            assert remaining > 0, "prompt process did not exit"
+            if select.select([self.master], [], [], min(remaining, 0.025))[0]:
+                self.drain_terminal()
+        self.drain_terminal()
+        out, _ = self.proc.communicate(timeout=max(0, deadline - time.monotonic()))
         assert self.proc.returncode == code, (self.proc.returncode, len(out))
         assert len(out.splitlines()) == 1
         result = json.loads(out)
@@ -73,30 +87,33 @@ class Session:
             assert not result["ok"] and result["error"]["code"] == error
         else:
             assert result["ok"]
-        while True:
-            chunk = self.read()
-            if not chunk:
-                break
-            self.transcript += chunk
-            assert len(self.transcript) <= 8192, "oversized terminal transcript"
         return result
 
 
-@contextmanager
 def session(exe, env, *args):
-    with tty() as (master, slave):
-        flags = fcntl.fcntl(slave, fcntl.F_GETFL)
-        attributes = termios.tcgetattr(slave)
-        with subprocess.Popen([exe, COMMAND, *args, "--json"], env=env, stdin=slave, stderr=slave,
-                              stdout=subprocess.PIPE, start_new_session=True) as proc:
-            try:
-                yield Session(proc, master)
-            finally:
-                if proc.poll() is None:
-                    proc.kill()
-                proc.communicate(timeout=3)
-        assert fcntl.fcntl(slave, fcntl.F_GETFL) & os.O_NONBLOCK == flags & os.O_NONBLOCK
-        assert termios.tcgetattr(slave) == attributes
+    return terminal_child([exe, COMMAND, *args, "--json"], env)
+
+
+@contextmanager
+def terminal_child(argv, env):
+    # Popen.__exit__ waits without a deadline. On failure close both PTY
+    # ends before reaping, so a blocked terminal close cannot stall cleanup.
+    proc = None
+    try:
+        with tty() as (master, slave):
+            flags = fcntl.fcntl(slave, fcntl.F_GETFL)
+            attributes = termios.tcgetattr(slave)
+            proc = subprocess.Popen(argv, env=env, stdin=slave, stderr=slave,
+                                    stdout=subprocess.PIPE, start_new_session=True)
+            yield Session(proc, master)
+            assert fcntl.fcntl(slave, fcntl.F_GETFL) & os.O_NONBLOCK == flags & os.O_NONBLOCK
+            assert termios.tcgetattr(slave) == attributes
+    finally:
+        if proc is not None:
+            if proc.poll() is None:
+                proc.kill()
+            proc.stdout.close()
+            proc.wait(timeout=3)
 
 
 def pipe_open(exe, env, flags, stdin=subprocess.PIPE, stderr=subprocess.PIPE):
@@ -120,6 +137,16 @@ def check_stale_readiness():
         assert os.read(master, 1) == b"x"
         assert not os.get_blocking(master), "a stale PTY indication can block past the deadline"
         assert Session(None, master).read() is None
+
+
+def check_prompt_drain():
+    # A PTY can fill before our transcript limit. The child must be able
+    # to finish its last terminal write before it closes JSON stdout.
+    result = json.dumps(dict(schema_version=1, operation=COMMAND, ok=True))
+    script = "import sys; sys.stderr.write('x'*8192); sys.stderr.flush(); print(sys.argv[1])"
+    with terminal_child([sys.executable, "-c", script, result], None) as active:
+        active.finish(0)
+        assert active.transcript == b"x" * 8192
 
 
 def qualify(exe, env=None):
@@ -168,5 +195,6 @@ def qualify(exe, env=None):
 
 if __name__ == "__main__":
     check_stale_readiness()
+    check_prompt_drain()
     qualify(Path(sys.argv[1]).resolve())
     print("Typed PTY prompts, signal interruption, pipe refusal, and separate JSON/progress streams verified")
