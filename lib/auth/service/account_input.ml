@@ -60,7 +60,9 @@ let segment value =
   while !hi > !lo && ows value.[!hi-1] do decr hi done;
   String.sub value !lo (!hi - !lo)
 
-let parse_cookies = function
+let parse_cookies input =
+  let profile = Ingress.browser_profile input in
+  match Ingress.cookie_field input with
   | Ingress.Absent -> Ok None
   | Multiple -> Error Reply.Denied
   | One line when String.length line > 4096 -> Error Reply.Denied
@@ -81,12 +83,11 @@ let parse_cookies = function
                 if pos = 0 || List.mem name seen || not (String.for_all token_name name && cookie_value value)
                 then Error Reply.Denied
                 else let next = collect (name :: seen) in
-                  match name with
-                  | "__Host-fw-session" | "__Host-fw-csrf" -> Error Reply.Denied
-                  | "fw-dev-session" when Account_model.valid_digest value -> next (Some value) csrf rest
-                  | "fw-dev-csrf" when Account_model.valid_digest value -> next session (Some value) rest
-                  | "fw-dev-session" | "fw-dev-csrf" -> Error Reply.Denied
-                  | _ -> next session csrf rest in
+                  match Browser_origin.cookie_kind profile name with
+                  | Session when Account_model.valid_digest value -> next (Some value) csrf rest
+                  | Csrf when Account_model.valid_digest value -> next session (Some value) rest
+                  | Session | Csrf | Wrong_profile -> Error Reply.Denied
+                  | Other -> next session csrf rest in
       if List.length parts > 32 then Error Reply.Denied else collect [] None None parts
 
 let peer input = match Ingress.direct_peer input with
@@ -95,12 +96,12 @@ let peer input = match Ingress.direct_peer input with
 
 let form_get scope attempt input =
   let binding = bind scope attempt in
-  let* cookies = parse_cookies (Ingress.cookie_field input) in
+  let* cookies = parse_cookies input in
   let* peer = peer input in
   Ok {binding; cookies; peer}
 
 let required input =
-  let* cookies = parse_cookies (Ingress.cookie_field input) in
+  let* cookies = parse_cookies input in
   Option.to_result ~none:Reply.Denied cookies
 
 let home_get scope attempt input =

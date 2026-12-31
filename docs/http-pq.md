@@ -293,6 +293,18 @@ so their cause remains unknown.
 
 ## Boundary for a protected HTTPS profile
 
+Browser dispatch requires the same [listener identity](../lib/http/browser_origin.mli)
+on the request and its reply scope. Only the IPv4 loopback HTTP listener
+currently supplies one. A second bind at the same address has a different
+identity. Unbound input, a connected peer alone and a render-only reply
+scope all fail before the account frame opens. Ingress checks the binding
+again when lending input fields. POST also needs the exact Origin.
+
+The account reader and writer share the profile's two reserved cookie
+names. A cookie from the other profile invalidates the pair. The protected
+writer is exercised in isolation, without admitting a browser request.
+The public PQ reader still supplies no browser origin.
+
 A future transport can mint a private HTTPS origin witness only after
 verified TLS and exact HTTP authority admission. Trusted browser bootstrap
 would use that witness to open the existing protected reply scope and pass

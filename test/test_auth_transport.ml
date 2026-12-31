@@ -131,15 +131,63 @@ let synthetic env ?(meth = "POST") ?(bound = true) ?(head_only = false) ?(body =
   let clock = Eio.Stdenv.mono_clock env in
   let expires = Option.get (Mtime.add_span (Eio.Time.Mono.now clock) Mtime.Span.s) in
   let peer = `Tcp (loopback, 19000) in
+  let origin = Option.get (Ingress.loopback_origin (`Tcp (loopback, 80))) in
   let input = if bound then
-      let origin = Option.get (Ingress.loopback_origin (`Tcp (loopback, 80))) in
       Ingress.make_bound ~origin ~meth ~target:"/form" ~headers ~body ~peer
     else Ingress.make ~meth ~target:"/form" ~headers ~body ~peer in
-  Reply.with_browser_request ~profile:Loopback ~clock ~expires @@ fun scope ->
+  Reply.with_listener_request ~origin ~clock ~expires @@ fun scope ->
   let result = Scope.with_handler scope (fun () -> Contract.handle app scope input) in
   let prepared = Reply.prepare scope ~head_only result in
   Reply.authorize scope prepared;
   Reply.wire prepared
+
+let browser_admission env =
+  let clock = Eio.Stdenv.mono_clock env in
+  let peer = `Tcp (loopback, 19000) in
+  let listener () = Option.get (Ingress.loopback_origin (`Tcp (loopback, 80))) in
+  let origin = listener () in
+  let frames = ref 0 and preparations = ref 0 and effects = ref 0 in
+  let with_frame _ run = incr frames; run () in
+  let prepare _ _ = incr preparations; Ok ((), ()) in
+  let handle () () = incr effects; Reply.text "ok" in
+  let app = ok (Contract.create [
+    linked ~with_frame ~prepare (get_decl ()) Redirect_get handle;
+    linked ~with_frame ~prepare (post_decl ()) Login_post handle]) in
+  let reject label ?profile request =
+    let expires = Option.get (Mtime.add_span (Eio.Time.Mono.now clock) Mtime.Span.s) in
+    let run = match profile with
+      | None -> Reply.with_listener_request ~origin ~clock ~expires
+      | Some profile -> Reply.with_browser_request ~profile ~clock ~expires in
+    run @@ fun scope ->
+    let response = Scope.with_handler scope (fun () -> Contract.handle app scope request) in
+    let prepared = Reply.prepare scope ~head_only:false response in
+    Reply.authorize scope prepared;
+    let wire = Reply.wire prepared in
+    check_int label 403 (status wire.head);
+    check_bool "no cookies on refusal" false
+      (List.exists (String.starts_with ~prefix:"set-cookie:") (String.split_on_char '\n' wire.head)) in
+  List.iter (fun meth ->
+    let headers = ["origin", "http://127.0.0.1"; "x-forwarded-proto", "https";
+                   "forwarded", "proto=https"; "host", "127.0.0.1"] in
+    let make builder = builder ~meth ~target:"/form" ~headers ~body:"" ~peer in
+    reject "no listener" (make Ingress.make);
+    reject "connected peer alone" (make Ingress.make_connected);
+    reject "different listener on identical address" (make (Ingress.make_bound ~origin:(listener ())));
+    reject "render only" ~profile:Loopback (make (Ingress.make_bound ~origin));
+    reject "protected reply with HTTP input" ~profile:Protected (make (Ingress.make_bound ~origin)))
+    ["GET"; "POST"];
+  reject "wrong origin before frame" (Ingress.make_bound ~origin ~meth:"POST" ~target:"/form"
+    ~headers:["origin", "https://127.0.0.1"] ~body:"" ~peer);
+  let expires = Option.get (Mtime.add_span (Eio.Time.Mono.now clock) Mtime.Span.s) in
+  let request = Ingress.make_bound ~origin ~meth:"GET" ~target:"/form" ~headers:[] ~body:"" ~peer in
+  Reply.with_listener_request ~origin:(listener ()) ~clock ~expires (fun scope ->
+    ignore (Scope.with_handler scope (fun () -> Reply.with_browser_entry scope (fun () ->
+      invalid_scope "cannot borrow another listener's input" (fun () ->
+        Ingress.with_browser_input scope request (fun _ -> incr effects));
+      Reply.text "ok"))));
+  check_int "no account frames" 0 !frames;
+  check_int "no preparation" 0 !preparations;
+  check_int "no handler effects" 0 !effects
 
 let scoped_form env =
   let clock = Eio.Stdenv.mono_clock env in
@@ -247,6 +295,7 @@ let () = Eio_main.run @@ fun env ->
   Alcotest.run "linked browser transport" ["transport", [
     Alcotest.test_case "ephemeral_origin_and_once" `Quick (fun () -> ephemeral_origin_and_once env);
     Alcotest.test_case "catalog" `Quick catalog;
+    Alcotest.test_case "browser admission" `Quick (fun () -> browser_admission env);
     Alcotest.test_case "scoped form" `Quick (fun () -> scoped_form env);
     Alcotest.test_case "scoped JSON" `Quick (fun () -> scoped_json env);
     Alcotest.test_case "terminal denials" `Quick (fun () -> fixed_denials env)]]

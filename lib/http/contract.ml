@@ -275,8 +275,7 @@ let prepared_reply handler = function
   | Error Unavailable -> Reply.text ~status:503 "Service unavailable"
   | Ok (guard, input) -> handler guard input
 
-let handle_browser ~json_api scope with_frame prepare handler ingress =
-  Reply.with_browser_entry ~json_api scope @@ fun () ->
+let run_browser_frame scope with_frame prepare handler ingress =
   let active = ref true and used = ref false in
   let check_active () =
     Reply.check_browser_entry scope;
@@ -285,16 +284,20 @@ let handle_browser ~json_api scope with_frame prepare handler ingress =
     check_active ();
     if !used then raise Scope.Invalid_scope;
     used := true;
-    let prepared =
-      if Ingress.meth ingress = "POST" && not (Ingress.matching_origin ingress) then (
-        ignore (Reply.stage_browser scope (fun _ -> Error Reply.Denied));
-        Error Forbidden)
-      else prepare scope ingress in
+    let prepared = prepare scope ingress in
     check_active ();
     let reply = prepared_reply handler prepared in
     check_active ();
     reply in
   Fun.protect (fun () -> with_frame scope run) ~finally:(fun () -> active := false)
+
+let handle_browser ~json_api scope with_frame prepare handler ingress =
+  Reply.with_browser_entry ~json_api scope @@ fun () ->
+  if Option.is_none (Ingress.admitted_listener scope ingress) ||
+     (Ingress.meth ingress = "POST" && not (Ingress.matching_origin ingress)) then (
+    ignore (Reply.stage_browser scope (fun _ -> Error Reply.Denied));
+    prepared_reply handler (Error Forbidden))
+  else run_browser_frame scope with_frame prepare handler ingress
 
 let handle registry scope ingress =
   Scope.check_handling scope;

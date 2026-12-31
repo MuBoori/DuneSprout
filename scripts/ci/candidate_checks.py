@@ -19,11 +19,19 @@ INSTALL = "Clean Linux install"
 JOBS = {"ci.yml": (LINUX, MAC), "pull-request.yml": (INSTALL,)}
 ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
 STARTER = "Installed default starter and typed configuration on Linux"
+ACCOUNT = (
+    "Native account browser (dev)",
+    "Native account browser (release)",
+    "Installed account and HTTP consumers (dev)",
+    "Installed account and HTTP consumers (release)",
+)
 RESTORE = (
     "Restore starter and verify private workflow recovery (dev)",
     "Restore starter and verify private workflow recovery (release)",
 )
 COMMON = (
+    "Verify compiled discovery (dev)",
+    "Verify compiled discovery (release)",
     "Inventory provisioned native files",
     "Audit the installed switch and the upstream binding version",
     "Verify installed mutual PQ HTTP transport and PostgreSQL quotas",
@@ -57,14 +65,14 @@ COMMON = (
     "Run opam exec -- dune exec framework-demo -- routes",
 )
 REQUIRED = {
-    LINUX: (*COMMON, ADVISORIES, STARTER, *RESTORE),
+    LINUX: (*COMMON, ADVISORIES, STARTER, *ACCOUNT, *RESTORE),
     MAC: COMMON,
     INSTALL: (ADVISORIES, "Build and verify the tracked candidate in a fresh x86-64 container",
               "Record Linux installation digests"),
 }
 OPTIONAL_SKIPS = {
     LINUX: {"Native build prerequisites (macOS)"},
-    MAC: {ADVISORIES, STARTER, *RESTORE, "Native build prerequisites (Linux)"},
+    MAC: {ADVISORIES, STARTER, *ACCOUNT, *RESTORE, "Native build prerequisites (Linux)"},
     INSTALL: set(),
 }
 

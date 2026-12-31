@@ -7,7 +7,20 @@ the [test fixes](https://github.com/MuBoori/DuneSprout/pull/4) and the
 subsequent work on review branches. Each result applies only to the revision
 tested. No release artifact has been selected or signed.
 
-## Verified CI revision
+## Retained revocation and recovery
+
+The [retained revocation revision](https://github.com/MuBoori/DuneSprout/commit/24958b1c83edb5c4e2c97c7e64b35044081061ff)
+passed the [framework checks](https://github.com/MuBoori/DuneSprout/actions/runs/52906319371)
+and [clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/52906324868).
+The [captured evidence](ci-24958b1.json) includes the source and preview
+installation digests. Both platforms passed development and release,
+including the interrupted revocation update and controlled-client restart
+fixtures. Linux also repeated the private workflow recovery drill in both
+profiles. This revision predates the browser listener binding, explicit
+native browser gate and separate installed account and HTTP CI steps.
+Its evidence only covers the checks configured at that revision.
+
+## Earlier verified CI revision
 
 The [combined source](https://github.com/MuBoori/DuneSprout/commit/6ea78b6541e55fb8fa58b461ba3358b3a2300e1d)
 passed the [revision checker](../continuous-integration.md#collect-evidence-for-one-revision)

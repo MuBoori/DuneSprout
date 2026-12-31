@@ -1,5 +1,5 @@
 type t
-type listener_origin
+type listener_origin = Browser_origin.t
 val make : meth:string -> target:string -> headers:(string * string) list ->
   body:string -> peer:Eio.Net.Sockaddr.stream -> t
 
@@ -26,6 +26,7 @@ val make_bound_multipart : origin:listener_origin -> meth:string -> target:strin
     returns only at its exact framing boundary. No body reader is retained. *)
 
 val matching_origin : t -> bool
+val admitted_listener : Scope.t -> t -> listener_origin option
 
 type browser_input
 type cookie_field = Absent | One of string | Multiple
@@ -39,6 +40,7 @@ val asset_not_modified : t -> tag:string -> bool
 val with_browser_input : ?json_api:bool -> Scope.t -> t -> (browser_input -> 'a) -> 'a
 type browser_method = Read_get | Same_origin_post | Other
 val browser_method : browser_input -> browser_method
+val browser_profile : browser_input -> Browser_origin.profile
 val read_query : browser_input -> string option
 val json_api_acceptable : browser_input -> bool option
 val cookie_field : browser_input -> cookie_field

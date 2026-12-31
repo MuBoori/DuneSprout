@@ -95,7 +95,16 @@ python3 -I scripts/ci/candidate_checks.py "$REVISION" \
 The command reads GitHub metadata and the clean installation job log. It
 prints JSON only on success. It requires both platforms, the development
 and release suites, dependency audits, installed consumers and a clean
-Linux install. Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
+Linux install. Both platforms must run compiled discovery before each full
+build. Linux must also pass the explicit native `@test/account_browser` gate
+and the independently installed account and HTTP consumers in development
+and release. The [browser step](../scripts/ci/account-browser.sh) uses the
+runner's Chrome, disposable profiles and a separate Python environment
+with the [driver wheel pinned by digest](../scripts/ci/browser-requirements.txt).
+A missing browser or driver fails the step. These tests use loopback HTTP
+and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
+
+Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
 in both profiles. Linux must also pass the [PostgreSQL restore and worker
 recovery drill](verification/restore-drill.md) independently in both profiles.
 Each run includes a separate, two-account test that follows the accepted

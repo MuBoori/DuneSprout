@@ -1,9 +1,5 @@
-type listener_origin = string
-
-let loopback_origin = function
-  | `Tcp (ip, port) when ip = Eio.Net.Ipaddr.V4.loopback && port >= 1 && port <= 65535 ->
-      Some (if port = 80 then "http://127.0.0.1" else Printf.sprintf "http://127.0.0.1:%d" port)
-  | `Tcp _ | `Unix _ -> None
+type listener_origin = Browser_origin.t
+let loopback_origin = Browser_origin.loopback
 
 type transport = Unbound | Connected | Bound of listener_origin
 
@@ -22,7 +18,7 @@ let make_bound ~origin ~meth ~target ~headers ~body ~peer =
   { meth; target; headers; body = Buffered body; peer; transport = Bound origin }
 let bound_origin request = match request.transport with Bound origin -> Some origin | Connected | Unbound -> None
 let connected_peer request = match request.transport with Bound _ | Connected -> Some request.peer | Unbound -> None
-let origin_name origin = origin
+let origin_name = Browser_origin.name
 let meth request = request.meth
 let target request = request.target
 let request_query request =
@@ -59,7 +55,7 @@ let field name headers =
 
 let matching_origin request =
   match bound_origin request, field "origin" request.headers with
-  | Some expected, One value -> String.equal value expected
+  | Some expected, One value -> String.equal value (origin_name expected)
   | _ -> false
 
 let make_bound_multipart ~origin ~meth ~target ~headers ~peer ~policy ~read =
@@ -311,6 +307,7 @@ let asset_not_modified request ~tag =
 
 type browser_method = Read_get | Same_origin_post | Other
 type browser_fields = {
+  profile : Browser_origin.profile;
   browser_method : browser_method;
   peer : Eio.Net.Sockaddr.stream;
   cookie : cookie_field;
@@ -335,12 +332,19 @@ let language_preferences request =
     if String.lowercase_ascii name = "accept-language" then Some value else None) request.headers in
   Framework_core.Language_preferences.of_fields fields
 
+let admitted_listener scope request =
+  match request.transport with
+  | Bound origin when Reply.admits_listener scope origin -> Some origin
+  | Bound _ | Connected | Unbound -> None
+
 let with_browser_input ?(json_api=false) scope (request : t) fn =
-  Reply.check_browser_entry scope;
+  let profile = match admitted_listener scope request with
+    | Some origin -> Browser_origin.profile origin
+    | None -> raise Scope.Invalid_scope in
   let browser_method = match request.meth with
     | "GET" -> Read_get | "POST" when matching_origin request -> Same_origin_post | _ -> Other in
   let language = language_header request in
-  let fields = { browser_method; peer = request.peer; cookie = field "cookie" request.headers; language;
+  let fields = { profile; browser_method; peer = request.peer; cookie = field "cookie" request.headers; language;
     media = field "content-type" request.headers;
     content_encoding = field "content-encoding" request.headers; query = request_query request;
     json_api_preferences = (if json_api then Some (field_values "accept" request) else None);
@@ -353,6 +357,7 @@ let active input =
   match input.fields with None -> raise Scope.Invalid_scope | Some fields -> fields
 
 let browser_method input = (active input).browser_method
+let browser_profile input = (active input).profile
 let read_query input =
   let fields = active input in
   match fields.browser_method with Read_get -> fields.query | _ -> raise Scope.Invalid_scope

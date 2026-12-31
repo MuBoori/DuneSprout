@@ -230,6 +230,8 @@ class PolicyTests(unittest.TestCase):
             "let issue = Framework_http_internal.Reply.after_confirmed_issue",
             "module R = Framework_http_internal__Reply\nlet clear = R.after_confirmed_clear",
             "let install = Framework_http_internal.Reply.with_browser_request",
+            "let install = Framework_http_internal.Reply.with_listener_request",
+            "module O = Framework_http_internal__Browser_origin\nlet origin = O.loopback",
             "let enter = Framework_http_internal__Reply.with_browser_entry",
             "let stage = Framework_http_internal.Reply.stage_browser",
             "let read = Framework_http_internal.Reply.Browser_output.private_read",

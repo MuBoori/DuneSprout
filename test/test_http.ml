@@ -89,6 +89,9 @@ let paged_routing clock =
   Alcotest.(check int) "invalid input never calls handler" admitted !calls
 
 let browser_binding clock =
+  let peer = `Tcp (Eio.Net.Ipaddr.V4.loopback, 19000) in
+  let origin = Option.get (Ingress.loopback_origin peer) in
+  let ingress target = Ingress.make_bound ~origin ~meth:"GET" ~headers:[] ~body:"" ~target ~peer in
   let declaration meth = ok (Declaration.protected_read ~meth ~name:"browser" ~path:(url "/browser")
     ~policy:"fixture.read") in
   let events = ref [] in
@@ -102,13 +105,13 @@ let browser_binding clock =
   let app = ok (Http.create [Http.route endpoint (fun () () -> mark "handler"; Http.text "unused")]) in
   let run target =
     let expires = Option.get (Mtime.add_span (Eio.Time.Mono.now clock) Mtime.Span.s) in
-    Reply.with_browser_request ~profile:Loopback ~clock ~expires @@ fun scope ->
+    Reply.with_listener_request ~origin ~clock ~expires @@ fun scope ->
     let reply = Scope.with_handler scope (fun () -> Contract.handle app scope (ingress target)) in
     Reply.wire (Reply.prepare scope ~head_only:false reply) in
   List.iter (fun target -> status 400 (run target)) ["/browser?"; "/browser?a=b"];
   Alcotest.(check (list string)) "no frame for noncanonical targets" [] !events;
   let expires = Option.get (Mtime.add_span (Eio.Time.Mono.now clock) Mtime.Span.s) in
-  Reply.with_browser_request ~profile:Loopback ~clock ~expires (fun scope ->
+  Reply.with_listener_request ~origin ~clock ~expires (fun scope ->
     let rejected = Scope.with_handler scope (fun () ->
       let rejected = Contract.handle app scope (ingress "/browser?") in
       ignore (Contract.handle app scope (ingress "/browser"));

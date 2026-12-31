@@ -22,7 +22,7 @@ let with_request ?(before_entry=fun _ -> ()) ?(on_export=fun () -> ()) clock ser
   let origin = Option.get (Ingress.loopback_origin peer) in
   let raw = Ingress.make_bound ~origin ~meth ~target:path ~headers ~body ~peer in
   let expires = Option.get (Mtime.add_span (Eio.Time.Mono.now clock) (Mtime.Span.(10 * s))) in
-  Reply.with_browser_request ~profile:B.Loopback ~clock ~expires @@ fun scope ->
+  Reply.with_listener_request ~origin ~clock ~expires @@ fun scope ->
   let export narrow token =
     Scope.check_writing scope;
     on_export ();

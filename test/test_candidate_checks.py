@@ -123,6 +123,8 @@ class Candidate(unittest.TestCase):
             for index, label in (
                 (0, f"Verify controlled PQ client cutover ({profile})"),
                 (1, f"Verify controlled PQ client cutover ({profile})"),
+                (0, f"Verify compiled discovery ({profile})"),
+                (1, f"Verify compiled discovery ({profile})"),
                 (0, f"Restore starter and verify private workflow recovery ({profile})"),
             ):
                 page = deepcopy(self.page)
@@ -139,6 +141,17 @@ class Candidate(unittest.TestCase):
                     step["name"] = f"Restore authenticated starter and recover interrupted worker ({profile})"
             with self.subTest(profile=profile), self.assertRaises(ValueError):
                 gate["verify"](SHA, self.source, 1, self.run, page)
+
+    def test_linux_browser_and_installed_consumers_must_both_run(self):
+        for profile in ("dev", "release"):
+            for check in ("Native account browser", "Installed account and HTTP consumers"):
+                label = f"{check} ({profile})"
+                page = deepcopy(self.page)
+                linux, mac = page["jobs"]
+                linux["steps"] = [step for step in linux["steps"] if step["name"] != label]
+                mac["steps"].append(dict(name=label, status="completed", conclusion="success"))
+                with self.subTest(label=label), self.assertRaises(ValueError):
+                    gate["verify"](SHA, self.source, 1, self.run, page)
 
     def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
         for profile in ("dev", "release"):

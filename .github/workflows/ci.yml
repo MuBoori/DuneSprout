@@ -86,6 +86,8 @@ jobs:
         run: |
           opam exec -- python3 -B test/http_pq/check_installed.py --profile release --openssl-prefix "$FRAMEWORK_OPENSSL_PREFIX"
           opam exec -- dune build --profile release @test/pq_rate_limit/qualification
+      - name: Verify compiled discovery (dev)
+        run: opam exec -- dune build -j 1 --profile dev @test/discovery
       - run: opam exec -- dune build @all
       - name: Verify controlled PQ client cutover (dev)
         env:
@@ -98,6 +100,18 @@ jobs:
           opam exec -- python3 -B test/application_skeleton/check_package_pins.py \
             --generator _build/default/bin/framework_new.exe "${flags[@]}"
       - run: opam exec -- dune runtest --force
+      - name: Native account browser (dev)
+        if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: sh scripts/ci/account-browser.sh dev
+      - name: Installed account and HTTP consumers (dev)
+        if: runner.os == 'Linux'
+        timeout-minutes: 30
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/test_account_install.py --profile dev
+          opam exec -- python3 -B test/test_http_consumer.py --profile dev
       - name: Restore starter and verify private workflow recovery (dev)
         if: runner.os == 'Linux'
         timeout-minutes: 12
@@ -113,12 +127,26 @@ jobs:
         run: |
           opam exec -- python3 test/test_crypto_pq_vectors.py test/test_crypto_pq_vectors.c \
             _build/default/lib/crypto/crypto_artifact.path --sanitize
+      - name: Verify compiled discovery (release)
+        run: opam exec -- dune build -j 1 --profile release @test/discovery
       - run: opam exec -- dune build --profile release @all
       - name: Verify controlled PQ client cutover (release)
         env:
           EIO_BACKEND: posix
         run: opam exec -- dune build -j 1 --profile release --force @test/http_pq/qualification @test/http_pq/operator
       - run: opam exec -- dune runtest --profile release --force
+      - name: Native account browser (release)
+        if: runner.os == 'Linux'
+        timeout-minutes: 15
+        run: sh scripts/ci/account-browser.sh release
+      - name: Installed account and HTTP consumers (release)
+        if: runner.os == 'Linux'
+        timeout-minutes: 30
+        env:
+          EIO_BACKEND: posix
+        run: |
+          opam exec -- python3 -B test/test_account_install.py --profile release
+          opam exec -- python3 -B test/test_http_consumer.py --profile release
       - name: Restore starter and verify private workflow recovery (release)
         if: runner.os == 'Linux'
         timeout-minutes: 12

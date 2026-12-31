@@ -33,7 +33,7 @@ val authorize : Scope.t -> prepared -> unit
 val emergency : head_only:bool -> emergency -> wire
 
 module Browser_output : sig
-  type profile = Loopback | Protected
+  type profile = Browser_origin.profile = Loopback | Protected
   type layout
   type projection
   type login_action
@@ -101,9 +101,14 @@ type reservation
 type plan
 type browser_renderer = unit -> (Browser_output.t, browser_failure) result
 
+(** Render-only scope. Cannot admit a browser route or borrow browser input. *)
 val with_browser_request : ?trace:Framework_core.Trace_id.t ->
   ?log_sink:Framework_core.Scoped_log.Adapter.sink -> profile:Browser_output.profile -> clock:_ Eio.Time.Mono.t ->
   expires:Mtime.t -> (Scope.t -> 'a) -> 'a
+val with_listener_request : ?trace:Framework_core.Trace_id.t ->
+  ?log_sink:Framework_core.Scoped_log.Adapter.sink -> origin:Browser_origin.t -> clock:_ Eio.Time.Mono.t ->
+  expires:Mtime.t -> (Scope.t -> 'a) -> 'a
+val admits_listener : Scope.t -> Browser_origin.t -> bool
 val with_browser_entry : ?json_api:bool -> Scope.t -> (unit -> t) -> t
 val check_browser_entry : Scope.t -> unit
 val check_browser_reservation : Scope.t -> reservation -> unit
