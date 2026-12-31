@@ -6,6 +6,33 @@ import unittest
 
 gate = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/ci/candidate_checks.py"))
 SHA = "a" * 40
+DIGEST = "b" * 64
+
+
+class SourceArchive(unittest.TestCase):
+    def setUp(self):
+        self.step = '##[group]Run archive="$RUNNER_TEMP/framework.tar"'
+        self.record = f"{DIGEST}  /home/runner/work/_temp/framework.tar"
+
+    def verify(self, lines):
+        log = "".join("2026-12-31T00:49:57.0920502Z " + line + "\r\n" for line in lines)
+        gate["verify_source_log"](log.encode(), SHA, DIGEST)
+
+    def test_uses_checkout_and_checksum_before_docker(self):
+        self.verify([SHA, self.step, "shell: /bin/bash", "##[endgroup]", SHA, self.record,
+                     "#0 building with docker"])
+
+    def test_rejects_missing_or_ambiguous_archive_binding(self):
+        prefix = [self.step, "##[endgroup]"]
+        for lines in ([], [SHA, self.record], prefix, prefix + [SHA],
+                      prefix + ["c"*40, self.record],
+                      prefix + [SHA, self.record.replace(DIGEST, "c"*64)],
+                      prefix + [SHA, self.record + ".other"],
+                      prefix + ["#0 building", SHA, self.record],
+                      [self.step] + prefix + [SHA, self.record],
+                      (prefix + [SHA, self.record]) * 2):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                self.verify(lines)
 
 
 def record(source, names):
@@ -90,6 +117,30 @@ class Candidate(unittest.TestCase):
                 with self.subTest(label=label, runner=job["name"]), self.assertRaises(ValueError):
                     self.check()
                 step["conclusion"] = "success"
+
+    def test_older_matrix_without_cutover_or_restore_is_insufficient(self):
+        for profile in ("dev", "release"):
+            for index, label in (
+                (0, f"Verify controlled PQ client cutover ({profile})"),
+                (1, f"Verify controlled PQ client cutover ({profile})"),
+                (0, f"Restore authenticated starter and recover interrupted worker ({profile})"),
+            ):
+                page = deepcopy(self.page)
+                job = page["jobs"][index]
+                job["steps"] = [step for step in job["steps"] if step["name"] != label]
+                with self.subTest(runner=job["name"], label=label), self.assertRaises(ValueError):
+                    gate["verify"](SHA, self.source, 1, self.run, page)
+
+    def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
+        for profile in ("dev", "release"):
+            name = f"Restore authenticated starter and recover interrupted worker ({profile})"
+            page = deepcopy(self.page)
+            linux, mac = page["jobs"]
+            linux["steps"] = [step for step in linux["steps"] if step["name"] != name]
+            linux["steps"].append(dict(name=name, status="completed", conclusion="skipped"))
+            mac["steps"].append(dict(name=name, status="completed", conclusion="success"))
+            with self.assertRaises(ValueError):
+                gate["verify"](SHA, self.source, 1, self.run, page)
 
     def test_unexpected_skips_and_duplicate_results_are_rejected(self):
         steps = self.page["jobs"][0]["steps"]

@@ -87,10 +87,11 @@ The P0 references preserve the original release checklist identifiers.
    [matrix and install](verification/production-preflight.md#verified-ci-revision)
    passed on `bb6be12`. Repeat on the release candidate.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
-2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md)
-   checks the server's presented chain and enrolled trust anchor before one
-   typed public read. Review client key custody, revoke and rotate under load,
-   then prove the deployed ingress and authenticated handoff. Keep private
+2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md#cutover-with-active-reads)
+   checks enrolled peers and retires active reads during client and server
+   rotation. Review client key custody, persist the revocation floor and
+   exercise rotation at the agreed load. Then prove the deployed ingress
+   and authenticated handoff. Keep private
    form routes closed on the [test listener](http-pq.md).
 3. **Rehearse restoration and worker recovery.** Run the
    [disposable restore drill](verification/restore-drill.md) on a generated authenticated

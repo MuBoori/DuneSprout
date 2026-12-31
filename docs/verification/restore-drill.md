@@ -4,9 +4,12 @@ This local rehearsal covers part of the [production roadmap](../release-plan.md)
 It uses a freshly generated authenticated app and synthetic data. It does
 not accept a database URL, backup file or credentials from an operator.
 Use the project switch and matching PostgreSQL binaries, including
-`pg_dump` and `pg_restore`. Run from the repository root.
+`pg_dump` and `pg_restore`. Run from the repository root after building
+the grant helper. The [CI workflow](../../.github/workflows/ci.yml) runs
+each profile as a separate Linux step after its full build and suite.
 
 ```sh
+opam exec --root .opam-root --switch . -- dune build -j 1 bin/framework_grant.exe
 opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_restore.py --profile dev
 opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_restore.py --profile release
 ```

@@ -77,16 +77,23 @@ python3 -I scripts/ci/candidate_checks.py "$REVISION" \
   --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN"
 ```
 
-The command reads GitHub metadata and prints JSON only on success. It
-requires both platforms, the development and release suites, dependency
-audits, installed consumers and a clean Linux install. An earlier successful
-job retained during a partial retry counts only for the same revision.
+The command reads GitHub metadata and the clean installation job log. It
+prints JSON only on success. It requires both platforms, the development
+and release suites, dependency audits, installed consumers and a clean
+Linux install. Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
+in both profiles. Linux must also pass the [PostgreSQL restore and worker
+recovery drill](verification/restore-drill.md) independently in both profiles.
+An earlier successful job retained during a partial retry counts only for the same revision.
 The install run must use manual dispatch because the pull request event
 can check out a synthetic merge with a different archive digest.
 
 Review the tested workflows themselves. Check names alone cannot establish
-what code ran. Compare `source_tar_sha256`, computed with local
-`git archive --format=tar`, with the digest in the clean installation log.
+what code ran. The checker compares the revision and digest printed before
+the container build against the requested commit and the local
+`git archive --format=tar` SHA-256. It refuses missing or ambiguous archive
+steps, unavailable logs, reads over 60 seconds and logs larger than 4 MiB.
+The raw log is neither saved nor printed. If logs expire, rerun the clean
+install on the exact candidate before collecting new evidence.
 Record the binary digest, inventory, reviewer decisions and staging evidence
 separately. This command has no release or deployment authority.
 

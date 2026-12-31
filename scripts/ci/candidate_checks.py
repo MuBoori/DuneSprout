@@ -5,8 +5,10 @@ import json
 import os
 from pathlib import Path
 import re
+import selectors
 import subprocess
 import sys
+import time
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,10 +19,16 @@ INSTALL = "Clean Linux install"
 JOBS = {"ci.yml": (LINUX, MAC), "pull-request.yml": (INSTALL,)}
 ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
 STARTER = "Installed default starter and typed configuration on Linux"
+RESTORE = (
+    "Restore authenticated starter and recover interrupted worker (dev)",
+    "Restore authenticated starter and recover interrupted worker (release)",
+)
 COMMON = (
     "Inventory provisioned native files",
     "Audit the installed switch and the upstream binding version",
     "Verify installed mutual PQ HTTP transport and PostgreSQL quotas",
+    "Verify controlled PQ client cutover (dev)",
+    "Verify controlled PQ client cutover (release)",
     "Run opam exec -- dune build @all",
     "Run opam exec -- dune runtest --force",
     "Resolve generated starter package dependencies",
@@ -49,13 +57,13 @@ COMMON = (
     "Run opam exec -- dune exec framework-demo -- routes",
 )
 REQUIRED = {
-    LINUX: (*COMMON, ADVISORIES, STARTER),
+    LINUX: (*COMMON, ADVISORIES, STARTER, *RESTORE),
     MAC: COMMON,
     INSTALL: (ADVISORIES, "Build and verify the tracked candidate in a fresh x86-64 container"),
 }
 OPTIONAL_SKIPS = {
     LINUX: {"Native build prerequisites (macOS)"},
-    MAC: {ADVISORIES, STARTER, "Native build prerequisites (Linux)"},
+    MAC: {ADVISORIES, STARTER, *RESTORE, "Native build prerequisites (Linux)"},
     INSTALL: set(),
 }
 
@@ -119,6 +127,55 @@ def archive_hash(revision):
     return digest
 
 
+def install_log(job_id):
+    # Read only from the verified job. Never write the raw log to disk or
+    # propagate its contents into the evidence JSON or an error message.
+    if type(job_id) is not int or job_id <= 0:
+        raise ValueError("invalid clean install job ID")
+    path = f"repos/{REPO}/actions/jobs/{job_id}/logs"
+    deadline = time.monotonic() + 60
+    data = bytearray()
+    with selectors.DefaultSelector() as selector, subprocess.Popen(
+        ["gh", "api", "--hostname", "github.com", path],
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    ) as child:
+        try:
+            selector.register(child.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise ValueError("clean install log timed out")
+                chunk = os.read(child.stdout.fileno(), 65536)
+                if not chunk:
+                    break
+                data.extend(chunk)
+                if len(data) > 4 * 1024 * 1024:
+                    raise ValueError("clean install log exceeds the review limit")
+            if child.wait(timeout=max(0, deadline - time.monotonic())):
+                raise ValueError("clean install log unavailable")
+        finally:
+            if child.poll() is None:
+                child.kill()
+    return bytes(data)
+
+
+def verify_source_log(log, revision, digest):
+    # Match only the first two output lines of the tracked archive step.
+    # Text later in the container build cannot supply a missing checksum.
+    marker = b'##[group]Run archive="$RUNNER_TEMP/framework.tar"'
+    content = re.sub(rb"^\d{4}-\d\d-\d\dT[0-9:.]+Z ", b"", log, flags=re.MULTILINE)
+    content = b"\n" + content.replace(b"\r\n", b"\n")
+    section = b"\n" + marker + b"\n"
+    if content.count(marker) != 1 or section not in content:
+        raise ValueError("expected one clean install archive step")
+    _, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
+    commit, _, rest = output.partition(b"\n")
+    checksum, newline, _ = rest.partition(b"\n")
+    if (not end or not newline or commit != revision.encode("ascii")
+            or not re.fullmatch(digest.encode("ascii") + rb"  /[^\r\n]+/framework\.tar", checksum)):
+        raise ValueError("clean install source does not match the local Git archive")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", help="full Git commit ID")
@@ -132,8 +189,10 @@ def main():
         run = api(str(run_id))
         jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
         checks.update(verify(args.revision, workflow, run_id, run, jobs))
+    digest = archive_hash(args.revision)
+    verify_source_log(install_log(checks[INSTALL]["job_id"]), args.revision, digest)
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
-                      "source_tar_sha256": archive_hash(args.revision), "checks": checks}, sort_keys=True))
+                      "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 
 
 if __name__ == "__main__":

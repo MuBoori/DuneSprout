@@ -85,8 +85,12 @@ jobs:
           EIO_BACKEND: posix
         run: |
           opam exec -- python3 -B test/http_pq/check_installed.py --profile release --openssl-prefix "$FRAMEWORK_OPENSSL_PREFIX"
-          opam exec -- dune build --profile release @test/http_pq/qualification @test/pq_rate_limit/qualification
+          opam exec -- dune build --profile release @test/pq_rate_limit/qualification
       - run: opam exec -- dune build @all
+      - name: Verify controlled PQ client cutover (dev)
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- dune build -j 1 --profile dev --force @test/http_pq/qualification @test/http_pq/operator
       - name: Resolve generated starter package dependencies
         run: |
           flags=()
@@ -94,6 +98,12 @@ jobs:
           opam exec -- python3 -B test/application_skeleton/check_package_pins.py \
             --generator _build/default/bin/framework_new.exe "${flags[@]}"
       - run: opam exec -- dune runtest --force
+      - name: Restore authenticated starter and recover interrupted worker (dev)
+        if: runner.os == 'Linux'
+        timeout-minutes: 12
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- python3 -B test/job_scaffold/check_restore.py --profile dev
       - name: Native discovery and package paths
         run: opam exec -- python3 test/test_crypto_discovery.py "$FRAMEWORK_ARGON2_PREFIX"
       - name: Standalone C crypto vectors and wrapper checks under ASan and UBSan
@@ -104,7 +114,17 @@ jobs:
           opam exec -- python3 test/test_crypto_pq_vectors.py test/test_crypto_pq_vectors.c \
             _build/default/lib/crypto/crypto_artifact.path --sanitize
       - run: opam exec -- dune build --profile release @all
+      - name: Verify controlled PQ client cutover (release)
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- dune build -j 1 --profile release --force @test/http_pq/qualification @test/http_pq/operator
       - run: opam exec -- dune runtest --profile release --force
+      - name: Restore authenticated starter and recover interrupted worker (release)
+        if: runner.os == 'Linux'
+        timeout-minutes: 12
+        env:
+          EIO_BACKEND: posix
+        run: opam exec -- python3 -B test/job_scaffold/check_restore.py --profile release
       - name: Generate, register and exercise a migration on disposable PostgreSQL
         run: opam exec -- python3 -B test/agent_workflow/test_workflow.py --profile release
       - name: Generate and exercise a least-privilege PostgreSQL repository

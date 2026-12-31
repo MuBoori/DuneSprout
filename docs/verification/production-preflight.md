@@ -9,8 +9,8 @@ tested. No release artifact has been selected or signed.
 
 ## Verified CI revision
 
-The [candidate checker](../continuous-integration.md#collect-evidence-for-one-revision)
-verified `bb6be126d6b76b424bd0c7077980a7878f86c1f9` on 31 December 2026 UTC.
+The original checker at `dc8edcc` verified
+`bb6be126d6b76b424bd0c7077980a7878f86c1f9` on 31 December 2026 UTC.
 All three jobs completed on attempt one for this revision.
 
 | Job | Result |
@@ -25,10 +25,10 @@ The [PR event](https://github.com/MuBoori/DuneSprout/actions/runs/52882259716)
 separately passed the install check on GitHub's synthetic merge. Check the
 final release commit independently.
 
-```sh
-python3 -I scripts/ci/candidate_checks.py bb6be126d6b76b424bd0c7077980a7878f86c1f9 \
-  --framework-run 52873621443 --install-run 52873641785
-```
+The [current checker](../continuous-integration.md#collect-evidence-for-one-revision)
+requires additional steps for cutover and worker recovery. The earlier
+workflow does not satisfy these requirements. The automatic archive check
+matched the earlier clean install log and rejected a different checkout.
 
 ## Initial CI repair
 
@@ -84,6 +84,7 @@ Two Linux test issues arose on intermediate revisions.
 | `d827ce8d993d255190cb312a3a1746a17bedc2ef` | Installed authenticated starter and [restore drill](restore-drill.md) in development and release against disposable PostgreSQL 15.20. Two accounts and notes, two jobs, one prior receipt and one prior effect survived restore. Lease recovery produced the second receipt and effect. Repeating the completed operation changed no tracked rows. |
 | `182cae2670d4bad62cf87b61bfac5a70bcbef586` | Integrated form, query, recovery and CI tooling changes. Discovery, both full builds and both forced suites passed serially with four Dune jobs. Each suite started 121 disposable clusters. Both passed 163 database compilation rejection cases. |
 | `93b10da7ecd4ab89a561b18cfe0710622d39185e` | Adds only test fixtures and documentation. [Controlled client](pq-http-preview.md#controlled-application-client) passed in both profiles and under ASan and UBSan. Single-job release checks passed discovery, CI smoke, Service Desk, form wire, owner-note browser, HTTP transport and typed dispatch targets. The generated CLI preflight and the existing maintenance and replay table checks passed. |
+| `83b7072a41f357f09839743e6b273a2f85fae1c8` | Includes the CI fixes and the [controlled cutover drill](pq-http-preview.md#cutover-with-active-reads). The HTTP PQ qualification and operator targets passed in both profiles with one Dune job. Two simultaneous requests exercised rotation, revocation and handler cleanup. Restart used an explicitly supplied floor. |
 
 The restored application migration manifest digest was
 `3137d0d3a30ffd8400939e96b265ee54df1e19ef279a4e0550eaf08354d66632`
