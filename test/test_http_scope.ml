@@ -159,18 +159,19 @@ let stopped_runtime () =
 
 module R = Framework_http_internal.Reply
 module F = Browser_writer_fixture
-let browser clock f = R.with_browser_request ~profile:Loopback ~clock ~expires f
 
 module C = Framework_http_internal.Contract
 module D = Framework_http_internal.Declaration
 module I = Framework_http_internal.Ingress
+let peer = `Tcp (Eio.Net.Ipaddr.V4.loopback, 1)
+let origin = Option.get (I.loopback_origin peer)
+let browser clock f = R.with_listener_request ~origin ~clock ~expires f
 
 let matched ~with_frame ~prepare handler =
   let path = Result.get_ok (Framework_core.Safe_url.of_string "/fixture") in
   let declaration = Result.get_ok (D.protected_read ~meth:Get ~name:"fixture" ~path ~policy:"fixture") in
   let registry = Result.get_ok (C.create [C.route (C.bind_browser declaration ~with_frame ~prepare) handler]) in
-  let ingress = I.make ~meth:"GET" ~target:"/fixture" ~headers:[] ~body:""
-      ~peer:(`Tcp (Eio.Net.Ipaddr.V4.loopback, 1)) in
+  let ingress = I.make_bound ~origin ~meth:"GET" ~target:"/fixture" ~headers:[] ~body:"" ~peer in
   fun scope -> C.handle registry scope ingress
 
 let matched_once ~in_child env clock =

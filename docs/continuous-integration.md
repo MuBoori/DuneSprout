@@ -12,6 +12,12 @@ The job uses a hosted runner, read-only repository contents, a pinned checkout
 without persisted credentials, no secrets, no shared build cache and no
 publishing step. Keep untrusted PR code off self-hosted runners.
 
+The advisory reader retries an opening timeout or HTTP 500, 502, 503 or
+504 once after two seconds. A Retry-After header ends the check so the
+operator can retry later. A redirect, denied request, incomplete body,
+invalid record or unresolved finding still fails the job. A failed fetch
+cannot substitute for an audit result.
+
 The [bootstrap](../scripts/ci/linux-install.sh) checks the platform and clean
 tree, creates a fresh switch with opam 2.6.1 and OCaml 5.5.2, and provisions
 the checksum-pinned native dependencies. Only the disposable non-root Docker
