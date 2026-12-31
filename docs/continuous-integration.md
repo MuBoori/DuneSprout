@@ -40,9 +40,24 @@ excluded. Use Bash so an archive failure stops the pipeline.
 ```bash
 set -eo pipefail
 git rev-parse HEAD
+inventory=$(mktemp -d)
 git archive --format=tar HEAD | docker build --platform linux/amd64 --no-cache \
+  --target inventory --output "type=local,dest=$inventory" \
   --progress=plain --file scripts/ci/linux.Dockerfile -
+python3 -I scripts/ci/install_inventory.py summary "$inventory"
+printf 'Review files in %s\n' "$inventory"
 ```
+
+The final Docker stage exports three files. `installed.json` indexes regular
+files in the tested release prefix by relative path, size, mode and SHA-256.
+`native.cdx.json` describes the three provisioned native dependencies.
+`opam.txt` lists the packages and versions in the build switch, including
+test dependencies. The export excludes binaries, logs and the switch.
+The summary lists six SHA-256 values in order for `bin/dsprout`,
+`bin/framework-demo`, `bin/framework-new`, then the three inventory files
+in the order above. Hosted checks keep these digests in the job log.
+Retain the files from the exact reviewed build for a release assessment.
+A later build can resolve different packages and produce different binaries.
 
 The installed test prefix is temporary. Discard the disposable runner or
 engine after the run. No system-wide framework installation is required.
@@ -97,8 +112,13 @@ the container build against the requested commit and the local
 steps, unavailable logs, reads over 60 seconds and logs larger than 4 MiB.
 The raw log is neither saved nor printed. If logs expire, rerun the clean
 install on the exact candidate before collecting new evidence.
-Record the binary digest, inventory, reviewer decisions and staging evidence
-separately. This command has no release or deployment authority.
+The required inventory step supplies `linux_install_sha256`. It records
+the three tested commands and three inventory digests from the same job.
+They identify a development preview installation. The checker cannot
+verify the retained files independently or authenticate a release.
+The deployable artifact, complete runtime dependency inventory, signed
+provenance, reviewer decisions and staging evidence still need separate
+verification. This command has no release or deployment authority.
 
 ## Public compatibility checks
 

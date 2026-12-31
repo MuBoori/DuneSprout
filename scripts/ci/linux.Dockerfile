@@ -1,4 +1,4 @@
-FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS verified
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     build-essential ca-certificates curl git pkg-config libgmp-dev libev-dev libffi-dev \
     python3 perl patch unzip rsync m4 bzip2 file libpcre2-dev zlib1g-dev xz-utils
@@ -12,3 +12,9 @@ ENV PATH="/home/ubuntu:$PATH" OPAMJOBS=3 EIO_BACKEND=posix
 COPY --chown=ubuntu:ubuntu . /home/ubuntu/src/
 WORKDIR /home/ubuntu/src
 RUN bash scripts/ci/linux-install.sh
+
+# Only the three inventories leave the disposable build stage.
+FROM scratch AS inventory
+COPY --from=verified /home/ubuntu/inventory/installed.json /installed.json
+COPY --from=verified /home/ubuntu/inventory/native.cdx.json /native.cdx.json
+COPY --from=verified /home/ubuntu/inventory/opam.txt /opam.txt

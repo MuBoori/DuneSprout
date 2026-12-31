@@ -59,7 +59,8 @@ COMMON = (
 REQUIRED = {
     LINUX: (*COMMON, ADVISORIES, STARTER, *RESTORE),
     MAC: COMMON,
-    INSTALL: (ADVISORIES, "Build and verify the tracked candidate in a fresh x86-64 container"),
+    INSTALL: (ADVISORIES, "Build and verify the tracked candidate in a fresh x86-64 container",
+              "Record Linux installation digests"),
 }
 OPTIONAL_SKIPS = {
     LINUX: {"Native build prerequisites (macOS)"},
@@ -159,21 +160,36 @@ def install_log(job_id):
     return bytes(data)
 
 
-def verify_source_log(log, revision, digest):
-    # Match only the first two output lines of the tracked archive step.
-    # Text later in the container build cannot supply a missing checksum.
-    marker = b'##[group]Run archive="$RUNNER_TEMP/framework.tar"'
+def step_output(log, marker):
     content = re.sub(rb"^\d{4}-\d\d-\d\dT[0-9:.]+Z ", b"", log, flags=re.MULTILINE)
     content = b"\n" + content.replace(b"\r\n", b"\n")
     section = b"\n" + marker + b"\n"
     if content.count(marker) != 1 or section not in content:
-        raise ValueError("expected one clean install archive step")
+        raise ValueError("expected a unique clean installation step")
     _, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
+    if not end:
+        raise ValueError("incomplete installation step header")
+    return output
+
+
+def verify_source_log(log, revision, digest):
+    # Text later in the container build cannot supply a missing checksum.
+    output = step_output(log, b'##[group]Run archive="$RUNNER_TEMP/framework.tar"')
     commit, _, rest = output.partition(b"\n")
     checksum, newline, _ = rest.partition(b"\n")
-    if (not end or not newline or commit != revision.encode("ascii")
+    if (not newline or commit != revision.encode("ascii")
             or not re.fullmatch(digest.encode("ascii") + rb"  /[^\r\n]+/framework\.tar", checksum)):
         raise ValueError("clean install source does not match the local Git archive")
+
+
+def verify_inventory_log(log):
+    marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
+    record = step_output(log, marker).partition(b"\n")[0]
+    if not re.fullmatch(rb"linux-install-v1(?: [a-f0-9]{64}){6}", record):
+        raise ValueError("invalid Linux inventory digests")
+    names = ("bin/dsprout", "bin/framework-demo", "bin/framework-new",
+             "installed.json", "native.cdx.json", "opam.txt")
+    return dict(zip(names, record.decode("ascii").split()[1:], strict=True))
 
 
 def main():
@@ -190,8 +206,10 @@ def main():
         jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
         checks.update(verify(args.revision, workflow, run_id, run, jobs))
     digest = archive_hash(args.revision)
-    verify_source_log(install_log(checks[INSTALL]["job_id"]), args.revision, digest)
+    log = install_log(checks[INSTALL]["job_id"])
+    verify_source_log(log, args.revision, digest)
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
+                      "linux_install_sha256": verify_inventory_log(log),
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 
 
