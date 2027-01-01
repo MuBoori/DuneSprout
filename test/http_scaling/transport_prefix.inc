@@ -1,19 +1,16 @@
-(* Mark only the child fork following a successful accept on this domain. *)
+(* Count accepted flows until close completes. The worker releases its slot
+   after close, so another domain can accept before the old fiber returns. *)
 module Eio = struct
   include Eio
   module Net = struct
     include Eio.Net
     let accept ~sw socket =
       let connection = accept ~sw socket in
-      Domain.DLS.set Experiment.accepted true;
+      Experiment.accepted ();
       connection
   end
-  module Fiber = struct
-    include Eio.Fiber
-    let fork ~sw child =
-      if Domain.DLS.get Experiment.accepted then (
-        Domain.DLS.set Experiment.accepted false;
-        fork ~sw (fun () -> Experiment.connection child))
-      else fork ~sw child
+  module Flow = struct
+    include Eio.Flow
+    let close flow = Fun.protect (fun () -> close flow) ~finally:Experiment.closed
   end
 end

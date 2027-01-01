@@ -105,7 +105,7 @@ with server(4, True, maximum=4) as result:
     extra.close()
     for conn in held:
         conn.close()
-assert result["peak_active"] <= 4, result
+assert result["connections"] == 5 and result["peak_active"] == 4, result
 print("Global connection limit applies across domains")
 
 with server(1, False) as result:

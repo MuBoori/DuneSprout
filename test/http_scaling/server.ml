@@ -26,6 +26,7 @@ let () =
               Fun.protect (fun () -> serve app)
                 ~finally:(fun () -> allocated.(index) <- Gc.allocated_bytes () -. before)))))
         (fun () -> Eio.Promise.await stop)));
+  if Atomic.get Experiment.active <> 0 then failwith "HTTP flow still counted after shutdown";
   Printf.printf "STATS {\"requested_domains\":%d,\"domains_seen\":%d,\"connections\":%d,\"peak_active\":%d,\"managed_allocated_bytes\":%.0f}\n%!"
     domains (Experiment.domain_count ()) (Atomic.get Experiment.connections) (Atomic.get Experiment.peak)
     (Array.fold_left (+.) 0. allocated)
