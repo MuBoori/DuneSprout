@@ -17,7 +17,7 @@ dune install --root . --profile release --prefix "$prefix"
 for manifest in framework-*.opam; do
   cmp LICENSE "$prefix/doc/${manifest%.opam}/LICENSE"
 done
-for notice in COPYING COPYING.LESSER COPYING.LINKING; do
+for notice in COPYING COPYING.LESSER COPYING.LINKING README.md upstream.patch; do
   cmp "lib/postgresql_driver/$notice" "$prefix/doc/framework-db/driver/$notice"
 done
 export OCAMLPATH="$prefix/lib"

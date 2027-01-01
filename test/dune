@@ -1,6 +1,19 @@
 (data_only_dirs auth_consumer http_consumer)
 
 (rule
+ (alias driver_provenance)
+ (deps ../lib/postgresql_driver/framework_pg_driver.ml
+       ../lib/postgresql_driver/framework_pg_driver.mli
+       ../lib/postgresql_driver/postgresql_conv.ml
+       ../lib/postgresql_driver/upstream.patch
+       ../lib/postgresql_driver/COPYING
+       ../lib/postgresql_driver/COPYING.LESSER
+       ../lib/postgresql_driver/COPYING.LINKING)
+ (action (run python3 -IB %{dep:test_driver_provenance.py} ../lib/postgresql_driver)))
+
+(alias (name ci_smoke) (deps (alias driver_provenance)))
+
+(rule
  (alias ci_smoke)
  (deps ../scripts/ci/candidate_checks.py)
  (action (run python3 -I %{dep:test_candidate_checks.py})))
