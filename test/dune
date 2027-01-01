@@ -14,6 +14,11 @@
 (alias (name ci_smoke) (deps (alias driver_provenance)))
 
 (rule
+ (alias ci_smoke)
+ (deps fixtures/crypto/README.md (glob_files fixtures/crypto/*.json))
+ (action (run python3 -IB %{dep:test_fixture_inventory.py})))
+
+(rule
  (alias merge_rules)
  (deps ../scripts/ci/merge_rules.py ../scripts/ci/candidate_checks.py)
  (action (run python3 -IB %{dep:test_merge_rules.py})))
