@@ -114,7 +114,12 @@ The P0 references preserve the original release checklist identifiers.
    by reading the owner's current state after a 503. Rehearse the
    [migration recovery decisions](verification/restore-drill.md#migration-recovery-decisions) without
    automatically retrying `commit_unknown`.
-4. **Refresh the native dependency as soon as a reviewed release is available.**
+4. **Agree on staging targets before running traffic.** Use the
+   [single-host measurement plan](verification/staging-metrics.md) to record
+   workload and artifact identity, latency and capacity budgets, recovery
+   targets and the approved plan digest. Compare observations offline and
+   review the raw evidence independently. Staging requires separate authorization.
+5. **Refresh the native dependency as soon as a reviewed release is available.**
    Keep the [interim backports](dependency-audit.md) until the replacement passes qualification.
    The [OpenSSL advisory](https://openssl-library.org/news/secadv/20261229.txt)
    schedules releases for 26 January 2027. Recheck availability and the

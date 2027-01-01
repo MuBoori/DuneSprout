@@ -27,6 +27,11 @@
 
 (rule
  (alias ci_smoke)
+ (deps ../scripts/ci/staging_metrics.py ../docs/verification/staging-metrics.md)
+ (action (run python3 -IB %{dep:test_staging_metrics.py})))
+
+(rule
+ (alias ci_smoke)
  (deps ../scripts/ci/candidate_checks.py)
  (action (run python3 -I %{dep:test_candidate_checks.py})))
 
