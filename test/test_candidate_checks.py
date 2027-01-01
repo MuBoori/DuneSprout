@@ -49,6 +49,7 @@ class RecoveryEvidence(unittest.TestCase):
                 "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
                 cluster,
                 "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
+                "Worker restart after receipt commit settled one job in two attempts with one effect insert.",
                 cluster,
                 "Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.",
                 f"Installed {profile} scaffolder and generated application passed."]
@@ -61,6 +62,7 @@ class RecoveryEvidence(unittest.TestCase):
         data = self.verify(self.step("dev") + self.step("release"))
         expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
                                                              jobs=1, effects=1, receipts=1),
+                        worker_restart=dict(attempts=2, effect_inserts=1, settled_jobs=1),
                         workflow_edit=dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1))
         self.assertEqual(data, {"dev": expected, "release": expected})
 
@@ -68,7 +70,11 @@ class RecoveryEvidence(unittest.TestCase):
         for profile in ("dev", "release"):
             step = self.step(profile)
             other = self.step("release" if profile == "dev" else "dev")
-            for position in (-4, -2):
+            for fragment in ([], [step[-4], step[-4]], [step[-4].replace("one effect", "two effects")],
+                             ["##[group]Run unrelated", "##[endgroup]", step[-4]]):
+                with self.subTest(profile=profile, fragment=fragment), self.assertRaises(ValueError):
+                    self.verify(step[:-4] + fragment + step[-3:] + other)
+            for position in (-5, -2):
                 before, after = step[:position-1], step[position+1:]
                 cluster, summary = step[position-1:position+1]
                 for fragment in ([], [cluster], [summary], [cluster, summary, summary],

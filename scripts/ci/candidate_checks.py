@@ -302,6 +302,7 @@ def verify_recovery_log(log, postgres):
     completed = b"Two accounts, one accepted edit, one recovered receipt and revoked session checks passed."
     reconciled = (b"Private submission reconciled one deferred rejection and one lost acknowledgement "
                   b"with one job, effect and receipt.")
+    restarted = b"Worker restart after receipt commit settled one job in two attempts with one effect insert."
     edited = b"Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt."
     records = {}
     for profile in ("dev", "release"):
@@ -309,12 +310,13 @@ def verify_recovery_log(log, postgres):
         output = step_output(log, marker.encode())
         lines = output.strip().splitlines()
         installed = f"Installed {profile} scaffolder and generated application passed.".encode()
-        if (len(lines) != 10 or lines[:2] != [cluster, cluster]
-                or lines[3:] != [cluster, completed, cluster, reconciled, cluster, edited, installed]):
+        if (len(lines) != 11 or lines[:2] != [cluster, cluster]
+                or lines[3:] != [cluster, completed, cluster, reconciled, restarted, cluster, edited, installed]):
             raise ValueError(f"missing or ambiguous Linux recovery evidence for {profile}")
         records[profile] = recovery_summary(lines[2])
         records[profile]["private_submission"] = dict(deferred_rejections=1, lost_acknowledgements=1,
                                                       jobs=1, effects=1, receipts=1)
+        records[profile]["worker_restart"] = dict(attempts=2, effect_inserts=1, settled_jobs=1)
         records[profile]["workflow_edit"] = dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1)
     if records["dev"]["manifest"] != records["release"]["manifest"]:
         raise ValueError("different restored migration manifests")

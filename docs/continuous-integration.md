@@ -155,7 +155,10 @@ Each run must reject a signed-out cookie, a stale edit and an anonymous
 session after restore, then allow a fresh sign-in. A separate two-account
 test follows the accepted edit through a worker crash, receipt and session
 revocation. The [uncertain submission drill](verification/restore-drill.md#when-confirmation-is-lost)
-must then reconcile a rejected commit and a lost confirmation. The
+must then reconcile a rejected commit and a lost confirmation. In that
+same cluster a [worker crash after receipt commit](verification/restore-drill.md#worker-crash-after-the-receipt-commits)
+must leave one successful job after two attempts with a single effect insert.
+The checker requires this result in both profiles under `worker_restart`. The
 [workflow edit](verification/restore-drill.md#changing-one-submission-rule)
 must hide a previously available action and deny the unchanged saved form.
 An earlier successful job retained during a partial retry counts only for the same revision.
