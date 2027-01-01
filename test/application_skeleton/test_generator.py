@@ -36,7 +36,11 @@ def snapshot(path):
 
 
 def files_by_path(output):
-    return {entry["path"]: entry["content"] for entry in json.loads(output)["data"]["files"]}
+    entries = json.loads(output)["data"]["files"]
+    files = {entry["path"]: entry["content"] for entry in entries}
+    assert len(files) == len(entries), "duplicate path in starter preview"
+    assert list(files) == sorted(files), "starter preview paths are out of order"
+    return files
 
 
 STARTER_TERMS = {
@@ -53,6 +57,12 @@ def check_starter_terms(directory):
 def generate(generator, base, env):
     def new(*args, code=0, cwd=base):
         return run([generator, *args], cwd, env, code)
+
+    def preview(*args, repeat=False):
+        result = new(*args, "--preview", "--json")
+        if repeat:
+            assert result == new(*args, "--preview", "--json")
+        return files_by_path(result)
 
     assert "--check-recipient-form" in new("--help=plain")
     assert "dsprout new" in new("--help=plain")
@@ -123,8 +133,7 @@ def generate(generator, base, env):
     assert not json.loads(new("unwanted", "--field", "title:64", "--json", code=2))["ok"]
     assert snapshot(base) == before
     assert "--preview" in new("--help=plain")
-    recovery = json.loads(new("recovery-notes", "--authenticated", "--registration", "--frontend", "--recovery", "--preview", "--json"))
-    auth_docs = {f["path"]: f["content"] for f in recovery["data"]["files"]}
+    auth_docs = preview("recovery-notes", "--authenticated", "--registration", "--frontend", "--recovery")
     assert "BUILD.md" in auth_docs and "OPERATIONS.md" in auth_docs
     assert "framework-policy verify-inputs" in auth_docs["BUILD.md"]
     assert "Native PostgreSQL jobs" in auth_docs["OPERATIONS.md"]
@@ -132,20 +141,17 @@ def generate(generator, base, env):
         assert "dsprout --guide queue" in auth_docs[path]
         assert "dsprout --check-recipient-form" in auth_docs[path]
         assert "64 bytes" in auth_docs[path] and "_token" in auth_docs[path]
-    assert "bootstrap/recovery_bootstrap.ml" in {entry["path"] for entry in recovery["data"]["files"]}
+    assert "bootstrap/recovery_bootstrap.ml" in auth_docs
+    del auth_docs
     refused_recovery = json.loads(new("recovery-notes", "--recovery", "--json", code=2))
     assert refused_recovery["error"]["code"] == "invalid_profile"
-    frontend = json.loads(new("browser-notes", "--authenticated", "--frontend", "--preview", "--json"))
-    assert "public/static/notes.js" in {entry["path"] for entry in frontend["data"]["files"]}
+    assert "public/static/notes.js" in preview("browser-notes", "--authenticated", "--frontend")
     assert not (base / "browser-notes").exists()
     refused_frontend = json.loads(new("browser-notes", "--frontend", "--json", code=2))
     assert refused_frontend["error"]["code"] == "invalid_profile"
     assert not (base / "browser-notes").exists()
     assert new("--version").strip() == "0.1.0"
-    preview = new("sample-notes", "--preview", "--json")
-    assert preview == new("sample-notes", "--preview", "--json")
-    plan = json.loads(preview)["data"]
-    files = {entry["path"]:entry["content"] for entry in plan["files"]}
+    files = preview("sample-notes", repeat=True)
     assert "http-domains" in files["bootstrap/main.ml"], "generated serve has no domain count"
     assert "bootstrap/cli_schemas.ml" in files
     assert "dsprout context" in files["AGENTS.md"] and "dsprout verify" in files["AGENTS.md"]
@@ -159,13 +165,18 @@ def generate(generator, base, env):
     assert "App_jobs.receipt_present" in conventions
     assert "migrate:snapshots --json" in conventions
     assert "migrate:bootstrap NAME --expect-checksum SHA256 --pretend --json" in conventions
+    assert "bootstrap/online_index_plans.ml" not in files
+    assert "config/account-rehash-grants.sql" not in files
+    # Retain only the digests for the later on-disk comparison. Every
+    # preview contains the full embedded CLI schemas.
+    expected = {path: hashlib.sha256(content.encode()).hexdigest() for path, content in files.items()}
+    del files
     for flags, version in ((["--authenticated"], 7), (["--authenticated", "--registration"], 11),
                            (["--authenticated", "--frontend"], 7),
                            (["--authenticated", "--registration", "--frontend"], 11),
                            (["--authenticated", "--recovery"], 12),
                            (["--authenticated", "--registration", "--frontend", "--recovery"], 12)):
-        files = json.loads(new("sample-notes", *flags, "--preview", "--json"))["data"]["files"]
-        sources = {entry["path"]: entry["content"] for entry in files}
+        sources = preview("sample-notes", *flags)
         reference = sources["ACCOUNT.md"]
         assert len(reference.encode()) < 4200
         assert "Framework_core.Workflow.Make" in reference and "64 actions" in reference
@@ -180,19 +191,19 @@ def generate(generator, base, env):
         assert "let private_pages = [owned_notes]" in sources["bootstrap/main.ml"]
         assert "account_page" in sources["bootstrap/dune"]
         assert len(sources["bootstrap/owner_notes_browser.ml"].encode()) < 2600
-        assert next(entry["content"] for entry in files if entry["path"] == "AGENTS.md") == conventions
-        readme = next(entry["content"] for entry in files if entry["path"] == "README.md")
+        assert sources["AGENTS.md"] == conventions
+        readme = sources["README.md"]
         assert f"schema inspect-output-v{version} --json" in readme
         assert "OPERATIONS.md" in readme and "BUILD.md" in readme
         assert len(readme.encode()) < 3000
-    assert "bootstrap/online_index_plans.ml" not in files_by_path(preview)
+        del sources
     # Every Dune build file the generator writes, every source of its
     # build-time programs (tools/) and the root package file are pinned with
     # their digests (policy-02 Amendment 8): any of them can run code during
     # the build.
     for flags in ([], ["--authenticated", "--registration", "--frontend", "--recovery", "--online-indexes",
                        "--templates", "--feature-flags"]):
-        generated = files_by_path(new("pin-check", *flags, "--preview", "--json"))
+        generated = preview("pin-check", *flags)
         for path, source in STARTER_TERMS.items():
             assert path in generated and generated[path].encode() == source.read_bytes(), path
         assert "LICENSE" not in generated, "leave the application license to the author"
@@ -214,17 +225,20 @@ def generate(generator, base, env):
         assert generated["dune-project"].endswith("(cram disable)\n"), generated["dune-project"]
         assert all(hashlib.blake2b(generated[path].encode(), digest_size=64).hexdigest() == digest
                    for path, digest in listed.items())
+        del generated
     for flags in ([], ["--authenticated"]):
-        enabled = new("sample-notes", *flags, "--online-indexes", "--preview", "--json")
-        online = files_by_path(enabled)
+        online = preview("sample-notes", *flags, "--online-indexes")
         assert online["bootstrap/online_index_plans.ml"].endswith("list = []\n")
         assert "online_index_commands" in online["bootstrap/dune"]
         assert "migrate-index-output-v1" in online["bootstrap/cli_schemas.ml"]
         assert "migrate:index-plans" in online["README.md"]
-    auth = json.loads(new("sample-notes", "--authenticated", "--preview", "--json"))["data"]
-    auth_files = {entry["path"]:entry["content"] for entry in auth["files"]}
+        del online
+    auth_files = preview("sample-notes", "--authenticated")
+    assert "config/account-rehash-grants.sql" in auth_files
+    assert "account-passwords" in auth_files["bootstrap/main.ml"]
+    del auth_files
     for flags in (["--authenticated"], ["--online-indexes"], ["--authenticated", "--online-indexes"]):
-        generated = files_by_path(new("pin-check", *flags, "--preview", "--json"))
+        generated = preview("pin-check", *flags)
         for ext in (".opam", ".opam.locked"):
             dependencies = generated["app-pin-check" + ext]
             assert dependencies.count('"base-unix" {= "base"}') == 1
@@ -237,9 +251,7 @@ def generate(generator, base, env):
             else:
                 assert '"ocaml-system"' not in dependencies
                 assert '"ocaml-base-compiler"' not in dependencies
-    assert "config/account-rehash-grants.sql" in auth_files
-    assert "account-passwords" in auth_files["bootstrap/main.ml"]
-    assert "config/account-rehash-grants.sql" not in {entry["path"] for entry in plan["files"]}
+        del generated
     assert not (base / "sample-notes").exists()
     for name in ("../escape", "path/child", "/absolute", ".", "..", "UPPER", "bad name"):
         error = json.loads(new(name, "--json", code=2))
@@ -292,8 +304,6 @@ def generate(generator, base, env):
     made = json.loads(new("sample-notes", "--json"))
     assert made["ok"] and made["schema_version"] == 1
     app = base / "sample-notes"
-    expected = {entry["path"]: hashlib.sha256(entry["content"].encode()).hexdigest()
-                for entry in plan["files"]}
     assert snapshot(app) == expected
     check_starter_terms(app)
     lock = (app / "app-sample-notes.opam.locked").read_text()
