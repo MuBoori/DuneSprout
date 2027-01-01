@@ -1,7 +1,7 @@
 """Two independent installed or in-tree listeners share account-scoped admission."""
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import ExitStack, closing
 from http.client import HTTPConnection
 import json
 import os
@@ -234,7 +234,8 @@ different_account_authority(env, a, alice_id, log_path)
 admin("""ALTER ROLE framework_owner_notes IN DATABASE framework_test RESET log_statement;
          ALTER ROLE framework_owner_notes IN DATABASE framework_test RESET log_parameter_max_length""")
 
-with wire.server("--limited", env=env, exe=fixture) as first, wire.server("--limited", env=env, exe=bytecode_fixture) as second:
+with wire.server("--limited", env=env, exe=fixture) as first, ExitStack() as bytecode:
+    second = bytecode.enter_context(wire.server("--limited", env=env, exe=bytecode_fixture))
     b = login(second, bob, bob_password)
     c = login(first, charlie, charlie_password)
     forged = dict(a, csrf=secrets.token_urlsafe(32))
@@ -279,6 +280,10 @@ with wire.server("--limited", env=env, exe=fixture) as first, wire.server("--lim
     assert get(first, c)[0] == 200
     assert bucket_rows() == f"{alice_id}|1\n{charlie_id}|1"
 
+    # The race and expiry checks have finished. Keep the original native
+    # observer alive, but reap the idle bytecode listener before starting
+    # the listener that loses its commit confirmation.
+    bytecode.close()
     proxy = Path(os.environ["FRAMEWORK_TEST_SOCKET"]).parent / "ack"
     # The first COMMIT confirms the verified account grant. Withhold the second
     # confirmation only after PostgreSQL has committed the quota.
