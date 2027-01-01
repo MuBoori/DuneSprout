@@ -31,6 +31,7 @@ The example keeps the repository and route extension together in a private Dune 
 
 1. Register a reviewed resource migration in the generated application's migration manifest. Apply it with the migration role, then grant the resource login the exact table and account-lock columns used by the typed operations.
 2. Open the data pool with the configured login and pass it to the resource routes. Compose the resource extension through `Account_browser.routes_with` in reviewed bootstrap. Keep login, optional registration and session handling on their own bindings. Route registration remains explicit.
-3. Attach owned tests like the example's `@test/owner_notes/browser` gate. It compiles the route manifest, signs in two native browser profiles, starts with distinct PostgreSQL roles, tests simultaneous writes, and attempts cross-owner mutations and revoked requests. [Native fixture](../test/owner_notes/test_browser.py)
+3. Run `@test/owner_notes/runtest` for the [compiler checks](../test/owner_notes/test_owner_contract.py) and [form limits](../test/owner_notes/test_form_limits.ml). The compiler must reject a read grant for every write. The form tests cover decoded byte limits from 0 through 256, including multibyte input.
+4. Attach owned tests like the example's `@test/owner_notes/browser` gate. It compiles the route manifest, signs in two native browser profiles, starts with distinct PostgreSQL roles, tests simultaneous writes, and attempts cross-owner mutations and revoked requests. [Native fixture](../test/owner_notes/test_browser.py)
 
 The default generated application continues to use the public notes starter. Select the authenticated profile explicitly. [Application generator](application-skeleton.md)
