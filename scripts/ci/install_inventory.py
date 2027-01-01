@@ -9,6 +9,8 @@ import stat
 import sys
 
 EXECUTABLES = ("bin/dsprout", "bin/framework-demo", "bin/framework-new")
+ROOT = Path(__file__).resolve().parents[2]
+NOTICES = {"DuneSprout-Apache-2.0.txt": ROOT / "LICENSE", "DuneSprout.md": ROOT / "bin/scaffold_licensing.md"}
 
 
 def digest(path):
@@ -27,6 +29,8 @@ def executable_digests(files):
                 or not record.get("mode", 0) & stat.S_IXUSR):
             raise ValueError("missing or invalid installed command")
         result.append(value)
+    if result[0] != result[2]:
+        raise ValueError("installed CLI alias differs from dsprout")
     return result
 
 
@@ -59,6 +63,30 @@ def read_record(path, limit):
     return data
 
 
+def notice_record():
+    return ("starter-notices-v1 " + " ".join(digest(path) for path in NOTICES.values()) + "\n").encode("ascii")
+
+
+def starter_notices(work):
+    # Only fixed paths under the private verification directory are eligible.
+    if not stat.S_ISDIR(work.lstat().st_mode):
+        raise ValueError("invalid starter workspace")
+    for app in ("plain-notes", "private-notes"):
+        roots = [Path(app)]
+        for profile in ("dev", "release"):
+            roots.append(Path(f"installed-{app}-{profile}") / "share" / f"app-{app}")
+        for root in roots:
+            directory = work
+            for part in (root / "LICENSES").parts:
+                directory = directory / part
+                if not stat.S_ISDIR(directory.lstat().st_mode):
+                    raise ValueError("invalid starter notice directory")
+            for name, source in NOTICES.items():
+                if read_record(directory / name, 65536) != read_record(source, 65536):
+                    raise ValueError("starter notice differs from source")
+    return notice_record()
+
+
 def summary(root):
     if not stat.S_ISDIR(root.lstat().st_mode):
         raise ValueError("expected inventory directory")
@@ -75,17 +103,24 @@ def summary(root):
     expected = images["receipt"]("linux", "installed", commands[1], native)
     if read_record(root / "native-images.txt", 512) != expected.encode("ascii"):
         raise ValueError("native images disagree with the installed demo or inventory")
+    notices = read_record(root / "starter-notices.txt", 256)
+    if notices != notice_record():
+        raise ValueError("starter notice check differs from source")
     print("linux-install-v3", *commands, *digests)
     print(record.decode("ascii"), end="")
     print(expected, end="")
+    print(notices.decode("ascii"), end="")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("inventory", "summary"))
+    parser.add_argument("operation", choices=("inventory", "summary", "starters"))
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
     try:
-        (inventory if args.operation == "inventory" else summary)(args.directory)
+        if args.operation == "starters":
+            sys.stdout.buffer.write(starter_notices(args.directory))
+        else:
+            (inventory if args.operation == "inventory" else summary)(args.directory)
     except (AttributeError, OSError, ValueError, TypeError, KeyError, IndexError, RecursionError):
         sys.exit("Invalid installed prefix or incomplete Linux inventory")

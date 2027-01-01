@@ -21,6 +21,7 @@
 (rule
  (alias ci_smoke)
  (deps ../scripts/ci/candidate_checks.py ../scripts/ci/install_inventory.py
+       ../LICENSE ../bin/scaffold_licensing.md
        ../scripts/ci/native_images.py ../scripts/native_sbom.py
        ../scripts/provision_native.py ../config/native-dependencies.json
        ../scripts/ci/audit_switch.py ../scripts/opam_audit_upstream_export.py)

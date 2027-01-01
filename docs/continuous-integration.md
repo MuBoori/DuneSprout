@@ -32,8 +32,10 @@ It [reconstructs the Caqti sources](../lib/postgresql_driver/README.md#verify-th
 from the bundled driver and patch. It installs into a temporary prefix and
 compares the licenses, driver source notes and patch byte for byte. On Linux the demo
 must load libpq, libcrypto and libargon2 from their provisioned prefixes.
-The installed CLI runs outside the source tree. Both plain and authenticated starters must build
-`@verify` in development and release. An installed `dsprout` also exercises
+The installed CLI runs outside the source tree. Both plain and authenticated
+starters must build `@verify` and install into separate prefixes in development
+and release. Each installation must contain both reviewed starter notices.
+An installed `dsprout` also exercises
 project checks, command discovery, loopback HTTP, job generation and migration
 preview and apply against a disposable database. The generated Darwin locks are checked
 for compiler and binding pins. Linux does not install from those locks.
@@ -56,20 +58,24 @@ python3 -I scripts/ci/install_inventory.py summary "$inventory"
 printf 'Review files in %s\n' "$inventory"
 ```
 
-The final Docker stage exports five files. `installed.json` indexes regular
+The final Docker stage exports six files. `installed.json` indexes regular
 files in the tested release prefix by relative path, size, mode and SHA-256.
 `native.cdx.json` describes the three provisioned native dependencies.
 `opam.txt` lists the installed names and versions from the audited switch
 export, including test dependencies. `opam-audit.txt` records the two
 [advisory checks](dependency-audit.md#check-each-ocaml-switch).
 `native-images.txt` ties the installed demo to the native inventory and
-three library files selected without loader overrides. The export
-excludes binaries, raw scanner logs and switch exports.
+three library files selected without loader overrides. `starter-notices.txt`
+records the framework license and scope note after checking both generated
+projects and their four independent development and release installs.
+The export excludes binaries, raw scanner logs and switch exports.
 The `linux-install-v3` summary lists six SHA-256 values in order for `bin/dsprout`,
 `bin/framework-demo`, `bin/framework-new`, then the three inventory files
-in the order above, excluding both verification reports. The second line is the
+in the order above, excluding the three verification reports. The second line is the
 audit report after both package digests have been checked against `opam.txt`.
-The third line is the checked native image report. The runner checks
+The third line is the checked native image report. The fourth line,
+`starter-notices-v1`, gives the SHA-256 digests of the license and scope
+note in that order. The runner checks
 the demo digest, pinned versions, source and patch references, linker
 aliases and selected file hashes against the exported inventories.
 Hosted checks keep these results in the job log.
@@ -194,6 +200,12 @@ include lease expiry and cannot establish a staging recovery target.
 
 The required inventory step supplies `linux_install_sha256`. It records
 the three tested commands and three inventory digests from the same job.
+The `dsprout` and `framework-new` executable digests must match.
+`starter_notice_sha256` records both files installed under
+`share/APP_PACKAGE/LICENSES/`. The checker reads `LICENSE` and
+`bin/scaffold_licensing.md` from the requested Git commit and requires both
+digests in the same inventory step. Older checks without this report
+cannot qualify a new candidate.
 `native_image_sha256` records the selected files for the clean installation
 and both matrix profiles on each platform.
 They identify a development preview installation. The checker cannot

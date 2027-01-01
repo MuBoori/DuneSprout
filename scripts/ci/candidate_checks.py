@@ -233,17 +233,22 @@ def verify_native_log(log, platform):
     return profiles
 
 
-def verify_inventory_log(log):
+def verify_inventory_log(log, notices):
     marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
     lines = step_output(log, marker).splitlines()
-    if (len(lines) < 3 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])
+    expected = ("starter-notices-v1 " + notices["DuneSprout-Apache-2.0.txt"] + " " +
+                notices["DuneSprout.md"]).encode("ascii")
+    if (len(lines) < 4 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])
             or not lines[1].startswith(b"opam-audit-")
             or not lines[2].startswith(b"native-images-")
-            or any(line.startswith(b"linux-install-") for line in lines[1:])):
+            or lines[3] != expected
+            or any(line.startswith((b"linux-install-", b"starter-notices-")) for line in lines[4:])):
         raise ValueError("invalid Linux inventory digests")
     names = ("bin/dsprout", "bin/framework-demo", "bin/framework-new",
              "installed.json", "native.cdx.json", "opam.txt")
     inventory = dict(zip(names, lines[0].decode("ascii").split()[1:], strict=True))
+    if inventory["bin/dsprout"] != inventory["bin/framework-new"]:
+        raise ValueError("Linux CLI alias differs from dsprout")
     audit = switch_record(lines)
     if inventory["opam.txt"] != audit["installed_sha256"]:
         raise ValueError("Linux inventory differs from audited switch")
@@ -253,12 +258,16 @@ def verify_inventory_log(log):
     return inventory, audit, images
 
 
-def postgres_pin(revision):
+def candidate_file(revision, path):
     result = subprocess.run(
-        ["git", "cat-file", "blob", revision + ":config/native-dependencies.json"],
+        ["git", "cat-file", "blob", revision + ":" + path],
         cwd=ROOT, capture_output=True, check=True, timeout=10,
         env=dict(os.environ, GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1"))
-    version = json.loads(result.stdout)["postgresql"]["version"]
+    return result.stdout
+
+
+def postgres_pin(revision):
+    version = json.loads(candidate_file(revision, "config/native-dependencies.json"))["postgresql"]["version"]
     if not re.fullmatch(r"[1-9][0-9]?\.(?:0|[1-9][0-9]{0,2})", version):
         raise ValueError("invalid PostgreSQL version in candidate")
     return version
@@ -356,7 +365,10 @@ def main():
     log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
     postgres = postgres_pin(args.revision)
-    inventory, install_audit, installed_images = verify_inventory_log(log)
+    notices = {name: hashlib.sha256(candidate_file(args.revision, path)).hexdigest()
+               for name, path in (("DuneSprout-Apache-2.0.txt", "LICENSE"),
+                                  ("DuneSprout.md", "bin/scaffold_licensing.md"))}
+    inventory, install_audit, installed_images = verify_inventory_log(log, notices)
     native_images = {INSTALL: {"installed": installed_images}}
     audits = {INSTALL: install_audit}
     admission = {}
@@ -372,6 +384,7 @@ def main():
                       "linux_recovery": recovery, "postgresql": postgres,
                       "native_image_sha256": native_images,
                       "linux_install_sha256": inventory, "opam_audits": audits,
+                      "starter_notice_sha256": notices,
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 
 

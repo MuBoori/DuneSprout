@@ -9,6 +9,10 @@ import tempfile
 import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts/ci"
+ROOT = SCRIPTS.parents[1]
+NOTICES = {"DuneSprout-Apache-2.0.txt": ROOT / "LICENSE", "DuneSprout.md": ROOT / "bin/scaffold_licensing.md"}
+DIGESTS = {name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in NOTICES.items()}
+TERMS = ("starter-notices-v1 " + " ".join(DIGESTS.values())).encode("ascii")
 checks = runpy.run_path(str(SCRIPTS / "candidate_checks.py"))
 images = runpy.run_path(str(SCRIPTS / "native_images.py"))
 sbom = images["sbom"]
@@ -43,6 +47,7 @@ class Inventory(unittest.TestCase):
             self.binary.chmod(0o755)
         self.data = self.root / "inventory"
         self.data.mkdir()
+        (self.data / "starter-notices.txt").write_bytes(TERMS + b"\n")
         self.packages = b"ocaml 5.5.2\nopam-audit 0.0.2\npostgresql 5.4.0+framework1\n"
         (self.data / "opam.txt").write_bytes(self.packages)
         actual = hashlib.sha256(self.packages).hexdigest()
@@ -79,6 +84,7 @@ class Inventory(unittest.TestCase):
         extra.chmod(0o755)
         self.assertNotEqual(after, self.record())
         self.binary.write_bytes(b"changed")
+        (self.prefix / "bin/dsprout").write_bytes(b"changed")
         self.assertIn(hashlib.sha256(b"changed").hexdigest(), self.record())
 
     def test_requires_real_executables_and_refuses_symlinks(self):
@@ -91,6 +97,56 @@ class Inventory(unittest.TestCase):
         self.binary.symlink_to("dsprout")
         with self.assertRaises(ValueError):
             self.record()
+
+    def test_cli_alias_must_match(self):
+        self.binary.write_bytes(b"different program")
+        with self.assertRaises(ValueError):
+            self.record()
+
+    def test_notices_in_each_source_and_installed_profile(self):
+        files = []
+        for app in ("plain-notes", "private-notes"):
+            paths = [self.root / app]
+            for profile in ("dev", "release"):
+                paths.append(self.root / f"installed-{app}-{profile}" / "share" / f"app-{app}")
+            for path in paths:
+                directory = path / "LICENSES"
+                directory.mkdir(parents=True)
+                for name, source in NOTICES.items():
+                    file = directory / name
+                    file.write_bytes(source.read_bytes())
+                    files.append(file)
+        verify = self.script["starter_notices"]
+        self.assertEqual(verify(self.root), TERMS + b"\n")
+        # A directory link must not let one successful profile stand in for another.
+        release = self.root / "installed-private-notes-release"
+        release.rename(self.root / "saved-release")
+        release.symlink_to("installed-private-notes-dev", target_is_directory=True)
+        with self.assertRaises(ValueError):
+            verify(self.root)
+        release.unlink()
+        (self.root / "saved-release").rename(release)
+        for file in files:
+            with self.subTest(file=file.relative_to(self.root)):
+                content = file.read_bytes()
+                file.write_bytes(content[:-1])
+                with self.assertRaises(ValueError):
+                    verify(self.root)
+                file.unlink()
+                with self.assertRaises((OSError, ValueError)):
+                    verify(self.root)
+                file.symlink_to(NOTICES[file.name])
+                with self.assertRaises(ValueError):
+                    verify(self.root)
+                file.unlink()
+                file.write_bytes(content)
+
+    def test_summary_rechecks_starter_notices(self):
+        self.assertIn(TERMS.decode(), self.record())
+        for bad in (TERMS, TERMS + b"\n" + TERMS + b"\n", TERMS.replace(TERMS.split()[1], b"a"*64) + b"\n"):
+            (self.data / "starter-notices.txt").write_bytes(bad)
+            with self.assertRaises(ValueError):
+                self.record()
 
     def test_rejects_non_inventory_in_place_of_native_sbom(self):
         (self.data / "native.cdx.json").write_bytes(b"native")
@@ -207,25 +263,29 @@ class ImageSelection(unittest.TestCase):
 
 class InstallLog(unittest.TestCase):
     header = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"\n'
-    fields = b" ".join(bytes([n])*64 for n in range(97, 103))
+    fields = b" ".join(digit*64 for digit in (b"a", b"b", b"a", b"d", b"e", b"f"))
     end = b"##[endgroup]\n"
     report = b"opam-audit-v1 123 " + b"f"*64 + b" " + b"e"*64 + b" " + b"1"*40
     native = b"native-images-v1 linux installed " + b" ".join(c*64 for c in (b"b", b"e", b"1", b"2", b"3"))
-    output = b"linux-install-v3 " + fields + b"\n" + report + b"\n" + native
+    output = b"linux-install-v3 " + fields + b"\n" + report + b"\n" + native + b"\n" + TERMS
 
     def test_summary_can_only_come_from_expected_step(self):
         line = self.header + b"shell: bash\n" + self.end + self.output + b"\n"
-        result, audit, linkage = checks["verify_inventory_log"](b"2026-12-31T03:00:00.000Z " + line)
+        result, audit, linkage = checks["verify_inventory_log"](b"2026-12-31T03:00:00.000Z " + line, DIGESTS)
         self.assertEqual(linkage["libpq"], "2"*64)
         self.assertEqual(audit["installed_sha256"], result["opam.txt"])
         self.assertEqual(audit["packages"], 123)
         self.assertEqual(result["bin/dsprout"], "a"*64)
         self.assertEqual(result["bin/framework-demo"], "b"*64)
-        self.assertEqual(result["bin/framework-new"], "c"*64)
+        self.assertEqual(result["bin/framework-new"], "a"*64)
         self.assertEqual(result["installed.json"], "d"*64)
         self.assertEqual(result["native.cdx.json"], "e"*64)
         self.assertEqual(result["opam.txt"], "f"*64)
         for data in (b"", self.output, line * 2, line[:-4], line.replace(self.end, b""),
+                     line.replace(self.fields, self.fields.replace(b"a"*64, b"c"*64, 1)),
+                     line.replace(TERMS, b""), line + TERMS + b"\n",
+                     line.replace(TERMS, b"##[group]Run unrelated\n" + TERMS),
+                     *(line.replace(value.encode(), b"0"*64) for value in DIGESTS.values()),
                      line.replace(self.output, b"linux-install-v1 " + self.fields),
                      line.replace(self.native, b"").replace(b"linux-install-v3", b"linux-install-v2"),
                      line.replace(self.native, self.native.replace(b"b"*64, b"0"*64)),
@@ -238,7 +298,7 @@ class InstallLog(unittest.TestCase):
                      line.replace(self.end, self.end + b"untrusted\n"),
                      line.replace(self.output, self.output + b" extra")):
             with self.assertRaises(ValueError):
-                checks["verify_inventory_log"](data)
+                checks["verify_inventory_log"](data, DIGESTS)
 
     def test_matrix_requires_two_audits_in_the_right_step(self):
         header = b"##[group]Run python3 -I scripts/ci/audit_switch.py\n"
