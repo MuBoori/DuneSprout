@@ -175,6 +175,33 @@ failure seals the operator. Later management calls cannot confirm clean
 withdrawal or activate another generation, and scope completion reports
 `Cleanup_failed`.
 
+### Bind public routes to an enrollment
+
+`Operator.serve` shares one public route registry across rotations. To change
+the registry when the enrolled client changes, call `Operator.serve_enrolled`
+after the initial activation. For a roster with two generations, admit each
+registry with `public_routes` and pass both bindings from the trusted bootstrap.
+
+```ocaml
+let serve_clients operator ~primary ~replacement ~primary_routes
+    ~replacement_routes ~stop ~on_listening =
+  Framework_http_pq_bootstrap.Operator.serve_enrolled operator
+    [primary, primary_routes; replacement, replacement_routes]
+    ~max_connections:2 ~stop ~on_listening
+```
+
+Supply each approved generation exactly once in any order. The sequence,
+credential directory, certificate seal and client key pin must all match.
+An incomplete or different roster returns `Invalid_roster` before binding.
+Only one generation is active at a time. The connection uses that generation
+for both the helper and the registry. Dispatch requires an authenticated
+request from the helper and a still-active generation. Request headers cannot
+select another registry. A failed activation leaves the current routes in place.
+
+This development and test listener accepts public GET and HEAD routes only.
+Enrollment grants no account session or browser authority. Keep private
+forms off this listener.
+
 ### External floor
 
 `Operator.with_operator` stores its high-water and revocation floor only in memory.

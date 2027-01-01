@@ -104,9 +104,19 @@ cutover must drain the running request and leave the scope closed. This
 is a process crash test. Disk power loss and operator recovery after an
 actual backup restore still need staging evidence.
 
+### Public route selection during rotation
+
+The operator fixture supplies [per-enrollment registries](../http-pq.md#bind-public-routes-to-an-enrollment)
+in reverse order. Each has the same path and a distinct response. Missing,
+extra, duplicate and pin-mismatched entries must fail before bind. A failed
+activation must keep the first registry. A successful cutover must drain a
+held request before confirming the switch. The old client must receive no
+response, even with a header claiming the new identity. After revocation
+the second client loses access and a third enrollment gets its own response.
+
 **[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.**
-Both clients are test peers. The experiment covers two simultaneous public
+All clients are test peers. The experiment covers two simultaneous public
 reads on loopback. Production key custody, independent client review,
-authenticated handoff, a deployed ingress and sustained traffic remain
+authenticated handoff to private routes, a deployed ingress and sustained traffic remain
 open. General browser access, remote PostgreSQL and production serving
 remain outside this result.

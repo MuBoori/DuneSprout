@@ -23,10 +23,10 @@ let label = function
 
 type reads = { mutable entered : int; mutable pause_next : bool }
 
-let routes operator reads =
+let routes ?(label_text="enrolled") operator reads =
   let endpoint name = required (H.public_get ~name:("operator." ^ name)
       ~path:(required (Framework_core.Safe_url.of_string ("/" ^ name))) ~reason:"owned PQ fixture") in
-  let health = H.route (endpoint "health") (fun () () -> H.text "enrolled") in
+  let health = H.route (endpoint "health") (fun () () -> H.text label_text) in
   let wait () =
     Printf.printf "ENTER\n%!";
     Fun.protect Eio.Fiber.await_cancel ~finally:(fun () -> Printf.printf "LEFT\n%!") in
@@ -231,7 +231,32 @@ let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial genera
             let ready port =
               Printf.printf "READY %d\n%!" port;
               Eio.Fiber.fork_daemon ~sw (fun () -> commands env operator request_stop barriers reads) in
-            O.serve operator (routes operator reads) ~max_connections:2 ~stop ~on_listening:ready) in
+            if Sys.getenv_opt "FRAMEWORK_TEST_PQ_ENROLLED_ROUTES" <> Some "1" then
+              O.serve operator (routes operator reads) ~max_connections:2 ~stop ~on_listening:ready
+            else (
+              let bindings = List.mapi (fun i generation ->
+                let label_text = "enrolled-" ^ string_of_int (i + 1) in
+                generation, routes ~label_text operator reads) approved in
+              let serve bindings on_listening =
+                O.serve_enrolled operator bindings ~max_connections:2 ~stop ~on_listening in
+              let refuse invalid =
+                assert (serve invalid (fun _ -> failwith "invalid roster bound a listener") =
+                        Error O.Invalid_roster) in
+              match bindings, generations with
+              | ((_, app) as first) :: ((_ :: tail) as rest),
+                sequence :: directory :: certificate :: key :: _ ->
+                  let changed certificate_sha256 client_key_sha256 =
+                    let other = required (O.generation ~sequence:(Int64.of_string sequence)
+                        ~credential_directory:directory ~certificate_sha256 ~client_key_sha256) in
+                    refuse ((other, app) :: rest) in
+                  refuse [];
+                  refuse rest;
+                  refuse (first :: bindings);
+                  refuse (first :: first :: tail);
+                  changed certificate (String.make 64 '0');
+                  changed (String.make 64 '0') key;
+                  serve (List.rev bindings) ready
+              | _ -> failwith "missing route fixtures")) in
   let outcome = match result with Ok result -> result | Error _ as error -> error in
   if barriers.live <> 0 || barriers.peak > 2 then failwith "peer helper scope mismatch";
   (match !escaped with
