@@ -7,8 +7,14 @@
 
 (rule
  (alias ci_smoke)
- (deps ../scripts/ci/candidate_checks.py ../scripts/ci/install_inventory.py)
+ (deps ../scripts/ci/candidate_checks.py ../scripts/ci/install_inventory.py
+       ../scripts/ci/audit_switch.py ../scripts/opam_audit_upstream_export.py)
  (action (run python3 -I %{dep:test_install_inventory.py})))
+
+(rule
+ (alias ci_smoke)
+ (deps ../scripts/ci/audit_switch.py ../scripts/opam_audit_upstream_export.py)
+ (action (run python3 -I %{dep:test_audit_switch.py})))
 
 (rule
  (alias runtest)

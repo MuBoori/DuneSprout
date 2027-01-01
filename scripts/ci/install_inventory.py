@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import stat
 import sys
 
@@ -57,7 +58,17 @@ def summary(root):
             raise ValueError("unexpected inventory size")
         digests.append(digest(path))
     commands = executable_digests(json.loads((root / "installed.json").read_bytes()))
-    print("linux-install-v1", *commands, *digests)
+    report = root / "opam-audit.txt"
+    info = report.lstat()
+    if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= 256:
+        raise ValueError("invalid switch audit report")
+    audit = runpy.run_path(str(Path(__file__).with_name("audit_switch.py")))
+    record = report.read_bytes()
+    revision = record.rstrip(b"\n").rpartition(b" ")[2].decode("ascii")
+    if record != audit["receipt"]((root / "opam.txt").read_bytes(), revision):
+        raise ValueError("switch inventory disagrees with advisory scans")
+    print("linux-install-v2", *commands, *digests)
+    print(record.decode("ascii"), end="")
 
 
 if __name__ == "__main__":

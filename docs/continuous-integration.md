@@ -54,14 +54,18 @@ python3 -I scripts/ci/install_inventory.py summary "$inventory"
 printf 'Review files in %s\n' "$inventory"
 ```
 
-The final Docker stage exports three files. `installed.json` indexes regular
+The final Docker stage exports four files. `installed.json` indexes regular
 files in the tested release prefix by relative path, size, mode and SHA-256.
 `native.cdx.json` describes the three provisioned native dependencies.
-`opam.txt` lists the packages and versions in the build switch, including
-test dependencies. The export excludes binaries, logs and the switch.
-The summary lists six SHA-256 values in order for `bin/dsprout`,
+`opam.txt` lists the installed names and versions from the audited switch
+export, including test dependencies. `opam-audit.txt` records the two
+[advisory checks](dependency-audit.md#check-each-ocaml-switch). The export
+excludes binaries, raw scanner logs and switch exports.
+The `linux-install-v2` summary lists six SHA-256 values in order for `bin/dsprout`,
 `bin/framework-demo`, `bin/framework-new`, then the three inventory files
-in the order above. Hosted checks keep these digests in the job log.
+in the order above, excluding the audit report. The second line is the
+audit report after both package digests have been checked against `opam.txt`.
+Hosted checks keep these results in the job log.
 Retain the files from the exact reviewed build for a release assessment.
 A later build can resolve different packages and produce different binaries.
 
@@ -137,6 +141,12 @@ revocation. Earlier runs without replay checks cannot qualify this change.
 An earlier successful job retained during a partial retry counts only for the same revision.
 The install run must use manual dispatch because the pull request event
 can check out a synthetic merge with a different archive digest.
+
+The checker requires a separate `opam_audits` record for each platform job
+and the clean container. For the container, the installed package digest
+must match the Linux installation inventory. Earlier six-digest summaries
+alone cannot qualify this check. Review differences in package digests
+and advisory revisions across jobs before selecting a release build.
 
 Review the tested workflows themselves. Check names alone cannot establish
 what code ran. The checker compares the revision and digest printed before

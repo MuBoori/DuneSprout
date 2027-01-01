@@ -78,6 +78,7 @@ class AdmissionEvidence(unittest.TestCase):
     def test_incomplete_or_conflicting_admission(self):
         dev, release = self.step("dev"), self.step("release")
         for lines in (dev, release, dev + dev + release, dev[:3] + dev[4:] + release,
+                      dev[:2] + ["##[group]Run unrelated", "##[endgroup]"] + dev[2:] + release,
                       dev + release[:-1], dev + dev[3:] + release,
                       dev + release[:3] + ["##[group]Run later", "##[endgroup]"] + release[3:],
                       dev + release[:3] + [release[3].replace("peak 2", "peak 3")] + release[4:],

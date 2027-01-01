@@ -33,5 +33,5 @@ python3 -B scripts/native_sbom.py > ../inventory/native.cdx.json
 opam repository add framework-local ./config/opam-repository --this-switch --rank=1
 opam lint ./*.opam
 opam install . --deps-only --with-test --yes --no-depexts
-opam list --installed --columns=name,version --color=never | tee ../inventory/opam.txt
+python3 -I scripts/ci/audit_switch.py --inventory ../inventory
 opam exec -- bash scripts/ci/verify-install.sh --inventory

@@ -178,7 +178,8 @@ def step_output(log, marker):
     header, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
     if not end or b"\n##[group]" in header:
         raise ValueError("incomplete CI step header")
-    return output
+    # A step with no output can be followed immediately by another group.
+    return re.split(rb"^##\[group\]", output, maxsplit=1, flags=re.MULTILINE)[0]
 
 
 def verify_source_log(log, revision, digest):
@@ -191,14 +192,38 @@ def verify_source_log(log, revision, digest):
         raise ValueError("clean install source does not match the local Git archive")
 
 
+def switch_record(lines):
+    reports = [line for line in lines if line.startswith(b"opam-audit-")]
+    if len(reports) != 1 or not re.fullmatch(
+            rb"opam-audit-v1 [1-9][0-9]{0,5}(?: [a-f0-9]{64}){2} [a-f0-9]{40}", reports[0]):
+        raise ValueError("missing or ambiguous OCaml advisory checks")
+    _, count, installed, upstream, revision = reports[0].decode("ascii").split()
+    if installed == upstream:
+        raise ValueError("missing upstream binding projection")
+    return dict(packages=int(count), installed_sha256=installed, upstream_sha256=upstream,
+                advisory_revision=revision)
+
+
+def verify_switch_log(log):
+    marker = b"##[group]Run python3 -I scripts/ci/audit_switch.py"
+    output = step_output(log, marker)
+    return switch_record(output.splitlines())
+
+
 def verify_inventory_log(log):
     marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
-    record = step_output(log, marker).partition(b"\n")[0]
-    if not re.fullmatch(rb"linux-install-v1(?: [a-f0-9]{64}){6}", record):
+    lines = step_output(log, marker).splitlines()
+    if (len(lines) < 2 or not re.fullmatch(rb"linux-install-v2(?: [a-f0-9]{64}){6}", lines[0])
+            or not lines[1].startswith(b"opam-audit-")
+            or any(line.startswith(b"linux-install-") for line in lines[1:])):
         raise ValueError("invalid Linux inventory digests")
     names = ("bin/dsprout", "bin/framework-demo", "bin/framework-new",
              "installed.json", "native.cdx.json", "opam.txt")
-    return dict(zip(names, record.decode("ascii").split()[1:], strict=True))
+    inventory = dict(zip(names, lines[0].decode("ascii").split()[1:], strict=True))
+    audit = switch_record(lines)
+    if inventory["opam.txt"] != audit["installed_sha256"]:
+        raise ValueError("Linux inventory differs from audited switch")
+    return inventory, audit
 
 
 def postgres_pin(revision):
@@ -250,7 +275,7 @@ def verify_recovery_log(log, postgres):
     records = {}
     for profile in ("dev", "release"):
         marker = f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}"
-        output = step_output(log, marker.encode()).partition(b"\n##[group]")[0]
+        output = step_output(log, marker.encode())
         lines = output.strip().splitlines()
         installed = f"Installed {profile} scaffolder and generated application passed.".encode()
         if (len(lines) != 6 or lines[:2] != [cluster, cluster]
@@ -272,7 +297,7 @@ def verify_admission_log(log):
     for profile in ("dev", "release"):
         marker = (f"##[group]Run opam exec -- dune build -j 1 --profile {profile} --force "
                   "@test/http_pq/qualification @test/http_pq/operator")
-        output = step_output(log, marker.encode()).partition(b"\n##[group]")[0]
+        output = step_output(log, marker.encode())
         observed = [line for line in output.splitlines() if line.startswith(b"Controlled ")]
         if observed != expected:
             raise ValueError(f"missing or ambiguous controlled client evidence for {profile}")
@@ -297,14 +322,19 @@ def main():
     log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
     postgres = postgres_pin(args.revision)
-    linux = job_log(checks[LINUX]["job_id"], 16)
-    recovery = verify_recovery_log(linux, postgres)
-    admission = {LINUX: verify_admission_log(linux),
-                 MAC: verify_admission_log(job_log(checks[MAC]["job_id"], 16))}
+    inventory, install_audit = verify_inventory_log(log)
+    audits = {INSTALL: install_audit}
+    admission = {}
+    for name in (LINUX, MAC):
+        matrix_log = job_log(checks[name]["job_id"], 16)
+        audits[name] = verify_switch_log(matrix_log)
+        admission[name] = verify_admission_log(matrix_log)
+        if name == LINUX:
+            recovery = verify_recovery_log(matrix_log, postgres)
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
                       "controlled_admission": admission,
                       "linux_recovery": recovery, "postgresql": postgres,
-                      "linux_install_sha256": verify_inventory_log(log),
+                      "linux_install_sha256": inventory, "opam_audits": audits,
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 
 

@@ -72,14 +72,7 @@ jobs:
         if: runner.os == 'macOS'
         run: opam exec -- sh scripts/ci/check-macos-libpq.sh
       - name: Audit the installed switch and the upstream binding version
-        run: |
-          opam switch export "$RUNNER_TEMP/framework-audit.export"
-          python3 scripts/opam_audit_upstream_export.py \
-            "$RUNNER_TEMP/framework-audit.export" "$RUNNER_TEMP/framework-upstream-audit.export"
-          audit_failed=0
-          opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-audit.export" || audit_failed=1
-          opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-upstream-audit.export" || audit_failed=1
-          exit "$audit_failed"
+        run: python3 -I scripts/ci/audit_switch.py
       # Run the interactive consumers before the lengthy matrix suites.
       # The step deadline also covers stalls outside the child timeouts.
       - name: Installed command authoring, interruption and prompts on generated applications
