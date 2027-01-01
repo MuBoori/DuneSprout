@@ -26,6 +26,8 @@ class RecoveryEvidence(unittest.TestCase):
                 "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
                 cluster,
                 "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
+                cluster,
+                "Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.",
                 f"Installed {profile} scaffolder and generated application passed."]
 
     def verify(self, lines):
@@ -35,19 +37,23 @@ class RecoveryEvidence(unittest.TestCase):
     def test_both_profiles(self):
         data = self.verify(self.step("dev") + self.step("release"))
         expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
-                                                             jobs=1, effects=1, receipts=1))
+                                                             jobs=1, effects=1, receipts=1),
+                        workflow_edit=dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1))
         self.assertEqual(data, {"dev": expected, "release": expected})
 
-    def test_requires_both_private_submission_outcomes_in_each_profile(self):
+    def test_requires_reconciliation_and_workflow_edit_in_each_profile(self):
         for profile in ("dev", "release"):
             step = self.step(profile)
             other = self.step("release" if profile == "dev" else "dev")
-            for changed in (step[:-3] + step[-1:], step[:-2] + step[-1:],
-                            step[:-1] + step[-2:], step[:-3] + step[-2:],
-                            step[:-2] + [step[-2].replace("one job", "two jobs"), step[-1]],
-                            step[:-2] + ["##[group]Run unrelated", "##[endgroup]"] + step[-2:]):
-                with self.subTest(profile=profile), self.assertRaises(ValueError):
-                    self.verify(changed + other)
+            for position in (-4, -2):
+                before, after = step[:position-1], step[position+1:]
+                cluster, summary = step[position-1:position+1]
+                for fragment in ([], [cluster], [summary], [cluster, summary, summary],
+                                 [cluster.replace("15.20", "15.19"), summary],
+                                 [cluster, summary.replace("one", "two")],
+                                 [cluster, "##[group]Run unrelated", "##[endgroup]", summary]):
+                    with self.subTest(profile=profile, position=position), self.assertRaises(ValueError):
+                        self.verify(before + fragment + after + other)
 
     def test_missing_duplicate_or_later_step(self):
         dev, release = self.step("dev"), self.step("release")

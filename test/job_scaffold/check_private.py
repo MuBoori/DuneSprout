@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import select
+import shutil
 import subprocess
 import sys
 import time
@@ -43,7 +44,8 @@ def page(port, pair):
 
 def private_to_owner(port, other):
     raw = page(port, other)
-    assert all(value.encode() not in raw for value in (DRAFT, *EDITS, "Receipt pending", "Receipt ready"))
+    assert all(value.encode() not in raw for value in
+               (DRAFT, *EDITS, "Submission unavailable", "Receipt pending", "Receipt ready"))
     assert ("post", UPDATE) not in wire.Form(raw).forms
 
 
@@ -219,6 +221,73 @@ def reconcile(app, port, first, second):
           "with one job, effect and receipt.")
 
 
+def maintenance(app, port, first, second):
+    owner, other = signin(port, *first), signin(port, *second)
+    psql("MIGRATION", "GRANT UPDATE(review_job_id) ON fw_owner_notes TO framework_owner_notes")
+
+    def create(contents):
+        wire.clean(wire.request(port, "POST", PAGE + "/create", pair=owner,
+                                form={"_token": owner["csrf"], "body": contents}), 303, PAGE)
+        parsed = wire.Form(page(port, owner))
+        assert parsed.forms.count(("post", UPDATE)) == 1
+        fields = dict(parsed.fields)
+        assert fields["revision"] == "1" and fields["_token"] == owner["csrf"]
+        return {key: fields[key] for key in ("id", "revision", "_token")}
+
+    def submit(listener, fields):
+        return wire.request(listener, "POST", UPDATE, pair=owner, form=dict(fields, body=EDITS[1]))
+
+    def withheld(listener, fields):
+        raw = page(listener, owner)
+        response = submit(listener, fields)
+        assert response[0] == 403, ("unavailable submission returned", response[0])
+        wire.clean(response, 403)
+        assert ("post", UPDATE) not in wire.Form(raw).forms, "unavailable submission was offered"
+        assert b"Submission unavailable" in raw and DRAFT.encode() in raw
+        assert b"Receipt" not in raw
+        private_to_owner(listener, other)
+        assert "empty" in check_restore.worker_once(app)
+
+    limit = 2**63 - 1
+    last = create(DRAFT)
+    psql("MIGRATION", f"UPDATE fw_owner_notes SET revision={limit}")
+    withheld(port, dict(last, revision=str(limit)))
+    assert_rows(limit, 0, 0, DRAFT)
+
+    # A form from before the rule edit still has the right owner, CSRF,
+    # note and revision. Only the current rule can deny this submission.
+    original = create(EDITS[0])
+    with check_restore.server(edited_app(app)) as updated:
+        withheld(updated, original)
+        assert EDITS[0].encode() in page(updated, owner)
+        assert psql("MIGRATION", """SELECT revision,body,review_job_id IS NULL FROM fw_owner_notes
+            ORDER BY id""") == f"{limit}|{DRAFT}|t\n1|{EDITS[0]}|t"
+        assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs") == "0"
+
+        # Positive control on the edited build, at the last safe increment.
+        psql("MIGRATION", f"UPDATE fw_owner_notes SET revision={limit-1} WHERE revision=1")
+        parsed = wire.Form(page(updated, owner))
+        assert parsed.forms.count(("post", UPDATE)) == 1
+        fields = dict(parsed.fields)
+        current = dict(original, revision=str(limit-1))
+        assert all(fields[k] == v for k, v in current.items())
+        wire.clean(submit(updated, current), 303, PAGE)
+        wire.clean(submit(updated, current), 403)
+        assert "done" in check_restore.worker_once(app)
+        assert "empty" in check_restore.worker_once(app)
+        raw = page(updated, owner)
+        assert ("post", UPDATE) not in wire.Form(raw).forms
+        assert raw.count(b"Receipt ready") == raw.count(b"Submission unavailable") == 1
+        assert DRAFT.encode() in raw and EDITS[1].encode() in raw
+        private_to_owner(updated, other)
+        assert psql("MIGRATION", """SELECT revision,body,review_job_id IS NULL FROM fw_owner_notes
+            ORDER BY id""") == f"{limit}|{DRAFT}|t\n{limit}|{EDITS[1]}|f"
+        assert psql("MIGRATION", """SELECT (SELECT count(*) FROM fw_jobs),
+            (SELECT count(*) FROM fw_native_items), (SELECT count(*) FROM effects),
+            (SELECT count(*) FROM fw_native_receipts)""") == "1|1|1|1"
+    print("Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.")
+
+
 def drill(app, scenario):
     require_owned_environment()
     if Path(os.environ["FRAMEWORK_TEST_TREE_ROOT"]) != Path(os.environ["FRAMEWORK_TEST_SOCKET"]).parent:
@@ -268,10 +337,22 @@ def install_review(app):
     (app / "bootstrap" / page).write_bytes((HERE / "private" / page).read_bytes())
 
 
-def check(app, profile):
+def edited_app(app):
+    return app.parent / "rule-edit" / app.name
+
+
+def verify_app(app, profile):
     repin(app)
     execute(app, "dune", "build", "-j", "1", "--root", ".", "--profile", profile, "@verify")
-    for scenario in ("exercise", "reconcile"):
+
+
+def check(app, profile):
+    verify_app(app, profile)
+    edited = shutil.copytree(app, edited_app(app), ignore=shutil.ignore_patterns("_build"))
+    replace_once(edited / "app/repositories/note_review.ml",
+                 "when revision < Int64.max_int", "when revision > 1L && revision < Int64.max_int")
+    verify_app(edited, profile)
+    for scenario in ("exercise", "reconcile", "maintenance"):
         subprocess.run([sys.executable, "-B", ROOT / "test/with_postgres.py", "--fsync", "--owned-tree",
                         sys.executable, "-B", __file__, scenario, app], check=True, timeout=150)
 
@@ -290,8 +371,9 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("requires assertions")
     os.umask(0o077)
-    if sys.argv[1:2] in (["exercise"], ["reconcile"]):
-        drill(Path(sys.argv[2]), exercise if sys.argv[1] == "exercise" else reconcile)
+    scenarios = {"exercise": exercise, "reconcile": reconcile, "maintenance": maintenance}
+    if len(sys.argv) == 3 and sys.argv[1] in scenarios:
+        drill(Path(sys.argv[2]), scenarios[sys.argv[1]])
     else:
         parser = argparse.ArgumentParser()
         parser.add_argument("--profile", required=True, choices=("dev", "release"))

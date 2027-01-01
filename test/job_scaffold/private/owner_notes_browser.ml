@@ -7,19 +7,21 @@ let render ~pool grant form =
   let* notes = terminal (R.list ~pool grant) in
   let* body = text "body" "New note" in
   let* create = form "create" "Add note" [body] in
-  (* Ten full-size notes and at most two group labels fit the page budget. *)
+  (* Ten full-size notes and at most three group labels fit the page budget. *)
   let group title = function [] -> [] | bodies -> title :: List.rev bodies in
-  let rec display pending ready actions = function
-    | [] -> Ok (group "Receipt pending" pending @ group "Receipt ready" ready, List.rev actions)
+  let rec display withheld pending ready actions = function
+    | [] -> Ok (group "Submission unavailable" withheld @ group "Receipt pending" pending
+                @ group "Receipt ready" ready, List.rev actions)
+    | R.Read_only body :: rest -> display (body::withheld) pending ready actions rest
     | R.Editable {id;revision;body} :: rest ->
         let* id = hidden "id" id in
         let* revision = hidden "revision" revision in
         let* body = fixed (F.text ~name:"body" ~label:"Note" ~value:body ()) in
         let* submit = form "update" "Submit for review" [id;revision;body] in
-        display pending ready (submit :: actions) rest
-    | R.Submitted {body;received=false} :: rest -> display (body::pending) ready actions rest
-    | R.Submitted {body;received=true} :: rest -> display pending (body::ready) actions rest in
-  display [] [] [create] notes
+        display withheld pending ready (submit :: actions) rest
+    | R.Submitted {body;received=false} :: rest -> display withheld (body::pending) ready actions rest
+    | R.Submitted {body;received=true} :: rest -> display withheld pending (body::ready) actions rest in
+  display [] [] [] [create] notes
 
 let build_routes read_admission ~pool ~select ~with_frame ~current =
   let required name parse = V.required name (fun s -> Option.to_result ~none:"Invalid field" (parse s)) in

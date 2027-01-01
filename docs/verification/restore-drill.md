@@ -15,7 +15,7 @@ opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_pri
 ```
 
 Each run installs the selected profile, generates an application and
-registers the same typed job used by the installed starter tests. Four
+registers the same typed job used by the installed starter tests. Five
 successive clusters use fsync, private Unix sockets and distinct migration,
 account, setup, producer and worker roles. The app installation is shared.
 Each cluster starts empty.
@@ -215,6 +215,33 @@ its durable job.
 The drill verifies durable state and the visible HTTP result. It cannot
 prove how a deployed client handles lost responses or how an external
 service deduplicates work. Repeat the recovery steps on approved staging.
+
+## Changing one submission rule
+
+The fifth cluster runs two builds of the same installed test application.
+Both use the same accounts, sessions, PostgreSQL rows and worker. Both
+must pass `@verify`. The second build changes one predicate in
+[`Rule.actions`](../../test/job_scaffold/private/note_review.ml) and
+refreshes the generated policy pin. It requires a revision above one
+before a draft can be submitted. This test-only condition distinguishes a
+change in policy from a stale form or a change of owner.
+
+1. Set a private draft to the largest signed 64-bit revision. Verify the
+   owner can read it and no submit form appears. A direct POST must return
+   403 and leave the draft, jobs and receipts unchanged.
+2. Create another draft and save its revision-one form on the first build.
+   On the edited build both drafts remain visible without submit buttons.
+   Send the saved form with its original session and CSRF token. Require
+   403, unchanged rows, zero jobs and an empty worker poll.
+3. Advance the second fixture row to the last incrementable revision.
+   Only that row offers a form. Accept its submission, reject a replay
+   and require one job, effect and receipt. The two final revisions match,
+   but only the submitted note has a receipt. Verify the other account
+   sees neither the notes nor their status.
+
+This checks one running build at a time for each request. The first
+listener still implements the earlier rule. A deployment must retire old
+writers before relying on a tightened policy.
 
 ## Migration recovery decisions
 

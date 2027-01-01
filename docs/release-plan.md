@@ -19,7 +19,9 @@ gates below pass for the same reviewed candidate. See the
    the page and handler gained separate checks when cancellation arrived.
    The [workflow rerun](verification/service-desk-replay.md) kept both
    paths on one rule and preserved all prefilled actions on a full desk.
-   Next exercise additional rule edits and repeat the
+   The [installed rule edit](verification/restore-drill.md#changing-one-submission-rule)
+   checks a saved form against a tightened rule with the same session and row.
+   Repeat the
    [five changes](typed-workflows.md#five-changes-to-compare) with matched
    resources and rotated order. Record which errors reach the grader.
 3. **Verify larger forms and named queries.** The [opt-in declaration](validation.md#larger-protected-forms)

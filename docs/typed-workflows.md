@@ -254,6 +254,23 @@ Before promotion, require independent checks at each boundary.
   after dispatch (open, no job), stale updates, restart, worker replay,
   mismatched evidence and exhaustion. Check the stored rows as well as HTML.
 
+## Withholding an action on a readable draft
+
+The [installed notes rehearsal](verification/restore-drill.md#changing-one-submission-rule)
+exercises a case the compiler missed. The original fixture offered submission
+at the maximum revision, then rejected the increment in the write callback.
+The first failing checks were a visible submit form and an HTTP 503 on
+direct POST. Simply removing the offer also exposed a missing view case.
+A draft with no allowed actions and no job still needs a readable page.
+
+The fixture now maps that case to `Read_only`. The revision bound lives in
+`Rule.actions`, so a fresh approval allows one safe increment. Once this
+view exists, the rehearsal changes **one predicate**. No edits to the page,
+POST handler, migration, query or worker are needed for that change. The
+database still checks owner, revision and the absent job at write time.
+The test covers a policy on existing fields. Adding a stored state or a
+new input can still require schema, decoder and rendering changes.
+
 ## Five changes to compare
 
 The [first round](verification/service-desk-maintenance.md) ran all five
