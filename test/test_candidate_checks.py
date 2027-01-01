@@ -49,6 +49,7 @@ class RecoveryEvidence(unittest.TestCase):
                 "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
                 cluster,
                 "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
+                "Worker restart after receipt commit settled one job in two attempts with one effect insert.",
                 cluster,
                 "Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.",
                 f"Installed {profile} scaffolder and generated application passed."]
@@ -61,6 +62,7 @@ class RecoveryEvidence(unittest.TestCase):
         data = self.verify(self.step("dev") + self.step("release"))
         expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
                                                              jobs=1, effects=1, receipts=1),
+                        worker_restart=dict(attempts=2, effect_inserts=1, settled_jobs=1),
                         workflow_edit=dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1))
         self.assertEqual(data, {"dev": expected, "release": expected})
 
@@ -68,7 +70,11 @@ class RecoveryEvidence(unittest.TestCase):
         for profile in ("dev", "release"):
             step = self.step(profile)
             other = self.step("release" if profile == "dev" else "dev")
-            for position in (-4, -2):
+            for fragment in ([], [step[-4], step[-4]], [step[-4].replace("one effect", "two effects")],
+                             ["##[group]Run unrelated", "##[endgroup]", step[-4]]):
+                with self.subTest(profile=profile, fragment=fragment), self.assertRaises(ValueError):
+                    self.verify(step[:-4] + fragment + step[-3:] + other)
+            for position in (-5, -2):
                 before, after = step[:position-1], step[position+1:]
                 cluster, summary = step[position-1:position+1]
                 for fragment in ([], [cluster], [summary], [cluster, summary, summary],
@@ -116,6 +122,7 @@ class AdmissionEvidence(unittest.TestCase):
                 "##[endgroup]", "Other transport checks passed.",
                 "Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
                 "Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+                "Controlled restore rejected stale state, denied 2 retired clients and served 1 recovery read.",
                 "Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake."]
 
     def verify(self, lines):
@@ -123,8 +130,21 @@ class AdmissionEvidence(unittest.TestCase):
         return gate["verify_admission_log"](log.encode())
 
     def test_both_profiles(self):
-        record = dict(helpers=14, peak=2, reads=3)
+        record = dict(helpers=14, peak=2, reads=3,
+                      restore=dict(stale_state_rejected=True, retired_clients_denied=2, recovery_reads=1))
         self.assertEqual(self.verify(self.step("dev") + self.step("release")), dict(dev=record, release=record))
+
+    def test_requires_one_restore_in_each_profile(self):
+        dev, release = self.step("dev"), self.step("release")
+        report = dev[-2]
+        for profile in (dev, release):
+            for replacement in ([], [report, report], [report.replace("2 retired", "1 retired")],
+                                [report.replace("1 recovery", "0 recovery")]):
+                altered = profile[:-2] + replacement + profile[-1:]
+                with self.subTest(profile=profile[0], replacement=replacement), self.assertRaises(ValueError):
+                    self.verify(altered + release if profile is dev else dev + altered)
+        with self.assertRaises(ValueError):
+            self.verify(dev[:-2] + dev[-1:] + release + ["##[group]Run later", "##[endgroup]", report])
 
     def test_incomplete_or_conflicting_admission(self):
         dev, release = self.step("dev"), self.step("release")

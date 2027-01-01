@@ -1,6 +1,6 @@
 (rule
  (alias runtest)
- (deps cli_fatal.py)
+ (deps cli_fatal.py ../../LICENSE ../../bin/scaffold_licensing.md)
  (action (run python3 -B %{dep:test_generator.py} --generator %{exe:../../bin/framework_new.exe})))
 
 (rule

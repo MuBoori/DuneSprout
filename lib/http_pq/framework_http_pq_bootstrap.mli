@@ -104,4 +104,14 @@ module Operator : sig
       An empty active slot after revocation closes accepted sockets before
       TLS until a higher approved generation is activated. Management belongs
       to the operator's scheduler thread and stays outside its request scopes. *)
+
+  val serve_enrolled : t -> (generation * public_routes) list ->
+    max_connections:int -> stop:unit Eio.Promise.t -> on_listening:(int -> unit) ->
+    (unit, error) result
+  (** Like [serve], with a separate public read registry per enrollment.
+      Supply each approved generation exactly once, in any order. A missing,
+      duplicate or different generation (including either pin) returns
+      [Invalid_roster] before binding. A request can reach only the registry
+      of the generation verified by its helper. No shared fallback, browser
+      origin, account authority or production listener is provided. *)
 end

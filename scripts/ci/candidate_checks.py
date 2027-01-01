@@ -238,17 +238,25 @@ def verify_native_log(log, platform):
     return profiles
 
 
-def verify_inventory_log(log):
+def verify_inventory_log(log, notices):
     marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
-    lines = step_output(log, marker).splitlines()
-    if (len(lines) < 3 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])
+    return verify_inventory_lines(step_output(log, marker).splitlines(), notices)
+
+
+def verify_inventory_lines(lines, notices):
+    expected = ("starter-notices-v1 " + notices["DuneSprout-Apache-2.0.txt"] + " " +
+                notices["DuneSprout.md"]).encode("ascii")
+    if (len(lines) < 4 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])
             or not lines[1].startswith(b"opam-audit-")
             or not lines[2].startswith(b"native-images-")
-            or any(line.startswith(b"linux-install-") for line in lines[1:])):
+            or lines[3] != expected
+            or any(line.startswith((b"linux-install-", b"starter-notices-")) for line in lines[4:])):
         raise ValueError("invalid Linux inventory digests")
     names = ("bin/dsprout", "bin/framework-demo", "bin/framework-new",
              "installed.json", "native.cdx.json", "opam.txt")
     inventory = dict(zip(names, lines[0].decode("ascii").split()[1:], strict=True))
+    if inventory["bin/dsprout"] != inventory["bin/framework-new"]:
+        raise ValueError("Linux CLI alias differs from dsprout")
     audit = switch_record(lines)
     if inventory["opam.txt"] != audit["installed_sha256"]:
         raise ValueError("Linux inventory differs from audited switch")
@@ -258,12 +266,16 @@ def verify_inventory_log(log):
     return inventory, audit, images
 
 
-def postgres_pin(revision):
+def candidate_file(revision, path):
     result = subprocess.run(
-        ["git", "cat-file", "blob", revision + ":config/native-dependencies.json"],
+        ["git", "cat-file", "blob", revision + ":" + path],
         cwd=ROOT, capture_output=True, check=True, timeout=10,
         env=dict(os.environ, GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1"))
-    version = json.loads(result.stdout)["postgresql"]["version"]
+    return result.stdout
+
+
+def postgres_pin(revision):
+    version = json.loads(candidate_file(revision, "config/native-dependencies.json"))["postgresql"]["version"]
     if not re.fullmatch(r"[1-9][0-9]?\.(?:0|[1-9][0-9]{0,2})", version):
         raise ValueError("invalid PostgreSQL version in candidate")
     return version
@@ -307,6 +319,7 @@ def verify_recovery_log(log, postgres):
     completed = b"Two accounts, one accepted edit, one recovered receipt and revoked session checks passed."
     reconciled = (b"Private submission reconciled one deferred rejection and one lost acknowledgement "
                   b"with one job, effect and receipt.")
+    restarted = b"Worker restart after receipt commit settled one job in two attempts with one effect insert."
     edited = b"Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt."
     records = {}
     for profile in ("dev", "release"):
@@ -314,12 +327,13 @@ def verify_recovery_log(log, postgres):
         output = step_output(log, marker.encode())
         lines = output.strip().splitlines()
         installed = f"Installed {profile} scaffolder and generated application passed.".encode()
-        if (len(lines) != 10 or lines[:2] != [cluster, cluster]
-                or lines[3:] != [cluster, completed, cluster, reconciled, cluster, edited, installed]):
+        if (len(lines) != 11 or lines[:2] != [cluster, cluster]
+                or lines[3:] != [cluster, completed, cluster, reconciled, restarted, cluster, edited, installed]):
             raise ValueError(f"missing or ambiguous Linux recovery evidence for {profile}")
         records[profile] = recovery_summary(lines[2])
         records[profile]["private_submission"] = dict(deferred_rejections=1, lost_acknowledgements=1,
                                                       jobs=1, effects=1, receipts=1)
+        records[profile]["worker_restart"] = dict(attempts=2, effect_inserts=1, settled_jobs=1)
         records[profile]["workflow_edit"] = dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1)
     if records["dev"]["manifest"] != records["release"]["manifest"]:
         raise ValueError("different restored migration manifests")
@@ -330,6 +344,7 @@ def verify_admission_log(log):
     expected = [
         b"Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
         b"Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+        b"Controlled restore rejected stale state, denied 2 retired clients and served 1 recovery read.",
         b"Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake.",
     ]
     records = {}
@@ -340,7 +355,8 @@ def verify_admission_log(log):
         observed = [line for line in output.splitlines() if line.startswith(b"Controlled ")]
         if observed != expected:
             raise ValueError(f"missing or ambiguous controlled client evidence for {profile}")
-        records[profile] = dict(helpers=14, peak=2, reads=3)
+        records[profile] = dict(helpers=14, peak=2, reads=3,
+                                restore=dict(stale_state_rejected=True, retired_clients_denied=2, recovery_reads=1))
     return records
 
 
@@ -364,7 +380,10 @@ def main():
     log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
     postgres = postgres_pin(args.revision)
-    inventory, install_audit, installed_images = verify_inventory_log(log)
+    notices = {name: hashlib.sha256(candidate_file(args.revision, path)).hexdigest()
+               for name, path in (("DuneSprout-Apache-2.0.txt", "LICENSE"),
+                                  ("DuneSprout.md", "bin/scaffold_licensing.md"))}
+    inventory, install_audit, installed_images = verify_inventory_log(log, notices)
     native_images = {INSTALL: {"installed": installed_images}}
     audits = {INSTALL: install_audit}
     admission = {}
@@ -380,6 +399,7 @@ def main():
                       "linux_recovery": recovery, "postgresql": postgres,
                       "native_image_sha256": native_images,
                       "linux_install_sha256": inventory, "opam_audits": audits,
+                      "starter_notice_sha256": notices,
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 
 

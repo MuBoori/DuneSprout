@@ -208,9 +208,24 @@ its durable job.
    drops the acknowledgement.
 3. Both responses must be generic 503s with no cookie changes, redirect
    or retry hint. After the second response, the owner reads a pending
-   receipt without an edit action. One worker poll completes the job and
-   the next is empty. The page shows one ready receipt. A second account
-   sees neither the note nor its status. Sign-out invalidates both sessions.
+   receipt without an edit action. A second account sees neither the note
+   nor its status.
+
+### Worker crash after the receipt commits
+
+The fourth cluster also covers a second failure window. The worker commits
+the effect and receipt together, then settles the job in another transaction.
+The confirmation fixture forwards the claim result and holds the next commit
+confirmation. Before killing its own worker child, the test checks the linked
+effect and receipt through an independent connection. The job must still be
+leased on attempt one.
+
+The owner must see one ready receipt even while the lease remains outstanding.
+The second account must still see no note or receipt. After lease expiry a
+replacement worker must finish on attempt two. The next poll must be empty.
+A fixture sequence advances on every attempted effect insert, including
+inserts that roll back. Its value must stay at one. The test checks both
+accounts again and signs them out.
 
 The drill verifies durable state and the visible HTTP result. It cannot
 prove how a deployed client handles lost responses or how an external

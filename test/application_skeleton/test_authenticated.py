@@ -8,7 +8,8 @@ import subprocess
 import sys
 from urllib.parse import urlencode
 
-from test_generator import ROOT, installed, qualify_catalog, qualify_docs, qualify_domain_limits, run, snapshot
+from test_generator import (ROOT, check_starter_terms, installed, qualify_catalog, qualify_docs,
+                            qualify_domain_limits, run, snapshot)
 
 
 def generate_auth(generator, work, env, *, frontend=False):
@@ -21,6 +22,7 @@ def generate_auth(generator, work, env, *, frontend=False):
     assert not project.exists()
     plan = json.loads(preview)["data"]
     assert json.loads(run(args, work, env))["ok"]
+    check_starter_terms(project)
     assert snapshot(project) == {
         entry["path"]: hashlib.sha256(entry["content"].encode()).hexdigest() for entry in plan["files"]}
     assert {"app/repositories/owner_notes.ml", "config/account-grants.sql", "config/owner-notes-grants.sql"} <= set(snapshot(project))
@@ -162,6 +164,7 @@ def qualify_auth(app, env, profile, *, frontend):
     run(["dune", "install", "--profile", profile, "--prefix", deployment, package], app, env)
     exe = deployment / "bin" / package
     assets = deployment / "share" / package / "public"
+    check_starter_terms(assets.parent)
     qualify_domain_limits(exe, deployment, env)
     qualify_catalog(exe, env)
     sys.path.insert(0, str(ROOT / "test"))

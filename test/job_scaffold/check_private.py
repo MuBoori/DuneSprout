@@ -153,6 +153,25 @@ def lose_confirmation(app, owner, fields):
     return response
 
 
+def interrupt_after_receipt(app):
+    # A sequence records even a duplicate INSERT that later rolls back.
+    psql("MIGRATION", """CREATE SEQUENCE effect_inserts;
+        GRANT USAGE ON SEQUENCE effect_inserts TO framework_queue_worker;
+        ALTER TABLE effects ADD COLUMN execution bigint NOT NULL DEFAULT nextval('public.effect_inserts')""")
+    # Arm only after the worker reaches INSERT. Kill the worker before
+    # releasing the confirmation, regardless of how many commits preceded it.
+    with owned_gate() as gate:
+        with check_restore.blocked_worker(app, ack=True) as (holder, child):
+            gate.armed.set()
+            holder.stdin.write("ROLLBACK;\n")
+            holder.stdin.flush()
+            assert gate.confirmed.wait(timeout=6), "no worker effect commit"
+            assert child.poll() is None
+            assert_rows(2, 1, 1, EDITS[1])
+            assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE active AND state=1 AND attempt=1") == "1"
+    assert gate.selected == gate.commits_seen == 1 and not gate.errors, gate.errors
+
+
 def reconcile(app, port, first, second):
     owner, other = signin(port, *first), signin(port, *second)
 
@@ -207,9 +226,12 @@ def reconcile(app, port, first, second):
     unavailable(lose_confirmation(app, owner, dict(fresh, body=EDITS[1])))
     # Recover by reading persisted state on the original listener. No retry.
     submitted(b"Receipt pending", 0)
-    assert "done" in check_restore.worker_once(app)
+    interrupt_after_receipt(app)
+    submitted(b"Receipt ready", 1)
+    check_restore.recover_worker(app)
     assert "empty" in check_restore.worker_once(app)
-    assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE active") == "0"
+    assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE NOT active AND state=2 AND attempt=2") == "1"
+    assert psql("MIGRATION", "SELECT last_value,is_called FROM effect_inserts") == "1|t"
     submitted(b"Receipt ready", 1)
     for pair in (owner, other):
         wire.pair_redirect(wire.request(port, "POST", "/logout", pair=pair,
@@ -219,6 +241,7 @@ def reconcile(app, port, first, second):
     assert psql("MIGRATION", "SELECT count(*) FROM fw_sessions") == "0"
     print("Private submission reconciled one deferred rejection and one lost acknowledgement "
           "with one job, effect and receipt.")
+    print("Worker restart after receipt commit settled one job in two attempts with one effect insert.")
 
 
 def maintenance(app, port, first, second):

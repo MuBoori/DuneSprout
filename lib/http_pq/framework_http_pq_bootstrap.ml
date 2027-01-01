@@ -594,9 +594,12 @@ module Operator = struct
       List.iter (retire operator) generations;
       drain operator generations)
 
-  let connection operator app port flow =
+  let connection operator routes port flow =
     match operator.current with
     | Some active when not operator.closed ->
+        (* Capture both the registry and the helper seal from this generation.
+           Only an authenticated frame can reach dispatch, under [guard]. *)
+        let app = routes active.generation in
         let guard () =
           match operator.current with
           | Some current when current == active && not operator.closed -> ()
@@ -626,7 +629,7 @@ module Operator = struct
                  if retired then Http_error.propagate error else raise error)
     | _ -> ()
 
-  let serve operator app ~max_connections ~stop ~on_listening =
+  let serve_using operator routes ~max_connections ~stop ~on_listening =
     let ( let* ) = Result.bind in
     let* () = manage operator in
     let* () = available operator in
@@ -640,6 +643,16 @@ module Operator = struct
         check_transport (fun () ->
           Eio.Fiber.first
             (fun () -> run_listener operator.env operator.endpoint
-                ~max_connections ~stop ~on_listening (connection operator app))
+                ~max_connections ~stop ~on_listening (connection operator routes))
             (fun () -> Eio.Promise.await operator.closing))))
+
+  let serve operator app = serve_using operator (fun _ -> app)
+
+  let serve_enrolled operator bindings ~max_connections ~stop ~on_listening =
+    (* The roster has at most sixteen distinct generations. Compare complete
+       records, including both pins, rather than matching sequence numbers. *)
+    if List.compare_length_with bindings (List.length operator.approved) <> 0 ||
+       not (List.for_all (fun g -> List.mem_assoc g bindings) operator.approved)
+    then Error Invalid_roster
+    else serve_using operator (fun g -> List.assoc g bindings) ~max_connections ~stop ~on_listening
 end

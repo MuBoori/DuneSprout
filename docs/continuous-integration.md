@@ -40,8 +40,10 @@ It [reconstructs the Caqti sources](../lib/postgresql_driver/README.md#verify-th
 from the bundled driver and patch. It installs into a temporary prefix and
 compares the licenses, driver source notes and patch byte for byte. On Linux the demo
 must load libpq, libcrypto and libargon2 from their provisioned prefixes.
-The installed CLI runs outside the source tree. Both plain and authenticated starters must build
-`@verify` in development and release. An installed `dsprout` also exercises
+The installed CLI runs outside the source tree. Both plain and authenticated
+starters must build `@verify` and install into separate prefixes in development
+and release. Each installation must contain both reviewed starter notices.
+An installed `dsprout` also exercises
 project checks, command discovery, loopback HTTP, job generation and migration
 preview and apply against a disposable database. The generated Darwin locks are checked
 for compiler and binding pins. Linux does not install from those locks.
@@ -64,28 +66,32 @@ python3 -I scripts/ci/install_inventory.py summary "$inventory"
 printf 'Review files in %s\n' "$inventory"
 ```
 
-The final Docker stage exports five files. `installed.json` indexes regular
+The final Docker stage exports six files. `installed.json` indexes regular
 files in the tested release prefix by relative path, size, mode and SHA-256.
 `native.cdx.json` describes the three provisioned native dependencies.
 `opam.txt` lists the installed names and versions from the audited switch
 export, including test dependencies. `opam-audit.txt` records the two
 [advisory checks](dependency-audit.md#check-each-ocaml-switch).
 `native-images.txt` ties the installed demo to the native inventory and
-three library files selected without loader overrides. The export
-excludes binaries, raw scanner logs and switch exports.
+three library files selected without loader overrides. `starter-notices.txt`
+records the framework license and scope note after checking both generated
+projects and their four independent development and release installs.
+The export excludes binaries, raw scanner logs and switch exports.
 The `linux-install-v3` summary lists six SHA-256 values in order for `bin/dsprout`,
 `bin/framework-demo`, `bin/framework-new`, then the three inventory files
-in the order above, excluding both verification reports. The second line is the
+in the order above, excluding the three verification reports. The second line is the
 audit report after both package digests have been checked against `opam.txt`.
-The third line is the checked native image report. The runner checks
+The third line is the checked native image report. The fourth line,
+`starter-notices-v1`, gives the SHA-256 digests of the license and scope
+note in that order. The runner checks
 the demo digest, pinned versions, source and patch references, linker
 aliases and selected file hashes against the exported inventories.
 Hosted checks keep these results in the job log.
 Retain the files from the exact reviewed build for a release assessment.
 A later build can resolve different packages and produce different binaries.
 
-The installed test prefix is temporary. Discard the disposable runner or
-engine after the run. No system-wide framework installation is required.
+The hosted job discards the tested prefix. Discard the disposable runner
+or engine after the run. No system-wide framework installation is required.
 For a faster check after [local setup](development.md), run
 `opam exec --root .opam-root --switch . -- bash scripts/ci/verify-install.sh`.
 This reuses the host switch and does not demonstrate a clean Linux install.
@@ -199,15 +205,21 @@ and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
 Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
 and [two-slot admission check](verification/pq-http-preview.md#two-occupied-handshake-slots)
 in both profiles. For each job and profile, the candidate checker requires
-one admission report followed by the cutover and pinned-client results in
-the same step. It records 14 peer helpers, a peak of two and three reads
-under `controlled_admission`. Linux must also pass the [PostgreSQL restore and worker
+one admission report followed by the cutover, [retirement checkpoint restore](verification/pq-http-preview.md#restore-with-an-independent-retirement-checkpoint)
+and pinned-client results in the same step. It records 14 peer helpers, a
+peak of two and three reads under `controlled_admission`. The separate
+`restore` result requires rejection of a stale journal, two denied clients
+and exactly one recovery read. Earlier runs without that result cannot
+qualify a new candidate. Linux must also pass the [PostgreSQL restore and worker
 recovery drill](verification/restore-drill.md) independently in both profiles.
 Each run must reject a signed-out cookie, a stale edit and an anonymous
 session after restore, then allow a fresh sign-in. A separate two-account
 test follows the accepted edit through a worker crash, receipt and session
 revocation. The [uncertain submission drill](verification/restore-drill.md#when-confirmation-is-lost)
-must then reconcile a rejected commit and a lost confirmation. The
+must then reconcile a rejected commit and a lost confirmation. In that
+same cluster a [worker crash after receipt commit](verification/restore-drill.md#worker-crash-after-the-receipt-commits)
+must leave one successful job after two attempts with a single effect insert.
+The checker requires this result in both profiles under `worker_restart`. The
 [workflow edit](verification/restore-drill.md#changing-one-submission-rule)
 must hide a previously available action and deny the unchanged saved form.
 An earlier successful job retained during a partial retry counts only for the same revision.
@@ -246,10 +258,47 @@ include lease expiry and cannot establish a staging recovery target.
 
 The required inventory step supplies `linux_install_sha256`. It records
 the three tested commands and three inventory digests from the same job.
+The `dsprout` and `framework-new` executable digests must match.
+`starter_notice_sha256` records both files installed under
+`share/APP_PACKAGE/LICENSES/`. The checker reads `LICENSE` and
+`bin/scaffold_licensing.md` from the requested Git commit and requires both
+digests in the same inventory step. Older checks without this report
+cannot qualify a new candidate.
 `native_image_sha256` records the selected files for the clean installation
 and both matrix profiles on each platform.
-They identify a development preview installation. The checker cannot
-verify the retained files independently or authenticate a release.
+They identify a development preview installation.
+
+### Compare a private review copy with the hosted installation
+
+Use a clean, trusted checkout of the reviewed revision. Save the successful
+`candidate_checks.py` JSON separately as `$CANDIDATE` and obtain the full
+commit ID independently. Never take either from the files being checked.
+The optional `review` target exports the same six records plus the tested
+framework installation in `prefix/`. This includes executables. Keep the
+output private and outside the checkout. Use a disposable Linux amd64 builder.
+
+```bash
+set -eo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$REVISION"
+review=$(mktemp -d)
+git archive --format=tar "$REVISION" | docker build --platform linux/amd64 --no-cache \
+  --target review --output "type=local,dest=$review" \
+  --progress=plain --file scripts/ci/linux.Dockerfile -
+python3 -I scripts/ci/install_inventory.py verify "$review" \
+  --candidate "$CANDIDATE" --revision "$REVISION"
+```
+
+Verify an isolated, read-only copy with no concurrent writers. The command
+reads the files without running installed programs. It recomputes the exact
+file inventory, checks the six records and compares the resulting hashes,
+package audit, native image report and starter notices with the clean Linux
+job for that revision. Directory metadata, ownership, timestamps and empty
+directories are outside the file inventory. A separate build may differ
+even at the same commit. Investigate a mismatch before proceeding. Keep
+the original CI record unchanged.
+
+Matching files cannot authenticate the supplied CI record or a release.
 The deployable artifact, complete runtime dependency inventory, signed
 provenance, reviewer decisions and staging evidence still need separate
 verification. This command has no release or deployment authority.
