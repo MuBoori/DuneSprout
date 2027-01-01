@@ -102,7 +102,8 @@ The P0 references preserve the original release checklist identifiers.
    starter, synthetic accounts, separate roles and a fresh database. Capture
    pre-failure and restored counts, the manifest checksum, job status and
    receipt uniqueness. Require [session reconciliation](verification/restore-drill.md#offline-session-reconciliation)
-   and denial of credentials revoked after backup before reopening.
+   and the [account state check](verification/restore-drill.md#restored-account-state)
+   before reopening. Test denial of credentials revoked after backup.
    Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
    with competing edits and a second account through sign-out. Reconcile
    [both submission outcomes](verification/restore-drill.md#when-confirmation-is-lost)

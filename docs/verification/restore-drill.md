@@ -34,16 +34,17 @@ two clusters. Run it alone with the same profile flag to diagnose a failure.
    Confirm that the offline procedure rejects a populated session table.
    Dump as the migration role into a private temporary directory with
    `--exclude-table-data=public.fw_sessions`. Sign out after the snapshot,
-   check that the old cookie is denied, then stop the first cluster.
+   check that the old cookie is denied, then disable the second account.
+   Retain the current account checkpoint outside the dump before shutdown.
 4. Restore into an empty database in one transaction under fresh roles.
    Check the applied migration manifest and compare ordered row digests
    for all seven tracked relations.
-5. Reconcile the empty session table and verify the restored grants before
-   allowing application connections. Require HTTP 403
-   for the old private read, saved edit and anonymous login form. Sign in
-   again, read the original note and sign out. Require zero sessions,
-   a zero physical count and unchanged durable rows. The test transfers
-   synthetic credentials and cookie pairs between clusters in memory.
+5. Reconcile the empty session table. Apply the reviewed disable and
+   verify the account checkpoint and grants before allowing application
+   connections. Require HTTP 403 for the old private read, saved edit,
+   anonymous login form and disabled login. The unchanged owner must still
+   sign in, read the original note and sign out. Require zero sessions, a
+   zero physical count and no further change to the reconciled rows.
 6. Verify the first receipt. Poll for work until the second lease expires.
    Require exactly one matching receipt and effect for each operation.
    Re-submit the completed operation with its original key, require a
@@ -84,6 +85,47 @@ review for those layouts. Before any real reopening, reconcile account
 disables, credential changes, role revocations and client trust changes
 since the backup against independently retained records. An empty session
 table alone cannot establish that restored credentials remain authorized.
+
+## Restored account state
+
+The two-account fixture verifies both passwords before backup. After the
+dump it disables the second account and advances its generation. The test
+keeps the latest account fingerprints in memory over a private channel
+separate from the dump. Restoring the dump alone must fail the check.
+
+The following procedure is limited to the reviewed preprovisioned starter.
+Use fresh migration-owner connections with `psql -X -v ON_ERROR_STOP=1`.
+Keep raw account data, checkpoint rows and any operator decisions private.
+
+1. With account writers stopped on the source, begin a transaction and
+   run the [checkpoint definition](../../config/postgresql/restore-account-checkpoint.sql).
+   Retain the ordered `id, fingerprint` rows from `pg_temp.account_checkpoint`
+   in protected storage independent of the backup. Close the transaction
+   and connection. The fingerprint covers identity, email key, verifier,
+   active status, generation and credential revision.
+2. Before reopening an isolated target, authenticate the latest checkpoint
+   and confirm its deployment, schema and freshness independently. Begin
+   a new transaction and run the same definition. Load the retained rows
+   as data into `pg_temp.retained_accounts`. Never derive the expected rows
+   from the restored database. Stop if the checkpoint is missing or stale.
+3. Reconcile changes only from reviewed operator decisions. The fixture
+   repeats one known disable for the original identity and generation.
+   It never infers a password, account activation or repair from a digest.
+   Make the [grant checks](#restored-role-isolation) and the
+   [account comparison](../../config/postgresql/verify-restored-accounts.sql)
+   in the same transaction as the proposed runtime CONNECT grants. Commit
+   only after both pass. On any error roll back and keep clients offline.
+
+Nine rejection cases cover the uncorrected dump, missing, extra and duplicate
+checkpoint rows, reactivation, and a change to the generation, credential
+revision, email key or verifier. The disabled password must receive the
+ordinary forbidden response without a retry hint. The same anonymous
+session can then sign in as the unchanged owner.
+
+An outdated dump and an equally outdated checkpoint can agree. The local
+test does not prove custody, freshness after a host loss or reconciliation
+of a real password reset. Staging still needs an independently retained
+record of all authorized changes through the recovery point.
 
 ## Restored role isolation
 

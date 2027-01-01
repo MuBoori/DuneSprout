@@ -15,7 +15,8 @@ class RecoveryEvidence(unittest.TestCase):
         self.counts = dict(fw_accounts=2, fw_owner_notes=2, fw_jobs=2, fw_native_items=2,
                            fw_native_receipts=1, effects=1, **{"framework_internal.framework_migrations": 4})
         self.record = dict(manifest=DIGEST, restored_counts=self.counts, denied_session_replays=3,
-                           rejected_access_changes=14, final_receipts=2, final_effects=2,
+                           rejected_access_changes=14, rejected_account_changes=9, denied_disabled_logins=1,
+                           final_receipts=2, final_effects=2,
                            restore_and_replay_seconds=28.5)
 
     def step(self, profile):
@@ -60,7 +61,13 @@ class RecoveryEvidence(unittest.TestCase):
 
     def test_bad_summary(self):
         dev, release = self.step("dev"), self.step("release")
+        legacy = dict(self.record)
+        del legacy["rejected_account_changes"], legacy["denied_disabled_logins"]
+        release[5] = json.dumps(legacy)
+        with self.assertRaises(ValueError):
+            self.verify(dev + release)
         for change in (dict(denied_session_replays=0), dict(rejected_access_changes=13),
+                       dict(rejected_account_changes=8), dict(denied_disabled_logins=0),
                        dict(manifest="c" * 64), dict(final_receipts=1), dict(final_effects=3),
                        dict(restore_and_replay_seconds=float("nan")), dict(restore_and_replay_seconds=-1),
                        dict(restored_counts={**self.counts, "effects": True}), dict(unexpected="private")):

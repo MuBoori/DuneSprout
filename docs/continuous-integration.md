@@ -161,7 +161,9 @@ candidate before collecting new evidence.
 
 The checker reads the PostgreSQL pin from that commit. For both Linux
 profiles it requires four isolated clusters at the pinned version, the
-expected seven relation counts, three denied session replays, 14 rejected
+expected seven relation counts, three denied session replays, one denied
+login after deactivation, nine rejected [account state changes](verification/restore-drill.md#restored-account-state),
+14 rejected
 [access changes](verification/restore-drill.md#restored-role-isolation),
 two effects, two receipts and the completed private workflow. The separate
 `private_submission` result records one rejection, one lost acknowledgement

@@ -253,6 +253,7 @@ def recovery_summary(line):
     counts = {"fw_accounts": 2, "fw_owner_notes": 2, "fw_jobs": 2, "fw_native_items": 2,
               "fw_native_receipts": 1, "effects": 1, "framework_internal.framework_migrations": 4}
     expected = {"denied_session_replays": 3, "rejected_access_changes": 14,
+                "denied_disabled_logins": 1, "rejected_account_changes": 9,
                 "final_receipts": 2, "final_effects": 2}
     if not isinstance(data, dict) or set(data) != set(expected) | {
             "manifest", "restored_counts", "restore_and_replay_seconds"}:
