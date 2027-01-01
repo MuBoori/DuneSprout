@@ -8,7 +8,7 @@ import sys
 
 candidate = runpy.run_path(str(Path(__file__).with_name("candidate_checks.py")))
 REPO = candidate["REPO"]
-CONTEXTS = {"GitHub no-reply emails", candidate["INSTALL"], candidate["LINUX"], candidate["MAC"]}
+CONTEXTS = set(candidate["REQUIRED"])
 ACTIONS = 15368
 
 

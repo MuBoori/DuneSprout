@@ -10,9 +10,11 @@ tested. No release artifact has been selected or signed.
 ## Verified CI revision
 
 [Main at 44582d6](https://github.com/MuBoori/DuneSprout/commit/44582d6e14123ca63a5023481b7d24b65ca3966e)
-passed the [Linux and macOS matrix](https://github.com/MuBoori/DuneSprout/actions/runs/53155074290)
-and [clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/53155177761)
-on the first attempt. The [verified record](ci-44582d6.json) includes the
+passed the [Linux and macOS matrix](https://github.com/MuBoori/DuneSprout/actions/runs/53155074290),
+[clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/53155177761)
+and [commit privacy check](https://github.com/MuBoori/DuneSprout/actions/runs/53155074265)
+on the first attempt. The privacy job checked the pushed history and
+exercised the local hooks. The [verified record](ci-44582d6.json) includes the
 source archive digest, six installation digests, native image and switch
 checks and controlled client results for both profiles. Both Linux recovery
 drills rejected three stale session replays and one disabled login. Each

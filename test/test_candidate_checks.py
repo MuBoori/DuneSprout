@@ -239,6 +239,30 @@ class Candidate(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate["verify"](SHA, "pull-request.yml", 1, run, page)
 
+    def test_privacy_requires_the_exact_pushed_history_and_both_steps(self):
+        workflow = "commit-email.yml"
+        name = "GitHub no-reply emails"
+        run, page = record(workflow, [name])
+        run["event"] = "push"
+        check = gate["verify"]
+        self.assertEqual(check(SHA, workflow, 1, run, page)[name]["job_id"], 101)
+        for event in ("pull_request", "merge_group", "workflow_dispatch"):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                check(SHA, workflow, 1, dict(run, event=event), page)
+        for label in ("Check the submitted history without displaying addresses",
+                      "Exercise local hooks in disposable repositories"):
+            changed = deepcopy(page)
+            steps = changed["jobs"][0]["steps"]
+            original = next(step for step in steps if step["name"] == label)
+            steps.remove(original)
+            for replacement in ([], [original, original], [dict(original, conclusion="skipped")]):
+                with self.subTest(label=label, replacement=replacement), self.assertRaises(ValueError):
+                    changed["jobs"][0]["steps"] = steps + replacement
+                    check(SHA, workflow, 1, run, changed)
+        page["jobs"][0]["head_sha"] = "b"*40
+        with self.assertRaises(ValueError):
+            check(SHA, workflow, 1, run, page)
+
     def test_profiles_and_audits_are_required(self):
         for job in self.page["jobs"]:
             for label in ("Run opam exec -- dune runtest --force",

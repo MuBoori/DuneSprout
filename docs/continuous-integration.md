@@ -162,19 +162,25 @@ do not publish packages, change visibility or configure branch protection.
 ## Collect evidence for one revision
 
 Use the full matrix from a push to main or dispatch it on a reviewed ref.
-Dispatch the clean install separately on that exact revision. Runs for PRs
-and merge groups may use a synthetic merge and cannot qualify the release.
+Dispatch the clean install separately on that exact revision. Use the
+Commit privacy run from a branch push at the same SHA. PRs can use the
+base branch's privacy policy, and PRs and merge groups may test a
+synthetic merge. Neither event qualifies a release.
 Use the full commit ID and numeric Actions run IDs from the run URLs.
 Run the checker in a clone containing that commit with Python 3.12 or
 later and GitHub CLI.
 
 ```sh
 python3 -I scripts/ci/candidate_checks.py "$REVISION" \
-  --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN"
+  --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN" \
+  --privacy-run "$PRIVACY_RUN"
 ```
 
-The command reads GitHub metadata and both Linux job logs. It
-prints JSON only on success. It requires both platforms, the development
+The command reads job metadata for all four checks and logs for the clean
+installation and both framework jobs. It requires the no-reply history
+check and the disposable hook tests to pass. It records the privacy job
+link without downloading its log or collecting email addresses.
+It prints JSON only on success. It requires both platforms, the development
 and release suites, dependency audits, installed consumers and a clean
 Linux install. Both platforms must run compiled discovery before each full
 build. Linux must also pass the native `@test/account_browser` and

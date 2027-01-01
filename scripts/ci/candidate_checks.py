@@ -16,7 +16,10 @@ REPO = "MuBoori/DuneSprout"
 LINUX = "check (ubuntu-latest)"
 MAC = "check (macos-latest)"
 INSTALL = "Clean Linux install"
-JOBS = {"ci.yml": (LINUX, MAC), "pull-request.yml": (INSTALL,)}
+PRIVACY = "GitHub no-reply emails"
+JOBS = {"ci.yml": (LINUX, MAC), "pull-request.yml": (INSTALL,), "commit-email.yml": (PRIVACY,)}
+EVENTS = {"ci.yml": {"workflow_dispatch", "push"}, "pull-request.yml": {"workflow_dispatch"},
+          "commit-email.yml": {"push"}}
 ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
 MAC_LIBPQ = "Verify macOS PostgreSQL binding linkage"
 STARTER = "Installed default starter and typed configuration on Linux"
@@ -68,12 +71,15 @@ COMMON = (
     "Run opam exec -- dune exec framework-demo -- routes",
 )
 REQUIRED = {
+    PRIVACY: ("Check the submitted history without displaying addresses",
+              "Exercise local hooks in disposable repositories"),
     LINUX: (*COMMON, ADVISORIES, STARTER, *ACCOUNT, *RESTORE),
     MAC: (*COMMON, MAC_LIBPQ),
     INSTALL: (ADVISORIES, "Build and verify the tracked candidate in a fresh x86-64 container",
               "Record Linux installation digests"),
 }
 OPTIONAL_SKIPS = {
+    PRIVACY: set(),
     LINUX: {"Native build prerequisites (macOS)", MAC_LIBPQ},
     MAC: {ADVISORIES, STARTER, *ACCOUNT, *RESTORE, "Native build prerequisites (Linux)"},
     INSTALL: set(),
@@ -86,9 +92,8 @@ def passed(item):
 
 def verify(revision, workflow, run_id, run, page):
     # The PR event checks out a synthetic merge even when the run reports
-    # the PR head. Only accept an explicit dispatch for the clean install.
-    events = {"workflow_dispatch", "push"} if workflow == "ci.yml" else {"workflow_dispatch"}
-    if (run["id"] != run_id or run["head_sha"] != revision or run["event"] not in events
+    # the PR head. The PR privacy job also uses the base commit's policy.
+    if (run["id"] != run_id or run["head_sha"] != revision or run["event"] not in EVENTS[workflow]
             or run["path"] != ".github/workflows/" + workflow
             or run["head_repository"]["full_name"] != REPO):
         raise ValueError(f"run {run_id} does not identify the requested source and workflow")
@@ -344,11 +349,14 @@ def main():
     parser.add_argument("revision", help="full Git commit ID")
     parser.add_argument("--framework-run", type=int, required=True)
     parser.add_argument("--install-run", type=int, required=True)
+    parser.add_argument("--privacy-run", type=int, required=True, help="Commit privacy run from a branch push")
     args = parser.parse_args()
-    if not re.fullmatch("[0-9a-f]{40}", args.revision) or min(args.framework_run, args.install_run) < 1:
+    runs = {"ci.yml": args.framework_run, "pull-request.yml": args.install_run,
+            "commit-email.yml": args.privacy_run}
+    if not re.fullmatch("[0-9a-f]{40}", args.revision) or min(runs.values()) < 1:
         parser.error("expected a full commit ID and positive run IDs")
     checks = {}
-    for workflow, run_id in (("ci.yml", args.framework_run), ("pull-request.yml", args.install_run)):
+    for workflow, run_id in runs.items():
         run = api(str(run_id))
         jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
         checks.update(verify(args.revision, workflow, run_id, run, jobs))

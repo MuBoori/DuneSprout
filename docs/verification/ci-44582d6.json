@@ -6,6 +6,12 @@
             "run_id": 53155177761,
             "url": "https://github.com/MuBoori/DuneSprout/actions/runs/53155177761/job/164603081224"
         },
+        "GitHub no-reply emails": {
+            "attempt": 1,
+            "job_id": 164602745161,
+            "run_id": 53155074265,
+            "url": "https://github.com/MuBoori/DuneSprout/actions/runs/53155074265/job/164602745161"
+        },
         "check (macos-latest)": {
             "attempt": 1,
             "job_id": 164602745072,
