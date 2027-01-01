@@ -137,7 +137,9 @@ recovery drill](verification/restore-drill.md) independently in both profiles.
 Each run must reject a signed-out cookie, a stale edit and an anonymous
 session after restore, then allow a fresh sign-in. A separate two-account
 test follows the accepted edit through a worker crash, receipt and session
-revocation. Earlier runs without replay checks cannot qualify this change.
+revocation. The [uncertain submission drill](verification/restore-drill.md#when-confirmation-is-lost)
+must then reconcile a rejected commit and a lost confirmation. Earlier
+reports without this result cannot qualify a candidate.
 An earlier successful job retained during a partial retry counts only for the same revision.
 The install run must use manual dispatch because the pull request event
 can check out a synthetic merge with a different archive digest.
@@ -158,10 +160,12 @@ in memory. If logs expire, rerun the affected workflow on the exact
 candidate before collecting new evidence.
 
 The checker reads the PostgreSQL pin from that commit. For both Linux
-profiles it requires three isolated clusters at the pinned version, the
+profiles it requires four isolated clusters at the pinned version, the
 expected seven relation counts, three denied session replays, 14 rejected
 [access changes](verification/restore-drill.md#restored-role-isolation),
-two effects, two receipts and the completed private workflow. Both profiles
+two effects, two receipts and the completed private workflow. The separate
+`private_submission` result records one rejection, one lost acknowledgement
+and a single job, effect and receipt on the fourth cluster. Both profiles
 must restore the same migration manifest. The `linux_recovery` field retains
 the checked counts, manifest digest and replay interval. These intervals
 include lease expiry and cannot establish a staging recovery target.

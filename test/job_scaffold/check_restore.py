@@ -42,16 +42,20 @@ def signin(port, email, password):
     return active
 
 
-def server(app):
+def server(app, *, hold_submission=False):
     exe = app / "_build/default/bootstrap/main.exe"
     env = wire.environment("test", FRAMEWORK_ASSET_ROOT=str(app / "public"),
-                           FRAMEWORK_ACCOUNTS_DATABASE_URL=os.environ["FRAMEWORK_TEST_ACCOUNT_URI"],
-                           FRAMEWORK_OWNER_NOTES_DATABASE_URL=login("framework_owner_notes"))
+                           FRAMEWORK_ACCOUNTS_DATABASE_URL=login("framework_account", ack=hold_submission),
+                           FRAMEWORK_OWNER_NOTES_DATABASE_URL=login("framework_owner_notes", ack=hold_submission))
     return wire.server("--port=0", env=env, exe=exe, cwd=app)
 
 
-def login(user):
-    return "postgresql:///?" + urlencode(dict(host=os.environ["FRAMEWORK_TEST_SOCKET"],
+def login(user, *, ack=False):
+    socket_dir = Path(os.environ["FRAMEWORK_TEST_SOCKET"])
+    if ack:
+        require_owned_environment()
+        socket_dir = socket_dir.parent / "ack"
+    return "postgresql:///?" + urlencode(dict(host=str(socket_dir),
                                              dbname="framework_test", user=user))
 
 

@@ -15,7 +15,7 @@ opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_pri
 ```
 
 Each run installs the selected profile, generates an application and
-registers the same typed job used by the installed starter tests. Three
+registers the same typed job used by the installed starter tests. Four
 successive clusters use fsync, private Unix sockets and distinct migration,
 account, setup, producer and worker roles. The app installation is shared.
 Each cluster starts empty.
@@ -140,6 +140,39 @@ checks the same rule on a fresh owner-scoped row inside the recipient transactio
 This exercise uses development cookies, an HTTP test client and synthetic
 records. It does not expose private routes on the PQ listener. Repeat it
 with the controlled client and authenticated handoff on approved staging.
+
+## When confirmation is lost
+
+An HTTP 503 after submitting a private note does not tell the owner
+whether PostgreSQL committed the change. Do not resend the POST. Read
+the note again with an authorized session. If the current state cannot
+be verified, stop and investigate.
+
+The [fourth cluster](../../test/job_scaffold/check_private.py) exercises
+both outcomes on the same draft. Each request uses the installed app,
+the existing form validation and the transaction that links a note to
+its durable job.
+
+1. A deferred test constraint rejects the first update at commit. A
+   sequence records exactly one attempt even after rollback. The owner
+   still sees an editable draft at revision one. The worker finds no job.
+   Only after verifying this state does the test remove the fault and
+   submit a different edit from the freshly read form.
+2. The [confirmation fixture](../../test/account_commit_gate.py) runs on
+   the disposable cluster's private socket. Both app roles use the same
+   endpoint. A row lock delays the update until the test can identify the
+   waiting producer. After PostgreSQL confirms commit, an independent
+   connection checks revision two and the linked job before the fixture
+   drops the acknowledgement.
+3. Both responses must be generic 503s with no cookie changes, redirect
+   or retry hint. After the second response, the owner reads a pending
+   receipt without an edit action. One worker poll completes the job and
+   the next is empty. The page shows one ready receipt. A second account
+   sees neither the note nor its status. Sign-out invalidates both sessions.
+
+The drill verifies durable state and the visible HTTP result. It cannot
+prove how a deployed client handles lost responses or how an external
+service deduplicates work. Repeat the recovery steps on approved staging.
 
 ## Migration recovery decisions
 

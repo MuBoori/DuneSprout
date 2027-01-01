@@ -104,7 +104,9 @@ The P0 references preserve the original release checklist identifiers.
    receipt uniqueness. Require [session reconciliation](verification/restore-drill.md#offline-session-reconciliation)
    and denial of credentials revoked after backup before reopening.
    Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
-   with competing edits and a second account through sign-out. Rehearse the
+   with competing edits and a second account through sign-out. Reconcile
+   [both submission outcomes](verification/restore-drill.md#when-confirmation-is-lost)
+   by reading the owner's current state after a 503. Rehearse the
    [migration recovery decisions](verification/restore-drill.md#migration-recovery-decisions) without
    automatically retrying `commit_unknown`.
 4. **Refresh the native dependency as soon as a reviewed release is available.**

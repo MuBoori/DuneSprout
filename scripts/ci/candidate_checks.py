@@ -272,16 +272,20 @@ def recovery_summary(line):
 def verify_recovery_log(log, postgres):
     cluster = f"postgres (PostgreSQL) {postgres} — isolated test cluster".encode()
     completed = b"Two accounts, one accepted edit, one recovered receipt and revoked session checks passed."
+    reconciled = (b"Private submission reconciled one deferred rejection and one lost acknowledgement "
+                  b"with one job, effect and receipt.")
     records = {}
     for profile in ("dev", "release"):
         marker = f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}"
         output = step_output(log, marker.encode())
         lines = output.strip().splitlines()
         installed = f"Installed {profile} scaffolder and generated application passed.".encode()
-        if (len(lines) != 6 or lines[:2] != [cluster, cluster]
-                or lines[3:] != [cluster, completed, installed]):
+        if (len(lines) != 8 or lines[:2] != [cluster, cluster]
+                or lines[3:] != [cluster, completed, cluster, reconciled, installed]):
             raise ValueError(f"missing or ambiguous Linux recovery evidence for {profile}")
         records[profile] = recovery_summary(lines[2])
+        records[profile]["private_submission"] = dict(deferred_rejections=1, lost_acknowledgements=1,
+                                                      jobs=1, effects=1, receipts=1)
     if records["dev"]["manifest"] != records["release"]["manifest"]:
         raise ValueError("different restored migration manifests")
     return records
