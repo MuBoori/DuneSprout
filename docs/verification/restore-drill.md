@@ -133,17 +133,31 @@ The [access check](../../test/job_scaffold/restore_access.sql) covers this
 starter and its synthetic effects table. The migration owner grants database
 CONNECT to the account, notes and worker roles in a transaction. Before
 commit the check compares ownership and grants against a separate list of
-expected permissions. It checks the database, public and ledger schemas,
-public relations, sequences and individual columns. It rejects role
-memberships, elevated role flags and grants that can be delegated. The
-setup role retains its provisioned rights but cannot connect. The harness
-removes the unused app role's schema access.
+expected permissions. It checks the database, both schemas, every table,
+sequence and column in `public` and `framework_internal`, including the
+migration ledger. The setup role retains its provisioned rights but cannot
+connect. The harness removes the unused app role's schema access.
 
-The drill introduces 14 changes one at a time, including worker access
-to just the note body, a PUBLIC session digest grant, receipt permission
-loss and a change of table owner. Each must fail with the expected error.
-Verify that all runtime logins remain disconnected before committing the
-reviewed grants. Start the listener only after the transaction succeeds.
+The drill introduces 31 changes individually. Each must fail with the
+expected SQLSTATE and leave runtime access closed.
+
+| Cases | Required refusal |
+| --- | --- |
+| 3 role changes | `P5101` for membership or elevated role flags |
+| 15 ownership or grant changes | `P5102` for missing, extra or delegable rights, including grants on the ledger, its checksum column or its sequence |
+| 12 object or default privilege changes | `P5104` for an altered inventory, a routine, row policy, trigger, rewrite rule or customized default grants |
+| 1 maintenance connection | `55006` when another session arrives after offline session reconciliation |
+
+Table-wide SELECT grants also apply to future columns. The check compares
+ordered column names and relation kinds against the four-migration starter
+even when its grants match. This dedicated fixture expects no global default
+privilege overrides or overrides in either schema. Review restrictive
+customizations too. The check does not validate every type, constraint,
+index, function body or object in other schemas.
+
+Keep external admission closed throughout recovery. The final session
+check observes one point in time and cannot prevent a later connection.
+Start the listener only after the transaction succeeds.
 
 This policy applies to the four-migration fixture. The separate workflow
 below adds a fifth migration and different permissions. For staging, review

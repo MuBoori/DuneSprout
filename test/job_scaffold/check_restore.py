@@ -237,8 +237,30 @@ def grant_runtime_access(checkpoint):
         "REVOKE INSERT(work_item_id) ON fw_native_receipts FROM framework_queue_worker",
         "GRANT USAGE ON SEQUENCE fw_accounts_id_seq TO framework_queue_worker",
         "ALTER TABLE effects OWNER TO framework_owner_notes",
+        "GRANT SELECT ON framework_internal.framework_migrations TO framework_account",
+        "GRANT UPDATE(checksum) ON framework_internal.framework_migrations TO framework_owner_notes",
+        "GRANT USAGE ON SEQUENCE framework_internal.framework_migrations_position_seq TO PUBLIC",
+        "ALTER TABLE framework_internal.framework_migrations OWNER TO framework_owner_notes",
     )
-    for changes, code in ((role_changes, "P5101"), (access_changes, "P5102")):
+    # Table-wide grants include future columns. Compare the restored surface
+    # separately from its ACLs, even when existing grants have not changed.
+    surface_changes = (
+        "ALTER DEFAULT PRIVILEGES FOR ROLE framework_migrator GRANT SELECT ON TABLES TO PUBLIC",
+        "ALTER DEFAULT PRIVILEGES FOR ROLE framework_migrator IN SCHEMA public "
+        "GRANT USAGE ON SEQUENCES TO framework_queue_worker",
+        "SET LOCAL ROLE framework_migrator; CREATE TABLE public.unreviewed (id bigint)",
+        "SET LOCAL ROLE framework_migrator; CREATE VIEW framework_internal.extra AS SELECT 1 AS id",
+        "ALTER TABLE fw_accounts ADD COLUMN unreviewed text",
+        "ALTER TABLE fw_native_items DROP COLUMN pruned_job_id",
+        "CREATE FUNCTION public.unreviewed() RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+        "ALTER TABLE fw_jobs ENABLE ROW LEVEL SECURITY",
+        "CREATE POLICY dormant ON fw_jobs USING (true)",
+        "CREATE TRIGGER changed BEFORE UPDATE ON effects FOR EACH ROW "
+        "EXECUTE FUNCTION pg_catalog.suppress_redundant_updates_trigger()",
+        "CREATE RULE no_insert AS ON INSERT TO effects DO INSTEAD NOTHING",
+        "DROP TABLE effects",
+    )
+    for changes, code in ((role_changes, "P5101"), (access_changes, "P5102"), (surface_changes, "P5104")):
         for drift in changes:
             # Only the disposable admin can inject role and ownership changes.
             probe = f"BEGIN; {grant} {drift}; SET LOCAL ROLE framework_migrator; {check} ROLLBACK;"
@@ -246,11 +268,25 @@ def grant_runtime_access(checkpoint):
     load, confirm, cases = account_review(checkpoint)
     for change, code in cases:
         psql("MIGRATION", f"BEGIN; {load} {grant} {change} {confirm} ROLLBACK;", error=code)
+    # A revoked CONNECT privilege cannot evict an existing backend. Simulate
+    # another maintenance connection arriving after session reconciliation.
+    reopen = f"BEGIN; {load} {grant} {check} {DISABLE}; {confirm} COMMIT;"
+    command = [os.environ["FRAMEWORK_TEST_PSQL"], "-XqwAt", "-v", "ON_ERROR_STOP=1",
+               os.environ["FRAMEWORK_TEST_MIGRATION_URI"]]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as peer:
+        try:
+            peer.stdin.write("SELECT 1;\n")
+            peer.stdin.flush()
+            assert select.select([peer.stdout], [], [], 5)[0] and peer.stdout.readline() == "1\n"
+            psql("MIGRATION", reopen, error="55006")
+        finally:
+            peer.stdin.close()
+            assert peer.wait(timeout=5) == 0
     assert psql("MIGRATION", """SELECT count(*) FROM pg_roles WHERE rolcanlogin
         AND NOT rolsuper AND rolname <> current_user
         AND has_database_privilege(oid,current_database(),'CONNECT')""") == "0"
-    psql("MIGRATION", f"BEGIN; {load} {DISABLE}; {grant} {check} {confirm} COMMIT;")
-    return len(role_changes) + len(access_changes), len(cases)
+    psql("MIGRATION", reopen)
+    return len(role_changes) + len(access_changes) + len(surface_changes) + 1, len(cases)
 
 
 def drill(mode, app, transfer):
