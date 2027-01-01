@@ -48,6 +48,8 @@ class RecoveryEvidence(unittest.TestCase):
                 "shell: /bin/bash", "##[endgroup]", cluster, cluster, json.dumps(self.record), cluster,
                 "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
                 cluster,
+                "Physical recovery rejected the stale backup and recovered one acknowledged edit, receipt and logout from WAL.",
+                cluster,
                 "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
                 "Worker restart after receipt commit settled one job in two attempts with one effect insert.",
                 cluster,
@@ -63,6 +65,7 @@ class RecoveryEvidence(unittest.TestCase):
         data = self.verify(self.step("dev") + self.step("release"))
         expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
                                                              jobs=1, effects=1, receipts=1),
+                        physical_recovery=dict(stale_backups_rejected=1, edits=1, receipts=1, logouts=1),
                         worker_restart=dict(attempts=2, effect_inserts=1, settled_jobs=1),
                         workflow_edit=dict(previous_writer_retired=True, withheld_forms=1,
                                            denied_unchanged_posts=1, receipts=1))
@@ -80,7 +83,7 @@ class RecoveryEvidence(unittest.TestCase):
                              ["##[group]Run unrelated", "##[endgroup]", step[-4]]):
                 with self.subTest(profile=profile, fragment=fragment), self.assertRaises(ValueError):
                     self.verify(step[:-4] + fragment + step[-3:] + other)
-            for position in (-5, -2):
+            for position in (-7, -5, -2):
                 before, after = step[:position-1], step[position+1:]
                 cluster, summary = step[position-1:position+1]
                 for fragment in ([], [cluster], [summary], [cluster, summary, summary],

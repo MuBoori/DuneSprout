@@ -4,7 +4,8 @@ This local rehearsal covers part of the [production roadmap](../release-plan.md)
 It uses a freshly generated authenticated app and synthetic data. It does
 not accept a database URL, backup file or credentials from an operator.
 Use the project switch and matching PostgreSQL binaries, including
-`pg_dump` and `pg_restore`. Run from the repository root after building
+`pg_dump`, `pg_restore`, `pg_basebackup`, `pg_verifybackup` and
+`pg_waldump`. Run from the repository root after building
 the grant helper. The [CI workflow](../../.github/workflows/ci.yml) runs
 each profile as a separate Linux step after its full build and suite.
 
@@ -15,10 +16,10 @@ opam exec --root .opam-root --switch . -- python3 -B test/job_scaffold/check_pri
 ```
 
 Each run installs the selected profile, generates an application and
-registers the same typed job used by the installed starter tests. Five
+registers the same typed job used by the installed starter tests. Six
 successive clusters use fsync, private Unix sockets and distinct migration,
 account, setup, producer and worker roles. The app installation is shared.
-Each cluster starts empty.
+Each starts empty. The fourth also starts two temporary copies in sequence.
 
 ## Backup and replay
 
@@ -197,6 +198,44 @@ This exercise uses development cookies, an HTTP test client and synthetic
 records. It does not expose private routes on the PQ listener. Repeat it
 with the controlled client and authenticated handoff on approved staging.
 
+## Acknowledged writes after the base backup
+
+The fourth cluster runs the [private submission](../../test/job_scaffold/check_private.py)
+with a [physical backup](../../test/job_scaffold/physical_backup.py). It
+checks a failure that comparing a dump with its own contents cannot catch.
+A valid backup can lose an edit that the owner saw succeed and revive a
+session the owner signed out of later.
+
+1. Save a draft with one active session. Stop the app and take a base backup
+   on the private socket. Verify it with `pg_verifybackup`.
+2. Restart the app, submit the saved form and require HTTP 303. Run the
+   worker, observe the receipt and sign out. Keep the migration manifest
+   and seven ordered row digests in memory separately from the backup.
+   Require the whole interval to fit in one subsequent write-ahead log
+   (WAL) segment. Force a segment switch, copy the closed file and compare
+   digests before replay.
+3. Verify a fresh copy of the base image and start it on its own private
+   socket. Only the fixture administrator and migration role can connect.
+   The copy still contains the draft and active session. Deny application
+   access both against the current checkpoint and against the old row
+   digests, which match this copy but leave a stale session.
+4. Verify a second copy, add the closed segment to its `pg_wal` directory
+   and let PostgreSQL recover before checking the data. Reject a mismatched
+   checkpoint even with zero sessions. Allow the account, notes and worker
+   roles only after the acknowledged rows and session state agree.
+5. Require the worker to find no work, the old cookie and saved POST to
+   receive 403 and a fresh owner login to show the accepted edit and one
+   receipt. Check the other account cannot see them. After sign-out compare
+   the durable rows again.
+
+This test uses only synthetic data on one machine. The copies contain
+credentials and session rows and are discarded with the fixture. The
+single closed segment omits failures during archival, partial tails and
+multi-segment timelines. Independent backup authentication, custody,
+retention, continuous WAL collection and measured recovery objectives
+remain staging requirements. Never reopen a deployment using these test
+authentication rules.
+
 ## When confirmation is lost
 
 An HTTP 503 after submitting a private note does not tell the owner
@@ -204,7 +243,7 @@ whether PostgreSQL committed the change. Do not resend the POST. Read
 the note again with an authorized session. If the current state cannot
 be verified, stop and investigate.
 
-The [fourth cluster](../../test/job_scaffold/check_private.py) exercises
+The [fifth cluster](../../test/job_scaffold/check_private.py) exercises
 both outcomes on the same draft. Each request uses the installed app,
 the existing form validation and the transaction that links a note to
 its durable job.
@@ -227,7 +266,7 @@ its durable job.
 
 ### Worker crash after the receipt commits
 
-The fourth cluster also covers a second failure window. The worker commits
+The fifth cluster also covers a second failure window. The worker commits
 the effect and receipt together, then settles the job in another transaction.
 The confirmation fixture forwards the claim result and holds the next commit
 confirmation. Before killing its own worker child, the test checks the linked
@@ -247,7 +286,7 @@ service deduplicates work. Repeat the recovery steps on approved staging.
 
 ## Changing one submission rule
 
-The fifth cluster runs two builds of the same installed test application.
+The sixth cluster runs two builds of the same installed test application.
 Both use the same accounts, sessions, PostgreSQL rows and worker. Both
 must pass `@verify`. The second build changes one predicate in
 [`Rule.actions`](../../test/job_scaffold/private/note_review.ml) and

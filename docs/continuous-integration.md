@@ -242,14 +242,17 @@ in memory. If logs expire, rerun the affected workflow on the exact
 candidate before collecting new evidence.
 
 The checker reads the PostgreSQL pin from that commit. For both Linux
-profiles it requires five isolated clusters at the pinned version, the
+profiles it requires six isolated harness clusters at the pinned version, the
 expected seven relation counts, three denied session replays, one denied
 login after deactivation, nine rejected [account state changes](verification/restore-drill.md#restored-account-state),
 31 rejected [access changes](verification/restore-drill.md#restored-role-isolation)
 including an additional connection before reopening,
-two effects, two receipts and the completed private workflow. The separate
+two effects, two receipts and the completed private workflow. On the fourth
+cluster, [physical recovery](verification/restore-drill.md#acknowledged-writes-after-the-base-backup)
+must reject a stale backup, replay the acknowledged edit, receipt and logout
+from WAL and record `physical_recovery` for both profiles. The separate
 `private_submission` result records one rejection, one lost acknowledgement
-and a single job, effect and receipt on the fourth cluster. The fifth
+and a single job, effect and receipt on the fifth cluster. The sixth
 cluster supplies `workflow_edit` with the previous writer retired, one
 withheld form, one denied unchanged POST and one receipt for an allowed
 edit. Both profiles

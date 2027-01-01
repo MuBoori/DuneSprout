@@ -111,7 +111,9 @@ The P0 references preserve the original release checklist identifiers.
    Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
    with competing edits and a second account through sign-out. Reconcile
    [both submission outcomes](verification/restore-drill.md#when-confirmation-is-lost)
-   by reading the owner's current state after a 503. Rehearse the
+   by reading the owner's current state after a 503. Verify that a
+   [post-backup edit and sign-out](verification/restore-drill.md#acknowledged-writes-after-the-base-backup)
+   survive physical recovery and a stale base image cannot reopen. Rehearse the
    [migration recovery decisions](verification/restore-drill.md#migration-recovery-decisions) without
    automatically retrying `commit_unknown`.
 4. **Agree on staging targets before running traffic.** Use the

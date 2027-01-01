@@ -317,6 +317,8 @@ def recovery_summary(line):
 def verify_recovery_log(log, postgres):
     cluster = f"postgres (PostgreSQL) {postgres} — isolated test cluster".encode()
     completed = b"Two accounts, one accepted edit, one recovered receipt and revoked session checks passed."
+    physical = (b"Physical recovery rejected the stale backup and recovered one acknowledged edit, "
+                b"receipt and logout from WAL.")
     reconciled = (b"Private submission reconciled one deferred rejection and one lost acknowledgement "
                   b"with one job, effect and receipt.")
     restarted = b"Worker restart after receipt commit settled one job in two attempts with one effect insert."
@@ -328,10 +330,12 @@ def verify_recovery_log(log, postgres):
         output = step_output(log, marker.encode())
         lines = output.strip().splitlines()
         installed = f"Installed {profile} scaffolder and generated application passed.".encode()
-        if (len(lines) != 11 or lines[:2] != [cluster, cluster]
-                or lines[3:] != [cluster, completed, cluster, reconciled, restarted, cluster, edited, installed]):
+        if (len(lines) != 13 or lines[:2] != [cluster, cluster]
+                or lines[3:] != [cluster, completed, cluster, physical, cluster, reconciled, restarted,
+                                 cluster, edited, installed]):
             raise ValueError(f"missing or ambiguous Linux recovery evidence for {profile}")
         records[profile] = recovery_summary(lines[2])
+        records[profile]["physical_recovery"] = dict(stale_backups_rejected=1, edits=1, receipts=1, logouts=1)
         records[profile]["private_submission"] = dict(deferred_rejections=1, lost_acknowledgements=1,
                                                       jobs=1, effects=1, receipts=1)
         records[profile]["worker_restart"] = dict(attempts=2, effect_inserts=1, settled_jobs=1)
