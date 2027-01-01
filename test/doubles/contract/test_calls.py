@@ -104,7 +104,7 @@ def drive(listener, child, port, answers, ended, seen):
         elif answer is None:
             seen.append((child.stdout.readline().decode().strip(), b""))
         else:
-            seen.append(fixture.serve(child, Path(answer["file"]).read_bytes(), pieces=answer["pieces"],
+            seen.append(fixture.serve(child, Path(answer["file"]), pieces=answer["pieces"],
                                       delay_ms=answer["pause"], mode=answer["ending"]))
             if answer["ending"] == "hold":
                 ended.wait(port, number)

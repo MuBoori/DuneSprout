@@ -237,7 +237,18 @@ def serve(child, response, pieces=1, delay_ms=0, mode="close"):
     if not header:  # the client left after its handshake
         return handshake, b""
     request = child.stdout.read(int(header[1]))
-    child.stdin.write(f"SEND {len(response)} {pieces} {delay_ms} {mode}\n".encode() + response)
+
+    def header_bytes(size):
+        return f"SEND {size} {pieces} {delay_ms} {mode}\n".encode()
+
+    # The server handles TLS fragmentation. Stream file-backed contract responses
+    # into its pipe without holding a second copy of the 65 MiB boundary cases.
+    if isinstance(response, Path):
+        with response.open("rb") as source:
+            child.stdin.write(header_bytes(os.fstat(source.fileno()).st_size))
+            shutil.copyfileobj(source, child.stdin, length=64 * 1024)
+    else:
+        child.stdin.write(header_bytes(len(response)) + response)
     child.stdin.flush()
     return handshake, request
 
