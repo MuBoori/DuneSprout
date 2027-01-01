@@ -2,6 +2,7 @@
 import argparse
 from contextlib import ExitStack, contextmanager
 from email.message import Message
+import errno
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
 import json
@@ -147,13 +148,31 @@ class Browser:
 
 
 @contextmanager
+def chrome_directory(owner):
+    root = tempfile.mkdtemp(prefix="fw-account-chrome-", dir=owner)
+    try:
+        yield root
+    finally:
+        # A Chrome helper may finish a profile write after the main process
+        # is reaped. Bound retries to this fresh directory and this error.
+        for attempt in range(6):
+            try:
+                shutil.rmtree(root)
+                break
+            except OSError as error:
+                if error.errno != errno.ENOTEMPTY or attempt == 5:
+                    raise
+                time.sleep(0.02 * 2**attempt)
+
+
+@contextmanager
 def chrome(binary):
     import websocket
 
     owner = Path(os.environ["FRAMEWORK_TEST_TREE_ROOT"])
     require(owner == Path(os.environ["FRAMEWORK_TEST_SOCKET"]).parent and os.getpgrp() == os.getpid(),
             "Chrome requires the owned fixture process group")
-    with tempfile.TemporaryDirectory(prefix="fw-account-chrome-", dir=owner) as root:
+    with chrome_directory(owner) as root:
         profile = Path(root) / "profile"
         profile.mkdir(mode=0o700)
         require(not any(profile.iterdir()), "Chrome profile must start empty")

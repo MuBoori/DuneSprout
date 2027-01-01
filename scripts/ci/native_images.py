@@ -18,6 +18,10 @@ IMAGES = {
 }
 
 
+class ImageError(ValueError):
+    """Only fixed diagnostics, never raw loader output or paths."""
+
+
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -75,16 +79,21 @@ def selected(output, platform, expected):
             if not match:
                 continue
             path = match[1]
+            # Darwin 25 also loads LibreSSL from the dyld shared cache.
+            # As in test/crypto_cli_images.py, this exact system image
+            # neither conflicts with nor supplies the required OpenSSL 3.
+            if path == "/usr/lib/libcrypto.46.dylib":
+                continue
             name = Path(path).name
         kind = name.partition(".")[0]
         if kind not in expected:
             continue
         if (kind in seen or not Path(path).samefile(expected[kind])
                 or (platform == "linux" and name != expected[kind].name)):
-            raise ValueError("unexpected or duplicate native image for " + kind)
+            raise ImageError("unexpected or duplicate native image")
         seen.add(kind)
     if seen != set(expected):
-        raise ValueError("incomplete native image selection")
+        raise ImageError("incomplete native image selection")
 
 
 def probe(exe, platform):
@@ -97,7 +106,7 @@ def probe(exe, platform):
                             check=True, timeout=30)
     doc = json.loads(result.stdout)
     if doc["ok"] is not True or doc["operation"] != "inspect":
-        raise ValueError("unexpected demo inspection")
+        raise ImageError("unexpected demo inspection")
     if platform == "darwin":
         return result.stderr.decode()
     return subprocess.run(["ldd", exe], env=env, capture_output=True,
@@ -107,7 +116,7 @@ def probe(exe, platform):
 def receipt(platform, profile, demo, data, *, paths=None):
     digests = recorded_images(data, platform)
     if paths is not None and [sha(lib) for lib in paths] != digests:
-        raise ValueError("native image digest mismatch")
+        raise ImageError("native image digest mismatch")
     return " ".join(["native-images-v1", platform, profile, demo, hashlib.sha256(data).hexdigest(),
                      *digests]) + "\n"
 
@@ -122,14 +131,14 @@ def verify(exe, data, profile):
         prefix = root / directory
         configured = Path(os.environ[variable]).resolve(strict=True)
         if configured != (prefix / "bin" if variable == "PG_BINDIR" else prefix):
-            raise ValueError("inconsistent native prefixes")
+            raise ImageError("inconsistent native prefixes")
         expected[image.partition(".")[0]] = prefix / "lib" / image
     if data != encoded(sbom.build(root)):
-        raise ValueError("native installation changed after provisioning")
+        raise ImageError("native installation changed after provisioning")
     demo = sha(exe)
     selected(probe(exe, platform), platform, expected)
     if demo != sha(exe):
-        raise ValueError("demo changed during inspection")
+        raise ImageError("demo changed during inspection")
     return receipt(platform, profile, demo, data, paths=expected.values())
 
 
@@ -141,6 +150,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         sys.stdout.write(verify(args.demo.resolve(strict=True), args.inventory.read_bytes(), args.profile))
+    except ImageError as error:
+        sys.exit("Native image verification failed: " + str(error))
     except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError,
             subprocess.SubprocessError, RecursionError) as error:
         sys.exit("Native image verification failed: " + type(error).__name__)

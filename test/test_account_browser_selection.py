@@ -1,6 +1,7 @@
 """Exercise native fixture selection without starting a browser or database."""
 
 from contextlib import redirect_stdout
+import errno
 from io import StringIO
 from pathlib import Path
 import tempfile
@@ -8,6 +9,39 @@ import unittest
 from unittest.mock import patch
 
 import test_account_browser as browser
+
+
+class BrowserCleanup(unittest.TestCase):
+    def test_late_profile_write_is_removed_without_touching_a_sibling(self):
+        remove = browser.shutil.rmtree
+        with tempfile.TemporaryDirectory() as owner:
+            sentinel = Path(owner) / "unrelated"
+            sentinel.touch()
+            calls = []
+
+            def race(path):
+                calls.append(path)
+                if len(calls) == 1:
+                    (Path(path) / "late-write").touch()
+                    raise OSError(errno.ENOTEMPTY, "profile busy")
+                remove(path)
+
+            with patch.object(browser.shutil, "rmtree", race), patch.object(browser.time, "sleep"):
+                with browser.chrome_directory(owner) as root:
+                    self.assertEqual(Path(root).parent, Path(owner))
+            self.assertEqual(calls, [root, root])
+            self.assertFalse(Path(root).exists())
+            self.assertTrue(sentinel.exists())
+
+    def test_cleanup_fails_on_persistent_writes_or_unrelated_errors(self):
+        for code in (errno.ENOTEMPTY, errno.EACCES):
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as owner:
+                with (patch.object(browser.shutil, "rmtree", side_effect=OSError(code, "busy")) as remove,
+                      patch.object(browser.time, "sleep"), self.assertRaises(OSError) as caught):
+                    with browser.chrome_directory(owner):
+                        pass
+                self.assertEqual(caught.exception.errno, code)
+                self.assertEqual(remove.call_count, 6 if code == errno.ENOTEMPTY else 1)
 
 
 class BrowserSelection(unittest.TestCase):

@@ -167,6 +167,25 @@ class Inventory(unittest.TestCase):
 
 
 class ImageSelection(unittest.TestCase):
+    def test_darwin_shared_cache_cannot_replace_the_provisioned_crypto_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            expected = {}
+            for name in images["IMAGES"]["darwin"]:
+                path = Path(tmp) / name
+                path.touch()
+                expected[name.partition(".")[0]] = path
+            cached = "dyld[23]: <0D36-432D> /usr/lib/libcrypto.46.dylib"
+            loaded = [f"dyld[23]: {path}" for path in expected.values()]
+            verify = images["selected"]
+            for trace in ([cached, *loaded], [*loaded, cached]):
+                verify("\n".join(trace), "darwin", expected)
+            other = Path(tmp) / "libcrypto.46.dylib"
+            other.touch()
+            for trace in ([cached, *loaded[1:]], [cached, *loaded, loaded[0]],
+                          [*loaded, f"dyld[23]: {other}"]):
+                with self.assertRaises(ValueError):
+                    verify("\n".join(trace), "darwin", expected)
+
     def test_require_a_single_resolution_per_pinned_library(self):
         with tempfile.TemporaryDirectory() as tmp:
             for platform, names in images["IMAGES"].items():
