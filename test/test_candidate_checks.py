@@ -10,6 +10,29 @@ SHA = "a" * 40
 DIGEST = "b" * 64
 
 
+class NativeImages(unittest.TestCase):
+    def step(self, profile, platform):
+        digest = "a" if profile == "dev" else "b"
+        hashes = " ".join(c*64 for c in (digest, "c", "d", "e", "f"))
+        return (f'##[group]Run opam exec -- python3 -IB scripts/ci/native_images.py {profile} '
+                '"$RUNNER_TEMP/framework-native.cdx.json"\n##[endgroup]\n'
+                f'native-images-v1 {platform} {profile} {hashes}\n').encode()
+
+    def test_same_libraries_required_in_each_job_across_profiles(self):
+        for platform in ("darwin", "linux"):
+            dev, release = [self.step(p, platform) for p in ("dev", "release")]
+            verify = gate["verify_native_log"]
+            data = verify(dev + release, platform)
+            self.assertEqual(data["release"]["bin/framework-demo"], "b"*64)
+            self.assertEqual(data["dev"]["libpq"], "e"*64)
+            for change in (b"", release * 2, release.replace(platform.encode(), b"other"),
+                           release.replace(b" release ", b" dev "),
+                           release.replace(b"##[endgroup]\n", b"##[endgroup]\n##[group]Run other\n"),
+                           *(release.replace(v*64, b"0"*64) for v in (b"c", b"d", b"e", b"f"))):
+                with self.subTest(platform=platform), self.assertRaises(ValueError):
+                    verify(dev + change, platform)
+
+
 class RecoveryEvidence(unittest.TestCase):
     def setUp(self):
         self.counts = dict(fw_accounts=2, fw_owner_notes=2, fw_jobs=2, fw_native_items=2,
@@ -287,6 +310,17 @@ class Candidate(unittest.TestCase):
         mac["steps"] = [step for step in mac["steps"] if step["name"] != label]
         with self.assertRaises(ValueError):
             self.check()
+
+    def test_requires_final_demo_linkage_in_both_profiles_on_each_platform(self):
+        for job in self.page["jobs"]:
+            for profile in ("dev", "release"):
+                label = f"Verify final demo native images ({profile})"
+                with self.subTest(job=job["name"], profile=profile):
+                    with self.assertRaises(ValueError):
+                        page = deepcopy(self.page)
+                        current = next(j for j in page["jobs"] if j["name"] == job["name"])
+                        current["steps"] = [step for step in current["steps"] if step["name"] != label]
+                        gate["verify"](SHA, self.source, 1, self.run, page)
 
     def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
         for profile in ("dev", "release"):

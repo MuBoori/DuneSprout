@@ -74,6 +74,9 @@ grep -Fq 'dsprout account:setup' setup.help
 python3 -B "$source_root/test/application_skeleton/test_dsprout.py"
 if [[ ${1:-} == --inventory ]]; then
   [[ $source_root == /home/ubuntu/src && $(uname -sm) == "Linux x86_64" ]]
+  python3 -IB "$source_root/scripts/ci/native_images.py" installed \
+    "$source_root/../inventory/native.cdx.json" --demo "$prefix/bin/framework-demo" \
+    > "$source_root/../inventory/native-images.txt"
   python3 -I "$source_root/scripts/ci/install_inventory.py" inventory "$prefix" > "$source_root/../inventory/installed.json"
 fi
 echo "Installed public and authenticated starters verified in dev and release"

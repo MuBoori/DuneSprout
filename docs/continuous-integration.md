@@ -54,17 +54,22 @@ python3 -I scripts/ci/install_inventory.py summary "$inventory"
 printf 'Review files in %s\n' "$inventory"
 ```
 
-The final Docker stage exports four files. `installed.json` indexes regular
+The final Docker stage exports five files. `installed.json` indexes regular
 files in the tested release prefix by relative path, size, mode and SHA-256.
 `native.cdx.json` describes the three provisioned native dependencies.
 `opam.txt` lists the installed names and versions from the audited switch
 export, including test dependencies. `opam-audit.txt` records the two
-[advisory checks](dependency-audit.md#check-each-ocaml-switch). The export
+[advisory checks](dependency-audit.md#check-each-ocaml-switch).
+`native-images.txt` ties the installed demo to the native inventory and
+three library files selected without loader overrides. The export
 excludes binaries, raw scanner logs and switch exports.
-The `linux-install-v2` summary lists six SHA-256 values in order for `bin/dsprout`,
+The `linux-install-v3` summary lists six SHA-256 values in order for `bin/dsprout`,
 `bin/framework-demo`, `bin/framework-new`, then the three inventory files
-in the order above, excluding the audit report. The second line is the
+in the order above, excluding both verification reports. The second line is the
 audit report after both package digests have been checked against `opam.txt`.
+The third line is the checked native image report. The runner checks
+the demo digest, pinned versions, source and patch references, linker
+aliases and selected file hashes against the exported inventories.
 Hosted checks keep these results in the job log.
 Retain the files from the exact reviewed build for a release assessment.
 A later build can resolve different packages and produce different binaries.
@@ -84,6 +89,16 @@ The [linkage check](../scripts/ci/check-macos-libpq.sh) requires the installed
 binding to load the provisioned client and rejects direct SSL or crypto
 library dependencies on that client. Missing evidence fails revision
 verification. See [local setup and repair](development.md#new-checkout).
+
+Both matrix jobs also check the [final executable](../scripts/ci/native_images.py)
+after each full build. The probe recreates the provisioned file inventory
+and requires a byte-for-byte match. With loader overrides removed, it runs
+offline inspection and checks the paths reported by the macOS dynamic
+loader or by Linux `ldd`. Each selected library must resolve to the
+provisioned file. The `native-images-v1` report contains the platform,
+profile and five SHA-256 digests in order for the demo, native inventory,
+libcrypto, libpq and libargon2. Only the demo digest may vary between
+profiles in a job. Each job has its own installation.
 
 [Framework checks](../.github/workflows/ci.yml) runs on pushes to main,
 version tags matching `v*` and manual dispatch. It retains the Linux and
@@ -177,6 +192,8 @@ include lease expiry and cannot establish a staging recovery target.
 
 The required inventory step supplies `linux_install_sha256`. It records
 the three tested commands and three inventory digests from the same job.
+`native_image_sha256` records the selected files for the clean installation
+and both matrix profiles on each platform.
 They identify a development preview installation. The checker cannot
 verify the retained files independently or authenticate a release.
 The deployable artifact, complete runtime dependency inventory, signed

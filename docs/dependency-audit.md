@@ -59,6 +59,28 @@ the framework, installed helpers and consumers. Follow the [development
 checks](development.md#verification) and repeat transport qualification.
 Old container seals cannot attest to patched artifacts.
 
+After provisioning and installing the switch dependencies, keep the
+original native inventory outside the checkout. With the variables above
+set, test the final executable in both profiles before changing the build.
+
+```sh
+inventory=$(mktemp)
+python3 -B scripts/native_sbom.py --native-root "$native" > "$inventory"
+for profile in dev release; do
+  opam exec --root .opam-root --switch . -- dune build -j 1 --profile "$profile" @all || exit 1
+  opam exec --root .opam-root --switch . -- python3 -IB scripts/ci/native_images.py "$profile" "$inventory" || exit 1
+done
+```
+
+Check the [image reports](continuous-integration.md#full-checks-and-release-evidence)
+before accepting results. In a reused switch, changing `PG_BINDIR` and
+`PKG_CONFIG_PATH` can leave an earlier libpq path in the compiled binding.
+Even matching version strings can describe different files. If this
+happens, follow the [binding repair](development.md#new-checkout),
+rebuild the consumers and repeat the tests. These checks cover three
+native libraries for the demo. Inventory the remaining target system
+libraries and the actual service executable separately.
+
 ## Check each OCaml switch
 
 The Linux container resolves its own dependencies. Run the [switch

@@ -44,6 +44,9 @@ the environment for a query. It does not change Homebrew or
 the global switch. Stop if the linkage check fails. For a switch built with
 the wrong client, repeat the subshell with `opam reinstall postgresql` in
 place of the install command, then verify the linkage and rebuild consumers.
+Repeat the [final demo checks](dependency-audit.md#verify-the-native-sources)
+in both profiles. A previously linked executable can still select the
+earlier client even after the switch passes the stub check.
 
 On Linux, provision native dependencies before installing the OCaml `postgresql` binding. The provisioner adds the final libpq directory to the linker flags in `libpq.pc`. This lets programs load the pinned library even when a child process clears `LD_LIBRARY_PATH`. If you have an older Linux installation, provision fresh prefixes and rebuild the binding against the new pkg-config metadata. The crypto executables also carry runtime search paths for their qualified OpenSSL and Argon2 libraries.
 

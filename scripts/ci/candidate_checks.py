@@ -31,6 +31,8 @@ RESTORE = (
     "Restore starter, reject stale sessions and verify private workflow recovery (release)",
 )
 COMMON = (
+    "Verify final demo native images (dev)",
+    "Verify final demo native images (release)",
     "Verify compiled discovery (dev)",
     "Verify compiled discovery (release)",
     "Inventory provisioned native files",
@@ -210,11 +212,33 @@ def verify_switch_log(log):
     return switch_record(output.splitlines())
 
 
+def native_record(lines, platform, profile):
+    records = [line for line in lines if line.startswith(b"native-images-")]
+    prefix = f"native-images-v1 {platform} {profile}".encode()
+    if len(records) != 1 or not re.fullmatch(prefix + rb"(?: [a-f0-9]{64}){5}", records[0]):
+        raise ValueError("missing or ambiguous native image verification")
+    names = ("bin/framework-demo", "native.cdx.json", "libcrypto", "libpq", "libargon2")
+    return dict(zip(names, records[0].decode("ascii").split()[3:], strict=True))
+
+
+def verify_native_log(log, platform):
+    profiles = {}
+    for profile in ("dev", "release"):
+        marker = (f'##[group]Run opam exec -- python3 -IB scripts/ci/native_images.py {profile} '
+                  '"$RUNNER_TEMP/framework-native.cdx.json"')
+        profiles[profile] = native_record(step_output(log, marker.encode()).splitlines(), platform, profile)
+    for key in ("native.cdx.json", "libcrypto", "libpq", "libargon2"):
+        if profiles["dev"][key] != profiles["release"][key]:
+            raise ValueError("native images changed between build profiles")
+    return profiles
+
+
 def verify_inventory_log(log):
     marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
     lines = step_output(log, marker).splitlines()
-    if (len(lines) < 2 or not re.fullmatch(rb"linux-install-v2(?: [a-f0-9]{64}){6}", lines[0])
+    if (len(lines) < 3 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])
             or not lines[1].startswith(b"opam-audit-")
+            or not lines[2].startswith(b"native-images-")
             or any(line.startswith(b"linux-install-") for line in lines[1:])):
         raise ValueError("invalid Linux inventory digests")
     names = ("bin/dsprout", "bin/framework-demo", "bin/framework-new",
@@ -223,7 +247,10 @@ def verify_inventory_log(log):
     audit = switch_record(lines)
     if inventory["opam.txt"] != audit["installed_sha256"]:
         raise ValueError("Linux inventory differs from audited switch")
-    return inventory, audit
+    images = native_record(lines, "linux", "installed")
+    if any(images[key] != inventory[key] for key in ("bin/framework-demo", "native.cdx.json")):
+        raise ValueError("Linux demo linkage differs from tested installation")
+    return inventory, audit, images
 
 
 def postgres_pin(revision):
@@ -329,11 +356,13 @@ def main():
     log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
     postgres = postgres_pin(args.revision)
-    inventory, install_audit = verify_inventory_log(log)
+    inventory, install_audit, installed_images = verify_inventory_log(log)
+    native_images = {INSTALL: {"installed": installed_images}}
     audits = {INSTALL: install_audit}
     admission = {}
     for name in (LINUX, MAC):
         matrix_log = job_log(checks[name]["job_id"], 16)
+        native_images[name] = verify_native_log(matrix_log, "linux" if name == LINUX else "darwin")
         audits[name] = verify_switch_log(matrix_log)
         admission[name] = verify_admission_log(matrix_log)
         if name == LINUX:
@@ -341,6 +370,7 @@ def main():
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
                       "controlled_admission": admission,
                       "linux_recovery": recovery, "postgresql": postgres,
+                      "native_image_sha256": native_images,
                       "linux_install_sha256": inventory, "opam_audits": audits,
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 

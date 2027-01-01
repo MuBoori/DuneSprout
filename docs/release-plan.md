@@ -87,7 +87,9 @@ The P0 references preserve the original release checklist identifiers.
    installed generators. Separately built worker probes and current native
    and bytecode consumers passed on disposable PostgreSQL. The hosted
    [matrix and install](verification/production-preflight.md#verified-ci-revision)
-   passed on `bba3bac`. Repeat on the release candidate.
+   passed on `bba3bac`. Repeat on the release candidate, including the
+   [final native image checks](dependency-audit.md#verify-the-native-sources)
+   in both profiles and the clean installation.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
 2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md#cutover-with-active-reads)
    checks enrolled peers and retires active reads during client and server

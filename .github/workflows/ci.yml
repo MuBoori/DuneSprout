@@ -91,6 +91,8 @@ jobs:
       - name: Verify compiled discovery (dev)
         run: opam exec -- dune build -j 1 --profile dev @test/discovery
       - run: opam exec -- dune build @all
+      - name: Verify final demo native images (dev)
+        run: opam exec -- python3 -IB scripts/ci/native_images.py dev "$RUNNER_TEMP/framework-native.cdx.json"
       - name: Verify controlled PQ client cutover and bounded admission (dev)
         env:
           EIO_BACKEND: posix
@@ -132,6 +134,8 @@ jobs:
       - name: Verify compiled discovery (release)
         run: opam exec -- dune build -j 1 --profile release @test/discovery
       - run: opam exec -- dune build --profile release @all
+      - name: Verify final demo native images (release)
+        run: opam exec -- python3 -IB scripts/ci/native_images.py release "$RUNNER_TEMP/framework-native.cdx.json"
       - name: Verify controlled PQ client cutover and bounded admission (release)
         env:
           EIO_BACKEND: posix
