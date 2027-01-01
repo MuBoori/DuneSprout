@@ -51,7 +51,8 @@ class RecoveryEvidence(unittest.TestCase):
                 "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
                 "Worker restart after receipt commit settled one job in two attempts with one effect insert.",
                 cluster,
-                "Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.",
+                "Workflow edit retired the previous writer, verified a withheld form, denied unchanged POST "
+                "and one last safe revision with receipt.",
                 f"Installed {profile} scaffolder and generated application passed."]
 
     def verify(self, lines):
@@ -63,13 +64,18 @@ class RecoveryEvidence(unittest.TestCase):
         expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
                                                              jobs=1, effects=1, receipts=1),
                         worker_restart=dict(attempts=2, effect_inserts=1, settled_jobs=1),
-                        workflow_edit=dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1))
+                        workflow_edit=dict(previous_writer_retired=True, withheld_forms=1,
+                                           denied_unchanged_posts=1, receipts=1))
         self.assertEqual(data, {"dev": expected, "release": expected})
 
     def test_requires_reconciliation_and_workflow_edit_in_each_profile(self):
         for profile in ("dev", "release"):
             step = self.step(profile)
             other = self.step("release" if profile == "dev" else "dev")
+            legacy = step.copy()
+            legacy[-2] = legacy[-2].replace("retired the previous writer, ", "")
+            with self.assertRaises(ValueError):
+                self.verify(legacy + other)
             for fragment in ([], [step[-4], step[-4]], [step[-4].replace("one effect", "two effects")],
                              ["##[group]Run unrelated", "##[endgroup]", step[-4]]):
                 with self.subTest(profile=profile, fragment=fragment), self.assertRaises(ValueError):

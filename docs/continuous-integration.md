@@ -250,8 +250,9 @@ login after deactivation, nine rejected [account state changes](verification/res
 two effects, two receipts and the completed private workflow. The separate
 `private_submission` result records one rejection, one lost acknowledgement
 and a single job, effect and receipt on the fourth cluster. The fifth
-cluster supplies `workflow_edit` with one withheld form, one denied
-unchanged POST and one receipt for an allowed edit. Both profiles
+cluster supplies `workflow_edit` with the previous writer retired, one
+withheld form, one denied unchanged POST and one receipt for an allowed
+edit. Both profiles
 must restore the same migration manifest. The `linux_recovery` field retains
 the checked counts, manifest digest and replay interval. These intervals
 include lease expiry and cannot establish a staging recovery target.

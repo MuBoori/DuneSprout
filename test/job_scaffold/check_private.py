@@ -49,6 +49,14 @@ def private_to_owner(port, other):
     assert ("post", UPDATE) not in wire.Form(raw).forms
 
 
+def on_listener(scenario):
+    def run(app, first, second):
+        with check_restore.server(app) as port:
+            scenario(app, port, first, second)
+    return run
+
+
+@on_listener
 def exercise(app, port, first, second):
     owner = signin(port, *first)
     other = signin(port, *second)
@@ -172,6 +180,7 @@ def interrupt_after_receipt(app):
     assert gate.selected == gate.commits_seen == 1 and not gate.errors, gate.errors
 
 
+@on_listener
 def reconcile(app, port, first, second):
     owner, other = signin(port, *first), signin(port, *second)
 
@@ -244,11 +253,8 @@ def reconcile(app, port, first, second):
     print("Worker restart after receipt commit settled one job in two attempts with one effect insert.")
 
 
-def maintenance(app, port, first, second):
-    owner, other = signin(port, *first), signin(port, *second)
-    psql("MIGRATION", "GRANT UPDATE(review_job_id) ON fw_owner_notes TO framework_owner_notes")
-
-    def create(contents):
+def maintenance(app, first, second):
+    def create(port, contents):
         wire.clean(wire.request(port, "POST", PAGE + "/create", pair=owner,
                                 form={"_token": owner["csrf"], "body": contents}), 303, PAGE)
         parsed = wire.Form(page(port, owner))
@@ -272,14 +278,24 @@ def maintenance(app, port, first, second):
         assert "empty" in check_restore.worker_once(app)
 
     limit = 2**63 - 1
-    last = create(DRAFT)
-    psql("MIGRATION", f"UPDATE fw_owner_notes SET revision={limit}")
-    withheld(port, dict(last, revision=str(limit)))
-    assert_rows(limit, 0, 0, DRAFT)
+    with check_restore.server(app) as port:
+        owner, other = signin(port, *first), signin(port, *second)
+        psql("MIGRATION", "GRANT UPDATE(review_job_id) ON fw_owner_notes TO framework_owner_notes")
+        last = create(port, DRAFT)
+        psql("MIGRATION", f"UPDATE fw_owner_notes SET revision={limit}")
+        withheld(port, dict(last, revision=str(limit)))
+        assert_rows(limit, 0, 0, DRAFT)
 
-    # A form from before the rule edit still has the right owner, CSRF,
-    # note and revision. Only the current rule can deny this submission.
-    original = create(EDITS[0])
+        # Keep the original session, CSRF token and row across a writer restart.
+        original = create(port, EDITS[0])
+
+    # This cluster is exclusive to the drill. Require both application pools
+    # to disconnect before the revised writer can accept the saved request.
+    deadline = time.monotonic() + 3
+    while psql("ADMIN", """SELECT count(*) FROM pg_stat_activity WHERE datname=current_database()
+            AND usename IN ('framework_account','framework_owner_notes')""") != "0":
+        assert time.monotonic() < deadline, "previous application still connected"
+        time.sleep(0.05)
     with check_restore.server(edited_app(app)) as updated:
         withheld(updated, original)
         assert EDITS[0].encode() in page(updated, owner)
@@ -308,7 +324,8 @@ def maintenance(app, port, first, second):
         assert psql("MIGRATION", """SELECT (SELECT count(*) FROM fw_jobs),
             (SELECT count(*) FROM fw_native_items), (SELECT count(*) FROM effects),
             (SELECT count(*) FROM fw_native_receipts)""") == "1|1|1|1"
-    print("Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.")
+    print("Workflow edit retired the previous writer, verified a withheld form, denied unchanged POST "
+          "and one last safe revision with receipt.")
 
 
 def drill(app, scenario):
@@ -331,8 +348,7 @@ def drill(app, scenario):
         AND NOT has_column_privilege('framework_owner_notes','fw_native_receipts','work_item_id','INSERT')""") == "t"
     first = enroll(exe, "first@example.test")
     second = enroll(exe, "second@example.test")
-    with check_restore.server(app) as port:
-        scenario(app, port, first, second)
+    scenario(app, first, second)
 
 
 def replace_once(path, key, replacement):

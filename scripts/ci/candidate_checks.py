@@ -320,7 +320,8 @@ def verify_recovery_log(log, postgres):
     reconciled = (b"Private submission reconciled one deferred rejection and one lost acknowledgement "
                   b"with one job, effect and receipt.")
     restarted = b"Worker restart after receipt commit settled one job in two attempts with one effect insert."
-    edited = b"Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt."
+    edited = (b"Workflow edit retired the previous writer, verified a withheld form, denied unchanged POST "
+              b"and one last safe revision with receipt.")
     records = {}
     for profile in ("dev", "release"):
         marker = f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}"
@@ -334,7 +335,8 @@ def verify_recovery_log(log, postgres):
         records[profile]["private_submission"] = dict(deferred_rejections=1, lost_acknowledgements=1,
                                                       jobs=1, effects=1, receipts=1)
         records[profile]["worker_restart"] = dict(attempts=2, effect_inserts=1, settled_jobs=1)
-        records[profile]["workflow_edit"] = dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1)
+        records[profile]["workflow_edit"] = dict(previous_writer_retired=True, withheld_forms=1,
+                                                 denied_unchanged_posts=1, receipts=1)
     if records["dev"]["manifest"] != records["release"]["manifest"]:
         raise ValueError("different restored migration manifests")
     return records

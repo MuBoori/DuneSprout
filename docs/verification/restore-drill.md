@@ -245,7 +245,9 @@ change in policy from a stale form or a change of owner.
    owner can read it and no submit form appears. A direct POST must return
    403 and leave the draft, jobs and receipts unchanged.
 2. Create another draft and save its revision-one form on the first build.
-   On the edited build both drafts remain visible without submit buttons.
+   Stop and reap the first listener. The isolated cluster must show zero
+   account and owner-note runtime connections before the edited build
+   starts. On that build both drafts remain visible without submit buttons.
    Send the saved form with its original session and CSRF token. Require
    403, unchanged rows, zero jobs and an empty worker poll.
 3. Advance the second fixture row to the last incrementable revision.
@@ -254,9 +256,10 @@ change in policy from a stale form or a change of owner.
    but only the submitted note has a receipt. Verify the other account
    sees neither the notes nor their status.
 
-This checks one running build at a time for each request. The first
-listener still implements the earlier rule. A deployment must retire old
-writers before relying on a tightened policy.
+The original session and CSRF token remain valid on the edited build.
+The unchanged request is denied by the revised rule. This exercises a
+single-host restart. Staging must separately confirm that routing and
+process supervision cannot bring the retired writer back into service.
 
 ## Migration recovery decisions
 
