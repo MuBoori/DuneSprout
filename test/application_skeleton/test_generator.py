@@ -39,6 +39,17 @@ def files_by_path(output):
     return {entry["path"]: entry["content"] for entry in json.loads(output)["data"]["files"]}
 
 
+STARTER_TERMS = {
+    "LICENSES/DuneSprout-Apache-2.0.txt": ROOT / "LICENSE",
+    "LICENSES/DuneSprout.md": ROOT / "bin/scaffold_licensing.md",
+}
+
+
+def check_starter_terms(directory):
+    for path, source in STARTER_TERMS.items():
+        assert (directory / path).read_bytes() == source.read_bytes(), path
+
+
 def generate(generator, base, env):
     def new(*args, code=0, cwd=base):
         return run([generator, *args], cwd, env, code)
@@ -182,6 +193,9 @@ def generate(generator, base, env):
     for flags in ([], ["--authenticated", "--registration", "--frontend", "--recovery", "--online-indexes",
                        "--templates", "--feature-flags"]):
         generated = files_by_path(new("pin-check", *flags, "--preview", "--json"))
+        for path, source in STARTER_TERMS.items():
+            assert path in generated and generated[path].encode() == source.read_bytes(), path
+        assert "LICENSE" not in generated, "leave the application license to the author"
         build_files = {path for path in generated if path.rsplit("/", 1)[-1] in BUILD_FILE_NAMES}
         assert {"tools/dune", "app/jobs/dune", "database/migrations/dune"} <= build_files, build_files
         listed = {line.split("  ", 1)[1]: line.split("  ", 1)[0]
@@ -281,6 +295,7 @@ def generate(generator, base, env):
     expected = {entry["path"]: hashlib.sha256(entry["content"].encode()).hexdigest()
                 for entry in plan["files"]}
     assert snapshot(app) == expected
+    check_starter_terms(app)
     lock = (app / "app-sample-notes.opam.locked").read_text()
     assert '"ocaml" {= "5.5.2"}' in lock and '"postgresql" {= "5.4.0+framework1"}' in lock
     before = snapshot(app)
@@ -1793,6 +1808,7 @@ def qualify_project(app, env, profile):
     run(["dune", "build", "--profile", profile, package + ".install"], app, env)
     run(["dune", "install", "--profile", profile, "--prefix", deployment, package], app, env)
     assets = deployment / "share" / package / "public"
+    check_starter_terms(assets.parent)
     assert (assets / "static/app.css").read_bytes() == (app / "public/static/app.css").read_bytes()
     installed_result = json.loads(run([deployment / "bin" / package, "verify", *pin,
         "--expect-checksum", linked["checksum"], "--json"], deployment, unusable))
