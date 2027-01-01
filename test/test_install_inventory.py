@@ -10,6 +10,24 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts/ci"
 checks = runpy.run_path(str(SCRIPTS / "candidate_checks.py"))
+images = runpy.run_path(str(SCRIPTS / "native_images.py"))
+sbom = images["sbom"]
+
+
+def linux_document():
+    pins, fixes = sbom.sources()
+    packages = []
+    for source, image in zip(pins, images["IMAGES"]["linux"], strict=True):
+        lib = sbom.LAYOUT[source.name][1]
+        digest = hashlib.sha256(image.encode()).hexdigest()
+        package = sbom.identity(source, fixes)
+        package["components"] = [
+            dict(type="file", name="lib/" + image, hashes=sbom.sha256(digest),
+                 properties=[dict(name="framework:symlink", value=f"lib/{lib}.so")]),
+            dict(type="file", name=f"lib/pkgconfig/{lib}.pc", hashes=sbom.sha256("1"*64)),
+        ]
+        packages.append(package)
+    return sbom.document(packages)
 
 
 class Inventory(unittest.TestCase):
@@ -25,8 +43,17 @@ class Inventory(unittest.TestCase):
             self.binary.chmod(0o755)
         self.data = self.root / "inventory"
         self.data.mkdir()
-        (self.data / "opam.txt").write_text("ocaml 5.5.2\n")
-        (self.data / "native.cdx.json").write_bytes(b"native")
+        self.packages = b"ocaml 5.5.2\nopam-audit 0.0.2\npostgresql 5.4.0+framework1\n"
+        (self.data / "opam.txt").write_bytes(self.packages)
+        actual = hashlib.sha256(self.packages).hexdigest()
+        upstream = hashlib.sha256(self.packages.replace(b"+framework1", b"")).hexdigest()
+        self.report = f"opam-audit-v1 3 {actual} {upstream} {'a'*40}\n".encode()
+        (self.data / "opam-audit.txt").write_bytes(self.report)
+        self.native = images["encoded"](linux_document())
+        (self.data / "native.cdx.json").write_bytes(self.native)
+        self.linkage = self.data / "native-images.txt"
+        self.linkage.write_text(images["receipt"]("linux", "installed",
+                                                  hashlib.sha256(b"executable").hexdigest(), self.native))
         self.document = self.data / "installed.json"
         self.script = runpy.run_path(str(SCRIPTS / "install_inventory.py"))
 
@@ -43,7 +70,7 @@ class Inventory(unittest.TestCase):
         self.assertEqual(before, self.record())
         self.assertIn(hashlib.sha256(b"executable").hexdigest(), before)
         self.assertIn(hashlib.sha256(self.document.read_bytes()).hexdigest(), before)
-        self.assertIn(hashlib.sha256(b"native").hexdigest(), before)
+        self.assertIn(hashlib.sha256(self.native).hexdigest(), before)
         extra = self.prefix / "README"
         extra.write_bytes(b"extra")
         extra.chmod(0o644)
@@ -65,6 +92,68 @@ class Inventory(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.record()
 
+    def test_rejects_non_inventory_in_place_of_native_sbom(self):
+        (self.data / "native.cdx.json").write_bytes(b"native")
+        with self.assertRaises(ValueError):
+            self.record()
+
+    def test_requires_demo_linkage_record(self):
+        self.linkage.unlink()
+        with self.assertRaises((OSError, ValueError)):
+            self.record()
+        self.linkage.symlink_to("opam-audit.txt")
+        with self.assertRaises(ValueError):
+            self.record()
+
+    def test_linkage_must_match_demo_inventory_and_each_library(self):
+        original = self.linkage.read_bytes()
+        for field in original.split()[3:]:
+            self.linkage.write_bytes(original.replace(field, b"0"*64))
+            with self.assertRaises(ValueError):
+                self.record()
+        self.linkage.write_bytes(original)
+        (self.prefix / "bin/framework-demo").write_bytes(b"different demo")
+        with self.assertRaises(ValueError):
+            self.record()
+
+    def test_validates_pins_and_aliases_even_if_inventory_digest_is_refreshed(self):
+        for change in ("patch", "version", "alias", "duplicate", "missing", "wrong-hash"):
+            doc = linux_document()
+            openssl = doc["components"][0]
+            file = openssl["components"][0]
+            if change == "patch":
+                openssl["externalReferences"].pop()
+            elif change == "version":
+                openssl["version"] = "unreviewed"
+            elif change == "alias":
+                file["properties"][0]["value"] = "lib/unexpected.so"
+            elif change == "duplicate":
+                openssl["components"].append(file)
+            elif change == "missing":
+                doc["components"].pop()
+            else:
+                file["hashes"][0]["content"] = "invalid"
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                images["recorded_images"](images["encoded"](doc), "linux")
+
+    def test_switch_evidence_is_required_and_bound_to_inventory(self):
+        self.assertIn(self.report.decode().strip(), self.record())
+        audit = self.data / "opam-audit.txt"
+        for change in (self.report * 2, self.report.replace(b" 3 ", b" 4 "),
+                       self.report.replace(self.report.split()[3], b"b"*64),
+                       self.report.replace(b"a"*40, b"unexpected")):
+            audit.write_bytes(change)
+            with self.assertRaises(ValueError):
+                self.record()
+        audit.write_bytes(self.report)
+        (self.data / "opam.txt").write_bytes(self.packages + b"x509 1.3.0\n")
+        with self.assertRaises(ValueError):
+            self.record()
+        (self.data / "opam.txt").write_bytes(self.packages)
+        audit.unlink()
+        with self.assertRaises((OSError, ValueError)):
+            self.record()
+
     def test_rejects_incomplete_inventory_and_unsafe_log_values(self):
         self.record()
         body = json.loads(self.document.read_text())
@@ -77,15 +166,59 @@ class Inventory(unittest.TestCase):
             self.record()
 
 
+class ImageSelection(unittest.TestCase):
+    def test_darwin_shared_cache_cannot_replace_the_provisioned_crypto_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            expected = {}
+            for name in images["IMAGES"]["darwin"]:
+                path = Path(tmp) / name
+                path.touch()
+                expected[name.partition(".")[0]] = path
+            cached = "dyld[23]: <0D36-432D> /usr/lib/libcrypto.46.dylib"
+            loaded = [f"dyld[23]: {path}" for path in expected.values()]
+            verify = images["selected"]
+            for trace in ([cached, *loaded], [*loaded, cached]):
+                verify("\n".join(trace), "darwin", expected)
+            other = Path(tmp) / "libcrypto.46.dylib"
+            other.touch()
+            for trace in ([cached, *loaded[1:]], [cached, *loaded, loaded[0]],
+                          [*loaded, f"dyld[23]: {other}"]):
+                with self.assertRaises(ValueError):
+                    verify("\n".join(trace), "darwin", expected)
+
+    def test_require_a_single_resolution_per_pinned_library(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for platform, names in images["IMAGES"].items():
+                expected = {}
+                lines = []
+                for name in names:
+                    path = Path(tmp) / name
+                    path.touch()
+                    expected[name.split(".")[0]] = path
+                    lines.append(f"\t{name} => {path} (0x00007fea5a783000)" if platform == "linux"
+                                 else f"dyld[23]: <0D36-432D> {path}")
+                verify = images["selected"]
+                verify("\n".join(lines), platform, expected)
+                wrong = lines[1].replace(str(expected["libpq"]), str(expected["libcrypto"]))
+                for changed in ([], lines[:-1], lines + lines[:1], [lines[0], wrong, lines[2]]):
+                    with self.subTest(platform=platform), self.assertRaises(ValueError):
+                        verify("\n".join(changed), platform, expected)
+
+
 class InstallLog(unittest.TestCase):
     header = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"\n'
     fields = b" ".join(bytes([n])*64 for n in range(97, 103))
     end = b"##[endgroup]\n"
-    output = b"linux-install-v1 " + fields
+    report = b"opam-audit-v1 123 " + b"f"*64 + b" " + b"e"*64 + b" " + b"1"*40
+    native = b"native-images-v1 linux installed " + b" ".join(c*64 for c in (b"b", b"e", b"1", b"2", b"3"))
+    output = b"linux-install-v3 " + fields + b"\n" + report + b"\n" + native
 
     def test_summary_can_only_come_from_expected_step(self):
         line = self.header + b"shell: bash\n" + self.end + self.output + b"\n"
-        result = checks["verify_inventory_log"](b"2026-12-31T03:00:00.000Z " + line)
+        result, audit, linkage = checks["verify_inventory_log"](b"2026-12-31T03:00:00.000Z " + line)
+        self.assertEqual(linkage["libpq"], "2"*64)
+        self.assertEqual(audit["installed_sha256"], result["opam.txt"])
+        self.assertEqual(audit["packages"], 123)
         self.assertEqual(result["bin/dsprout"], "a"*64)
         self.assertEqual(result["bin/framework-demo"], "b"*64)
         self.assertEqual(result["bin/framework-new"], "c"*64)
@@ -93,10 +226,30 @@ class InstallLog(unittest.TestCase):
         self.assertEqual(result["native.cdx.json"], "e"*64)
         self.assertEqual(result["opam.txt"], "f"*64)
         for data in (b"", self.output, line * 2, line[:-4], line.replace(self.end, b""),
+                     line.replace(self.output, b"linux-install-v1 " + self.fields),
+                     line.replace(self.native, b"").replace(b"linux-install-v3", b"linux-install-v2"),
+                     line.replace(self.native, self.native.replace(b"b"*64, b"0"*64)),
+                     line.replace(self.native, self.native.replace(b"e"*64, b"0"*64)),
+                     line.replace(self.native, self.native.replace(b"linux", b"darwin")),
+                     line + self.native + b"\n",
+                     line.replace(self.report, b""), line + self.report + b"\n",
+                     line.replace(self.report, self.report.replace(b"f"*64, b"a"*64)),
+                     line.replace(self.report, b"##[group]Run unrelated\n" + self.report),
                      line.replace(self.end, self.end + b"untrusted\n"),
                      line.replace(self.output, self.output + b" extra")):
             with self.assertRaises(ValueError):
                 checks["verify_inventory_log"](data)
+
+    def test_matrix_requires_two_audits_in_the_right_step(self):
+        header = b"##[group]Run python3 -I scripts/ci/audit_switch.py\n"
+        line = header + self.end + self.report + b"\n"
+        verify = checks["verify_switch_log"]
+        self.assertEqual(verify(line)["advisory_revision"], "1"*40)
+        for changed in (line * 2, line + self.report, line.replace(header, self.header),
+                        line.replace(b" 123 ", b" 0 "), line.replace(b"e"*64, b"f"*64),
+                        line.replace(self.end, self.end + b"##[group]Run another step\n")):
+            with self.assertRaises(ValueError):
+                verify(changed)
 
 
 if __name__ == "__main__":

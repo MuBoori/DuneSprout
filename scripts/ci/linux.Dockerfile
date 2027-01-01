@@ -13,8 +13,10 @@ COPY --chown=ubuntu:ubuntu . /home/ubuntu/src/
 WORKDIR /home/ubuntu/src
 RUN bash scripts/ci/linux-install.sh
 
-# Only the three inventories leave the disposable build stage.
+# Export the three inventories and two verification reports only.
 FROM scratch AS inventory
 COPY --from=verified /home/ubuntu/inventory/installed.json /installed.json
 COPY --from=verified /home/ubuntu/inventory/native.cdx.json /native.cdx.json
+COPY --from=verified /home/ubuntu/inventory/native-images.txt /native-images.txt
 COPY --from=verified /home/ubuntu/inventory/opam.txt /opam.txt
+COPY --from=verified /home/ubuntu/inventory/opam-audit.txt /opam-audit.txt

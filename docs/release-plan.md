@@ -19,7 +19,9 @@ gates below pass for the same reviewed candidate. See the
    the page and handler gained separate checks when cancellation arrived.
    The [workflow rerun](verification/service-desk-replay.md) kept both
    paths on one rule and preserved all prefilled actions on a full desk.
-   Next exercise additional rule edits and repeat the
+   The [installed rule edit](verification/restore-drill.md#changing-one-submission-rule)
+   checks a saved form against a tightened rule with the same session and row.
+   Repeat the
    [five changes](typed-workflows.md#five-changes-to-compare) with matched
    resources and rotated order. Record which errors reach the grader.
 3. **Verify larger forms and named queries.** The [opt-in declaration](validation.md#larger-protected-forms)
@@ -85,11 +87,15 @@ The P0 references preserve the original release checklist identifiers.
    installed generators. Separately built worker probes and current native
    and bytecode consumers passed on disposable PostgreSQL. The hosted
    [matrix and install](verification/production-preflight.md#verified-ci-revision)
-   passed on `6ea78b6`. Repeat on the release candidate.
+   passed on `bba3bac`. Repeat on the release candidate, including the
+   [final native image checks](dependency-audit.md#verify-the-native-sources)
+   in both profiles and the clean installation.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
 2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md#cutover-with-active-reads)
    checks enrolled peers and retires active reads during client and server
-   rotation. Review client key custody, qualify the [retained revocation
+   rotation. A [two-slot check](verification/pq-http-preview.md#two-occupied-handshake-slots)
+   also exercises handshake expiry, waiting clients and helper cleanup.
+   Review client key custody, qualify the [retained revocation
    floor](http-pq.md#retained-floor-on-one-host) against an independent
    checkpoint after host restore and exercise rotation at the agreed load.
    Then prove the deployed ingress
@@ -99,8 +105,14 @@ The P0 references preserve the original release checklist identifiers.
    [disposable restore drill](verification/restore-drill.md) on a generated authenticated
    starter, synthetic accounts, separate roles and a fresh database. Capture
    pre-failure and restored counts, the manifest checksum, job status and
-   receipt uniqueness. Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
-   with competing edits and a second account through sign-out. Test [migration recovery](postgresql.md) without
+   receipt uniqueness. Require [session reconciliation](verification/restore-drill.md#offline-session-reconciliation)
+   and the [account state check](verification/restore-drill.md#restored-account-state)
+   before reopening. Test denial of credentials revoked after backup.
+   Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
+   with competing edits and a second account through sign-out. Reconcile
+   [both submission outcomes](verification/restore-drill.md#when-confirmation-is-lost)
+   by reading the owner's current state after a 503. Rehearse the
+   [migration recovery decisions](verification/restore-drill.md#migration-recovery-decisions) without
    automatically retrying `commit_unknown`.
 4. **Refresh the native dependency as soon as a reviewed release is available.**
    Keep the [interim backports](dependency-audit.md) until the replacement passes qualification.

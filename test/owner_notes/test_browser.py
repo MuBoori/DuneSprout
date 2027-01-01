@@ -190,15 +190,19 @@ with wire.server(*listener_args, env=env, exe=executable) as port:
         signin(first, origin, alice, alice_password)
         signin(second, origin, bob, bob_password)
         assert wire.request(port, "GET", page)[0] == 403
+        first_note = "<b>first private note</b>".ljust(160, "&")
+        replacement = "é" * 80
+        assert len(first_note.encode()) == len(replacement.encode()) == 160
         with ThreadPoolExecutor(max_workers=2) as workers:
-            a = workers.submit(submit, first, page+"/create", body="<b>first private note</b>")
+            a = workers.submit(submit, first, page+"/create", body=first_note)
             b = workers.submit(submit, second, page+"/create", body="second private note")
             ra, rb = a.result(), b.result()
-        assert statuses(ra[0]) == statuses(rb[0]) == [303,200]
+        assert statuses(ra[0]) == statuses(rb[0]) == [303,200], (statuses(ra[0]), statuses(rb[0]))
         assert b"&lt;b&gt;first private note&lt;/b&gt;" in ra[1] and b"<b>first private note</b>" not in ra[1]
         assert b"second private note" not in ra[1] and b"first private note" not in rb[1]
         first_form, = forms(first, page+"/update")
         second_form, = forms(second, page+"/update")
+        assert first_form["body"] == first_note
         assert first_form["id"] != second_form["id"]
         first_pair, second_pair = pair(first), pair(second)
         status, headers, readback = wire.request(port, "GET", page, pair=first_pair)
@@ -219,15 +223,20 @@ with wire.server(*listener_args, env=env, exe=executable) as port:
         assert denied[0] == 403
         assert post("create", first_pair, owner=second_id, body="forged owner")[0] == 422
         assert post("update", first_pair, id=first_id, revision=first_form["revision"], body="")[0] == 422
-        hops, body = submit(first, page+"/update", body="first replacement")
-        assert statuses(hops) == [303,200] and b"first replacement" in body
+        for invalid in (first_note + "x", replacement + " ", "a\nb", "   "):
+            assert post("create", first_pair, body=invalid)[0] == 422
+            assert post("update", first_pair, id=first_id, revision=first_form["revision"], body=invalid)[0] == 422
+        assert catalog.psql("MIGRATION", "SELECT count(*) FROM fw_owner_notes WHERE revision=1") == "2"
+        hops, body = submit(first, page+"/update", body=replacement)
+        assert statuses(hops) == [303,200] and replacement.encode() in body
         assert post("update", first_pair, id=first_id, revision=first_form["revision"], body="stale edit")[0] == 403
         assert post("delete", first_pair, id=first_id, revision=first_form["revision"])[0] == 403
         # Two tabs can both hold the same current form. Exactly one edit may commit.
         current_form, = forms(first, page+"/update")
         expected_revision = current_form["revision"]
         assert int(expected_revision) == int(first_form["revision"]) + 1
-        assert catalog.psql("MIGRATION", "SELECT body FROM fw_owner_notes WHERE revision=2") == "first replacement"
+        assert current_form["body"] == replacement
+        assert catalog.psql("MIGRATION", "SELECT body FROM fw_owner_notes WHERE revision=2") == replacement
         edits = ["first concurrent edit", "second concurrent edit"]
         with ThreadPoolExecutor(max_workers=2) as workers:
             outcomes = list(workers.map(lambda value: post("update", first_pair,

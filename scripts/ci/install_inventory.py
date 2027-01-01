@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import runpy
 import stat
 import sys
 
@@ -47,17 +48,36 @@ def inventory(prefix):
     print(json.dumps(files, sort_keys=True, separators=(",", ":")))
 
 
+def read_record(path, limit):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= limit:
+        raise ValueError("invalid installation record")
+    with path.open("rb") as stream:
+        data = stream.read(limit + 1)
+    if len(data) != info.st_size:
+        raise ValueError("installation record size changed")
+    return data
+
+
 def summary(root):
     if not stat.S_ISDIR(root.lstat().st_mode):
         raise ValueError("expected inventory directory")
-    digests = []
-    for name in ("installed.json", "native.cdx.json", "opam.txt"):
-        path = root / name
-        if not 0 < path.lstat().st_size <= 32 * 1024 * 1024:
-            raise ValueError("unexpected inventory size")
-        digests.append(digest(path))
-    commands = executable_digests(json.loads((root / "installed.json").read_bytes()))
-    print("linux-install-v1", *commands, *digests)
+    installed, native, packages = (read_record(root / name, 32 * 1024 * 1024)
+                                   for name in ("installed.json", "native.cdx.json", "opam.txt"))
+    digests = [hashlib.sha256(data).hexdigest() for data in (installed, native, packages)]
+    commands = executable_digests(json.loads(installed))
+    audit = runpy.run_path(str(Path(__file__).with_name("audit_switch.py")))
+    record = read_record(root / "opam-audit.txt", 256)
+    revision = record.rstrip(b"\n").rpartition(b" ")[2].decode("ascii")
+    if record != audit["receipt"](packages, revision):
+        raise ValueError("switch inventory disagrees with advisory scans")
+    images = runpy.run_path(str(Path(__file__).with_name("native_images.py")))
+    expected = images["receipt"]("linux", "installed", commands[1], native)
+    if read_record(root / "native-images.txt", 512) != expected.encode("ascii"):
+        raise ValueError("native images disagree with the installed demo or inventory")
+    print("linux-install-v3", *commands, *digests)
+    print(record.decode("ascii"), end="")
+    print(expected, end="")
 
 
 if __name__ == "__main__":
@@ -67,5 +87,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         (inventory if args.operation == "inventory" else summary)(args.directory)
-    except (AttributeError, OSError, ValueError, TypeError, RecursionError):
+    except (AttributeError, OSError, ValueError, TypeError, KeyError, IndexError, RecursionError):
         sys.exit("Invalid installed prefix or incomplete Linux inventory")

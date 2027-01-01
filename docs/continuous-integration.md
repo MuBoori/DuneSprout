@@ -28,7 +28,9 @@ so record the resolved package list with each run.
 The [consumer check](../scripts/ci/verify-install.sh) verifies the repaired
 PostgreSQL binding and ABI marker, compiles the distribution, runs discovery,
 compiler policy tests and real migrations against a disposable cluster.
-It installs into a temporary prefix and checks licenses. On Linux the demo
+It [reconstructs the Caqti sources](../lib/postgresql_driver/README.md#verify-the-driver-source)
+from the bundled driver and patch. It installs into a temporary prefix and
+compares the licenses, driver source notes and patch byte for byte. On Linux the demo
 must load libpq, libcrypto and libargon2 from their provisioned prefixes.
 The installed CLI runs outside the source tree. Both plain and authenticated starters must build
 `@verify` in development and release. An installed `dsprout` also exercises
@@ -54,14 +56,23 @@ python3 -I scripts/ci/install_inventory.py summary "$inventory"
 printf 'Review files in %s\n' "$inventory"
 ```
 
-The final Docker stage exports three files. `installed.json` indexes regular
+The final Docker stage exports five files. `installed.json` indexes regular
 files in the tested release prefix by relative path, size, mode and SHA-256.
 `native.cdx.json` describes the three provisioned native dependencies.
-`opam.txt` lists the packages and versions in the build switch, including
-test dependencies. The export excludes binaries, logs and the switch.
-The summary lists six SHA-256 values in order for `bin/dsprout`,
+`opam.txt` lists the installed names and versions from the audited switch
+export, including test dependencies. `opam-audit.txt` records the two
+[advisory checks](dependency-audit.md#check-each-ocaml-switch).
+`native-images.txt` ties the installed demo to the native inventory and
+three library files selected without loader overrides. The export
+excludes binaries, raw scanner logs and switch exports.
+The `linux-install-v3` summary lists six SHA-256 values in order for `bin/dsprout`,
 `bin/framework-demo`, `bin/framework-new`, then the three inventory files
-in the order above. Hosted checks keep these digests in the job log.
+in the order above, excluding both verification reports. The second line is the
+audit report after both package digests have been checked against `opam.txt`.
+The third line is the checked native image report. The runner checks
+the demo digest, pinned versions, source and patch references, linker
+aliases and selected file hashes against the exported inventories.
+Hosted checks keep these results in the job log.
 Retain the files from the exact reviewed build for a release assessment.
 A later build can resolve different packages and produce different binaries.
 
@@ -80,6 +91,16 @@ The [linkage check](../scripts/ci/check-macos-libpq.sh) requires the installed
 binding to load the provisioned client and rejects direct SSL or crypto
 library dependencies on that client. Missing evidence fails revision
 verification. See [local setup and repair](development.md#new-checkout).
+
+Both matrix jobs also check the [final executable](../scripts/ci/native_images.py)
+after each full build. The probe recreates the provisioned file inventory
+and requires a byte-for-byte match. With loader overrides removed, it runs
+offline inspection and checks the paths reported by the macOS dynamic
+loader or by Linux `ldd`. Each selected library must resolve to the
+provisioned file. The `native-images-v1` report contains the platform,
+profile and five SHA-256 digests in order for the demo, native inventory,
+libcrypto, libpq and libargon2. Only the demo digest may vary between
+profiles in a job. Each job has its own installation.
 
 [Framework checks](../.github/workflows/ci.yml) runs on pushes to main,
 version tags matching `v*` and manual dispatch. It retains the Linux and
@@ -106,37 +127,75 @@ python3 -I scripts/ci/candidate_checks.py "$REVISION" \
   --framework-run "$FRAMEWORK_RUN" --install-run "$INSTALL_RUN"
 ```
 
-The command reads GitHub metadata and the clean installation job log. It
+The command reads GitHub metadata and both Linux job logs. It
 prints JSON only on success. It requires both platforms, the development
 and release suites, dependency audits, installed consumers and a clean
 Linux install. Both platforms must run compiled discovery before each full
-build. Linux must also pass the explicit native `@test/account_browser` gate
-and the independently installed account and HTTP consumers in development
-and release. The [browser step](../scripts/ci/account-browser.sh) uses the
+build. Linux must also pass the native `@test/account_browser` and
+`@test/owner_notes/browser` gates, both installed note applications and
+the independently installed account and HTTP consumers in development and
+release. The [browser step](../scripts/ci/account-browser.sh) uses the
 runner's Chrome, disposable profiles and a separate Python environment
 with the [driver wheel pinned by digest](../scripts/ci/browser-requirements.txt).
-A missing browser or driver fails the step. These tests use loopback HTTP
+A missing browser or driver fails the step. The two generated apps share
+one generator installation per profile. Each has separate deployment files,
+browser profiles and databases. The browser checks submit the full
+[160-byte note](owner-notes.md#protected-note-forms) and reject oversized
+edits before verifying the saved text. These tests use loopback HTTP
 and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
 
 Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
-in both profiles. Linux must also pass the [PostgreSQL restore and worker
+and [two-slot admission check](verification/pq-http-preview.md#two-occupied-handshake-slots)
+in both profiles. For each job and profile, the candidate checker requires
+one admission report followed by the cutover and pinned-client results in
+the same step. It records 14 peer helpers, a peak of two and three reads
+under `controlled_admission`. Linux must also pass the [PostgreSQL restore and worker
 recovery drill](verification/restore-drill.md) independently in both profiles.
-Each run includes a separate, two-account test that follows the accepted
-edit through a worker crash, receipt and session revocation. Earlier
-restore-only runs do not satisfy this requirement.
+Each run must reject a signed-out cookie, a stale edit and an anonymous
+session after restore, then allow a fresh sign-in. A separate two-account
+test follows the accepted edit through a worker crash, receipt and session
+revocation. The [uncertain submission drill](verification/restore-drill.md#when-confirmation-is-lost)
+must then reconcile a rejected commit and a lost confirmation. The
+[workflow edit](verification/restore-drill.md#changing-one-submission-rule)
+must hide a previously available action and deny the unchanged saved form.
 An earlier successful job retained during a partial retry counts only for the same revision.
 The install run must use manual dispatch because the pull request event
 can check out a synthetic merge with a different archive digest.
+
+The checker requires a separate `opam_audits` record for each platform job
+and the clean container. For the container, the installed package digest
+must match the Linux installation inventory. Earlier six-digest summaries
+alone cannot qualify this check. Review differences in package digests
+and advisory revisions across jobs before selecting a release build.
 
 Review the tested workflows themselves. Check names alone cannot establish
 what code ran. The checker compares the revision and digest printed before
 the container build against the requested commit and the local
 `git archive --format=tar` SHA-256. It refuses missing or ambiguous archive
-steps, unavailable logs, reads over 60 seconds and logs larger than 4 MiB.
-The raw log is neither saved nor printed. If logs expire, rerun the clean
-install on the exact candidate before collecting new evidence.
+steps, unavailable logs and reads over 60 seconds. The clean install log
+is limited to 4 MiB and each platform’s framework log to 16 MiB. Raw logs stay
+in memory. If logs expire, rerun the affected workflow on the exact
+candidate before collecting new evidence.
+
+The checker reads the PostgreSQL pin from that commit. For both Linux
+profiles it requires five isolated clusters at the pinned version, the
+expected seven relation counts, three denied session replays, one denied
+login after deactivation, nine rejected [account state changes](verification/restore-drill.md#restored-account-state),
+14 rejected
+[access changes](verification/restore-drill.md#restored-role-isolation),
+two effects, two receipts and the completed private workflow. The separate
+`private_submission` result records one rejection, one lost acknowledgement
+and a single job, effect and receipt on the fourth cluster. The fifth
+cluster supplies `workflow_edit` with one withheld form, one denied
+unchanged POST and one receipt for an allowed edit. Both profiles
+must restore the same migration manifest. The `linux_recovery` field retains
+the checked counts, manifest digest and replay interval. These intervals
+include lease expiry and cannot establish a staging recovery target.
+
 The required inventory step supplies `linux_install_sha256`. It records
 the three tested commands and three inventory digests from the same job.
+`native_image_sha256` records the selected files for the clean installation
+and both matrix profiles on each platform.
 They identify a development preview installation. The checker cannot
 verify the retained files independently or authenticate a release.
 The deployable artifact, complete runtime dependency inventory, signed

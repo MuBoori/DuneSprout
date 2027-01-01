@@ -46,6 +46,31 @@ missing client authentication, wrong ALPN and mismatched keys. It swaps
 the server enrollment between fresh processes and requires rejection of the
 old pin. A silent peer must hit the four-second process deadline.
 
+### Two occupied handshake slots
+
+The [operator probe](../../test/http_pq/operator_probe.ml) counts real
+per-connection helpers separately from enrollment checks. It records the
+peak even between observations and removes a helper from the live count
+only after its switch releases it and the process exits. The test waits
+for both slots to fill before it connects a waiting TCP socket. TLS on
+that socket starts after the indicated change.
+
+| Event on the same test listener | Helpers started so far | Successful reads so far |
+| --- | ---: | ---: |
+| One idle peer leaves and the waiting client reads | 3 | 1 |
+| Two silent peers reach the handshake deadline and both sockets close | 5 | 1 |
+| Rotation drains two idle peers. The waiting client trusts the new server but presents the old client identity | 8 | 1 |
+| Replacement client reads | 9 | 2 |
+| Revocation drains two peers. A new connection while closed starts no helper | 11 | 2 |
+| Recovery client reads | 12 | 3 |
+| Stop with both slots occupied | 14 | 3 |
+
+The probe must finish with zero live helpers and peak occupancy of two.
+The harness checks handler entries, socket closure and an empty private
+work directory. This small loopback test exercises admission and cleanup.
+Deployment still needs an approved workload, resource limits and timing
+measurements at the actual ingress.
+
 ### Cutover with active reads
 
 The same controlled client also connects to the [operator probe](../../test/http_pq/operator_probe.ml).

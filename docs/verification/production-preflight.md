@@ -7,6 +7,18 @@ the [test fixes](https://github.com/MuBoori/DuneSprout/pull/4) and the
 subsequent work on review branches. Each result applies only to the revision
 tested. No release artifact has been selected or signed.
 
+## Verified CI revision
+
+[Main at bba3bac](https://github.com/MuBoori/DuneSprout/commit/bba3bac20ee41cbb4fbaf939dab0e8fb25cf3bfd)
+passed the [post-merge Linux and macOS matrix](https://github.com/MuBoori/DuneSprout/actions/runs/53041213572)
+and [clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/53023478265).
+The [captured record](ci-bba3bac.json) ties both workflows to the same
+source archive. Both platforms passed the dependency checks and development
+and release suites. Linux also ran the native account browser, installed
+consumers and private workflow recovery in each profile. This revision
+predates the post-restore session replay check. Requalify the revised
+drill on the candidate before relying on it.
+
 ## Retained revocation and recovery
 
 The [retained revocation revision](https://github.com/MuBoori/DuneSprout/commit/24958b1c83edb5c4e2c97c7e64b35044081061ff)

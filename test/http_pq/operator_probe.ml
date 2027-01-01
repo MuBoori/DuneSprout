@@ -61,7 +61,13 @@ let barrier () =
   {entered; passed; wait;
    release = (fun () -> ignore (Eio.Promise.try_resolve release ()))}
 
-type barriers = {mutable warmup : barrier option; mutable peer_release : barrier option}
+type barriers = {
+  mutable warmup : barrier option;
+  mutable peer_release : barrier option;
+  mutable started : int;
+  mutable live : int;
+  mutable peak : int;
+}
 
 exception Cancel_operation
 
@@ -121,6 +127,8 @@ let commands env operator request_stop barriers (reads : reads) =
     | command ->
         (match String.split_on_char ' ' command with
          | ["READS"] -> Printf.printf "READS %d\n%!" reads.entered
+         | ["PEERS"] -> Printf.printf "PEERS %d %d %d\n%!"
+             barriers.started barriers.live barriers.peak
          | ["PAUSE_NEXT"] when not reads.pause_next ->
              reads.pause_next <- true;
              report command (Ok ())
@@ -154,14 +162,27 @@ let with_fixture_process_manager env barriers ~release_fault =
   let module Manager = Eio_unix.Process.Make_mgr (struct
     type t = Eio_unix.Process.mgr_ty Eio.Resource.t
     let spawn_unix mgr ~sw ?cwd ?pgid ?uid ?gid ?login_tty ~env ~fds ~executable args =
+      let peer = List.exists (fun (index, _, _) -> index = 3) fds in
+      (* Register before spawn so the process manager's own release hook
+         runs first. Exclude enrollment checks, which have no peer fd. *)
+      let spawned = ref None in
+      if peer then
+        Eio.Switch.on_release sw (fun () ->
+          Option.iter (fun child ->
+            ignore (Eio.Process.await child);
+            barriers.live <- barriers.live - 1) !spawned);
       let child = Eio_unix.Process.spawn_unix ~sw mgr ?cwd ?pgid ?uid ?gid ?login_tty
           ~env ~fds ~executable args in
+      if peer then (
+        spawned := Some child;
+        barriers.started <- barriers.started + 1;
+        barriers.live <- barriers.live + 1;
+        barriers.peak <- max barriers.peak barriers.live);
       if List.mem "--check-enrollment" args then
         Option.iter (fun gate ->
           barriers.warmup <- None;
           Eio.Process.await_exn child;
           gate.wait ()) barriers.warmup;
-      let peer = List.exists (fun (index, _, _) -> index = 3) fds in
       if peer then
         Option.iter (fun gate ->
           barriers.peer_release <- None;
@@ -176,7 +197,7 @@ let with_fixture_process_manager env barriers ~release_fault =
   Eio_unix.Stdenv.override env ~process_mgr
 
 let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial generations =
-  let barriers = {warmup=None; peer_release=None} in
+  let barriers = {warmup=None; peer_release=None; started=0; live=0; peak=0} in
   let release_fault = Sys.getenv_opt "FRAMEWORK_TEST_PQ_RELEASE_FAULT" = Some "1" in
   let env = with_fixture_process_manager env barriers ~release_fault in
   let revoked_through = if floor = "missing" then None else Some (Int64.of_string floor) in
@@ -212,6 +233,7 @@ let main (env : Eio_unix.Stdenv.base) helper work_directory floor initial genera
               Eio.Fiber.fork_daemon ~sw (fun () -> commands env operator request_stop barriers reads) in
             O.serve operator (routes operator reads) ~max_connections:2 ~stop ~on_listening:ready) in
   let outcome = match result with Ok result -> result | Error _ as error -> error in
+  if barriers.live <> 0 || barriers.peak > 2 then failwith "peer helper scope mismatch";
   (match !escaped with
    | None -> ()
    | Some operator -> assert (O.revoke operator ~through:100L = Error O.Closed));

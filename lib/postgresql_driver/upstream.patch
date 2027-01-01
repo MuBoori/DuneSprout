@@ -69,7 +69,7 @@
 +           Unix-socket path. A path beneath /dev/null cannot be a password file. *)
 +        let fields = ["host", host; "hostaddr", ""; "port", string_of_int port;
 +          "dbname", dbname; "user", user; "password", get "password" "";
-+          "passfile", "/dev/null/framework.pgpass"; "options", "";
++          "passfile", "/dev/null/framework.pgpass"; "options", ""; "client_encoding", "UTF8";
 +          "connect_timeout", get "connect_timeout" "5"; "application_name", get "application_name" "framework";
 +          "sslmode", get "sslmode" "disable"; "sslrootcert", get "sslrootcert" "";
 +          "gssencmode", "disable"; "target_session_attrs", "any"] in

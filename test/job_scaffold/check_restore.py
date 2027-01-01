@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import select
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -18,10 +20,49 @@ from test_native import ROOT, execute, register
 from test_account_catalog import cli, psql, require_owned_environment
 from test_authenticated import generate_auth
 from test_generator import installed
+import test_account_wire as wire
 
 
-def login(user):
-    return "postgresql:///?" + urlencode(dict(host=os.environ["FRAMEWORK_TEST_SOCKET"],
+PAGE = "/account/notes"
+POLICY = ROOT / "config/postgresql"
+# One synthetic operator decision made after the dump. Replay only this
+# known change against the original identity and generation.
+DISABLE = """UPDATE public.fw_accounts SET active=false, generation=generation+1
+    WHERE id=2 AND active AND generation=1 AND email_key='second@example.test'"""
+
+
+def enroll(exe, email):
+    password = secrets.token_urlsafe(24)
+    settings = wire.environment("test", FRAMEWORK_ACCOUNT_SETUP_DATABASE_URL=os.environ["FRAMEWORK_TEST_SETUP_URI"])
+    subprocess.run([exe, "account:setup", email], input=password.encode(), env=settings,
+                   capture_output=True, timeout=20, check=True)
+    return email, password
+
+
+def signin(port, email, password, *, pair=None):
+    if pair is None:
+        pair = wire.pair_redirect(wire.request(port, "GET", "/login"), "/login")
+    credentials = {"email": email, "password": password, "_token": pair["csrf"]}
+    active = wire.pair_redirect(wire.request(port, "POST", "/login", form=credentials, pair=pair), "/account")
+    assert all(pair[key] != active[key] for key in pair)
+    wire.clean(wire.request(port, "GET", PAGE, pair=pair), 403)
+    return active
+
+
+def server(app, *, hold_submission=False):
+    exe = app / "_build/default/bootstrap/main.exe"
+    env = wire.environment("test", FRAMEWORK_ASSET_ROOT=str(app / "public"),
+                           FRAMEWORK_ACCOUNTS_DATABASE_URL=login("framework_account", ack=hold_submission),
+                           FRAMEWORK_OWNER_NOTES_DATABASE_URL=login("framework_owner_notes", ack=hold_submission))
+    return wire.server("--port=0", env=env, exe=exe, cwd=app)
+
+
+def login(user, *, ack=False):
+    socket_dir = Path(os.environ["FRAMEWORK_TEST_SOCKET"])
+    if ack:
+        require_owned_environment()
+        socket_dir = socket_dir.parent / "ack"
+    return "postgresql:///?" + urlencode(dict(host=str(socket_dir),
                                              dbname="framework_test", user=user))
 
 
@@ -98,7 +139,8 @@ def archive(mode, path):
     connection = ["-w", "-h", os.environ["FRAMEWORK_TEST_SOCKET"], "-p", "5432",
                   "-U", "framework_migrator", "-d", "framework_test"]
     if mode == "backup":
-        command = [tools / "pg_dump", *connection, "-Fc", "-Z0", "--file", path]
+        command = [tools / "pg_dump", *connection, "-Fc", "-Z0",
+                   "--exclude-table-data=public.fw_sessions", "--file", path]
     else:
         command = [tools / "pg_restore", *connection, "--single-transaction", "--exit-on-error", path]
     subprocess.run(command, env={"LC_ALL": "C"}, check=True, timeout=45)
@@ -111,6 +153,98 @@ def dump_digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def session_counts():
+    return psql("MIGRATION", """SELECT count(*), count(account_id),
+        (SELECT physical FROM fw_session_gate) FROM fw_sessions""")
+
+
+def session_metadata():
+    return psql("MIGRATION", """SELECT gate_key, version, capacity, floor_ms,
+        (SELECT last_value FROM fw_sessions_id_seq),
+        (SELECT row_to_json(f) FROM fw_form_gate f),
+        (SELECT row_to_json(l) FROM fw_login_gate l)
+        FROM fw_session_gate""")
+
+
+def logout(port, pair):
+    wire.pair_redirect(wire.request(port, "POST", "/logout", pair=pair,
+                                    form={"_token": pair["csrf"]}), "/login", clear=True)
+
+
+def capture_accounts():
+    projection = (POLICY / "restore-account-checkpoint.sql").read_text()
+    return psql("MIGRATION", f"""BEGIN; {projection}
+        SELECT id,fingerprint FROM pg_temp.account_checkpoint ORDER BY id; ROLLBACK;""")
+
+
+def account_review(checkpoint):
+    # Bound the private COPY payload before giving it to the psql interpreter.
+    rows = checkpoint.split("\n")
+    if len(rows) != 2 or not all(re.fullmatch(r"[1-9][0-9]{0,18}\|[a-f0-9]{64}", row) for row in rows):
+        raise ValueError("expected two synthetic account records")
+    projection = (POLICY / "restore-account-checkpoint.sql").read_text()
+    confirm = (POLICY / "verify-restored-accounts.sql").read_text()
+    load = f"""{projection}
+COPY pg_temp.retained_accounts (id, fingerprint) FROM STDIN WITH (DELIMITER '|');
+{checkpoint}
+\\.
+"""
+    # Refuse the uncorrected restore, then vary one fact at a time after
+    # the known disable. All probes roll back, including the CONNECT grants.
+    corrected = DISABLE + ";"
+    cases = (
+        ("", "P5103"),
+        (corrected + "DELETE FROM pg_temp.retained_accounts WHERE id=2;", "P5103"),
+        (corrected + "INSERT INTO pg_temp.retained_accounts VALUES (3,repeat('a',64));", "P5103"),
+        (corrected + "INSERT INTO pg_temp.retained_accounts SELECT * FROM pg_temp.retained_accounts;", "23505"),
+        (corrected + "UPDATE public.fw_accounts SET active=true WHERE id=2;", "P5103"),
+        (corrected + "UPDATE public.fw_accounts SET generation=generation+1 WHERE id=1;", "P5103"),
+        (corrected + "UPDATE public.fw_accounts SET credential_revision=credential_revision+1 WHERE id=1;", "P5103"),
+        (corrected + "UPDATE public.fw_accounts SET email_key='changed@example.test' WHERE id=1;", "P5103"),
+        (corrected + """UPDATE public.fw_accounts SET verifier=(
+            SELECT verifier FROM public.fw_accounts WHERE id=2) WHERE id=1;""", "P5103"),
+    )
+    return load, confirm, cases
+
+
+def grant_runtime_access(checkpoint):
+    # Keep all normal logins out until the complete policy has passed.
+    grant = """GRANT CONNECT ON DATABASE framework_test TO framework_account,
+        framework_owner_notes, framework_queue_worker;"""
+    check = Path(__file__).with_name("restore_access.sql").read_text()
+    role_changes = (
+        "GRANT framework_account TO framework_queue_worker",
+        "GRANT framework_migrator TO framework_app",
+        "ALTER ROLE framework_owner_notes CREATEDB",
+    )
+    access_changes = (
+        "GRANT SELECT(body) ON fw_owner_notes TO framework_queue_worker",
+        "GRANT INSERT(id) ON effects TO framework_owner_notes",
+        "GRANT INSERT(payload) ON fw_jobs TO framework_queue_worker",
+        "GRANT SELECT(verifier) ON fw_accounts TO framework_owner_notes",
+        "GRANT SELECT(session_digest) ON fw_sessions TO PUBLIC",
+        "GRANT CREATE ON SCHEMA public TO framework_queue_worker",
+        "GRANT CONNECT ON DATABASE framework_test TO framework_account_setup",
+        "GRANT SELECT ON fw_jobs TO framework_queue_worker WITH GRANT OPTION",
+        "REVOKE INSERT(work_item_id) ON fw_native_receipts FROM framework_queue_worker",
+        "GRANT USAGE ON SEQUENCE fw_accounts_id_seq TO framework_queue_worker",
+        "ALTER TABLE effects OWNER TO framework_owner_notes",
+    )
+    for changes, code in ((role_changes, "P5101"), (access_changes, "P5102")):
+        for drift in changes:
+            # Only the disposable admin can inject role and ownership changes.
+            probe = f"BEGIN; {grant} {drift}; SET LOCAL ROLE framework_migrator; {check} ROLLBACK;"
+            psql("ADMIN", probe, error=code)
+    load, confirm, cases = account_review(checkpoint)
+    for change, code in cases:
+        psql("MIGRATION", f"BEGIN; {load} {grant} {change} {confirm} ROLLBACK;", error=code)
+    assert psql("MIGRATION", """SELECT count(*) FROM pg_roles WHERE rolcanlogin
+        AND NOT rolsuper AND rolname <> current_user
+        AND has_database_privilege(oid,current_database(),'CONNECT')""") == "0"
+    psql("MIGRATION", f"BEGIN; {load} {DISABLE}; {grant} {check} {confirm} COMMIT;")
+    return len(role_changes) + len(access_changes), len(cases)
+
+
 def drill(mode, app, transfer):
     require_owned_environment()
     if not __debug__ or Path(os.environ["FRAMEWORK_TEST_TREE_ROOT"]) != Path(os.environ["FRAMEWORK_TEST_SOCKET"]).parent:
@@ -118,6 +252,7 @@ def drill(mode, app, transfer):
     if transfer.is_symlink() or transfer.stat().st_uid != os.getuid() or transfer.stat().st_mode & 0o077:
         raise RuntimeError("expected a private fixture directory")
     dump, state = transfer / "backup.dump", transfer / "snapshot.json"
+    reset = (POLICY / "restore-empty-sessions.sql").read_text()
     executable = app / "_build/default/bootstrap/main.exe"
     producer = app / "_build/default/probe/native_dispatch.exe"
     runtime = dict(FRAMEWORK_OWNER_NOTES_DATABASE_URL=login("framework_owner_notes"))
@@ -134,13 +269,10 @@ def drill(mode, app, transfer):
             psql("MIGRATION", (app / "config" / grants).read_text())
         psql("MIGRATION", """CREATE TABLE effects(id bigint PRIMARY KEY);
             GRANT INSERT,SELECT ON effects TO framework_queue_worker""")
-        for name in ("first", "second"):
-            subprocess.run([executable, "account:setup", name + "@example.test"],
-                           input=secrets.token_urlsafe(24).encode(), capture_output=True, timeout=20,
-                           env=dict(os.environ, FRAMEWORK_ACCOUNT_SETUP_DATABASE_URL=os.environ["FRAMEWORK_TEST_SETUP_URI"]),
-                           check=True)
+        first = enroll(executable, "first@example.test")
+        second = enroll(executable, "second@example.test")
         psql("MIGRATION", """INSERT INTO fw_owner_notes(owner_id,revision,body)
-            SELECT id,1,'synthetic note ' || id FROM fw_accounts""")
+            SELECT id,1,rpad('synthetic note ' || id,160,'x') FROM fw_accounts""")
         key = execute(app, producer, "commit", **runtime).strip()
         assert "done" in worker_once(app)
         execute(app, producer, "standalone", **runtime)
@@ -149,20 +281,73 @@ def drill(mode, app, transfer):
         before = snapshot(executable)
         assert [before["rows"][name][0] for name in ("fw_accounts", "fw_owner_notes", "fw_jobs",
                 "fw_native_items", "fw_native_receipts", "effects")] == [2, 2, 2, 2, 1, 1]
-        archive(mode, dump)
-        state.write_text(json.dumps([key, before, dump_digest(dump)]))
+        with server(app) as port:
+            logout(port, signin(port, *second))
+            owner = signin(port, *first)
+            page = wire.clean(wire.request(port, "GET", PAGE, pair=owner), 200)
+            fields = dict(wire.Form(page).fields)
+            assert fields["revision"] == "1" and fields["_token"] == owner["csrf"]
+            assert len(fields["body"].encode()) == 160
+            form = {"_token": owner["csrf"], "id": fields["id"], "revision": "1", "body": "Stale edit"}
+            anonymous = wire.pair_redirect(wire.request(port, "GET", "/login"), "/login")
+            assert session_counts() == "2|1|2"
+            metadata = session_metadata()
+            psql("MIGRATION", reset, error="23514")
+            assert session_counts() == "2|1|2"
+            archive(mode, dump)
+            logout(port, owner)
+            wire.clean(wire.request(port, "GET", PAGE, pair=owner), 403)
+        assert psql("MIGRATION", DISABLE + " RETURNING id") == "2"
+        checkpoint = capture_accounts()
+        current = snapshot(executable)["rows"]["fw_accounts"]
+        assert current != before["rows"]["fw_accounts"]
+        # FD 0 is a private socket back to the parent, never a log or archive.
+        with socket.socket(fileno=0) as channel:
+            channel.sendall(json.dumps([first, second, owner, form, anonymous, checkpoint, current]).encode())
+        state.write_text(json.dumps([key, before, metadata, dump_digest(dump)]))
         return
 
-    key, before, digest = json.loads(state.read_text())
+    key, before, metadata, digest = json.loads(state.read_text())
     if dump_digest(dump) != digest:
         raise RuntimeError("fixture dump changed between clusters")
     started = time.monotonic()
+    psql("ADMIN", """REVOKE CONNECT ON DATABASE framework_test FROM framework_account,
+        framework_account_setup, framework_owner_notes, framework_queue_worker""")
     archive(mode, dump)
     assert snapshot(executable) == before, "row or migration mismatch after restore"
-    assert psql("ADMIN", """SELECT NOT has_table_privilege('framework_owner_notes','effects','INSERT')
-        AND NOT has_table_privilege('framework_queue_worker','fw_jobs','INSERT')
-        AND NOT has_column_privilege('framework_owner_notes','fw_native_receipts','work_item_id','INSERT')
-        AND NOT has_table_privilege('framework_queue_worker','fw_owner_notes','SELECT')""") == "t"
+    assert session_counts() == "0|0|2"
+    # The unused fixture app role still has CONNECT. Refuse even an idle role.
+    psql("MIGRATION", reset, error="55006")
+    assert session_counts() == "0|0|2"
+    psql("ADMIN", "REVOKE CONNECT ON DATABASE framework_test FROM framework_app")
+    psql("MIGRATION", reset)
+    assert session_counts() == "0|0|0" and session_metadata() == metadata
+    psql("MIGRATION", "REVOKE USAGE ON SCHEMA public FROM framework_app")
+    first, second, owner, form, anonymous, checkpoint, current = json.load(sys.stdin)
+    rejected_grants, rejected_accounts = grant_runtime_access(checkpoint)
+    # The one intentional change must match the source after deactivation.
+    reconciled = dict(before, rows=dict(before["rows"], fw_accounts=current))
+    assert snapshot(executable) == reconciled, "unexpected post-reconciliation data"
+    with server(app) as port:
+        wire.clean(wire.request(port, "GET", PAGE, pair=owner), 403)
+        wire.clean(wire.request(port, "POST", PAGE + "/update", pair=owner, form=form), 403)
+        wire.clean(wire.request(port, "GET", "/login", pair=anonymous), 403)
+        assert session_counts() == "0|0|0"
+        pair = wire.pair_redirect(wire.request(port, "GET", "/login"), "/login")
+        denied = wire.request(port, "POST", "/login", pair=pair,
+                              form={"email": second[0], "password": second[1], "_token": pair["csrf"]})
+        assert denied[0] == 403, f"expected disabled login rejection, got HTTP {denied[0]}"
+        assert wire.clean(denied, 403) == b"Forbidden" and not denied[1].get_all("Retry-After")
+        assert session_counts() == "1|0|1"
+        wire.clean(wire.request(port, "GET", PAGE, pair=pair), 403)
+        fresh = signin(port, *first, pair=pair)
+        assert session_counts() == "1|1|1"
+        page = wire.clean(wire.request(port, "GET", PAGE, pair=fresh), 200)
+        fields = dict(wire.Form(page).fields)
+        assert fields["id"] == form["id"] and len(fields["body"].encode()) == 160
+        logout(port, fresh)
+        assert session_counts() == "0|0|0"
+    assert snapshot(executable) == reconciled, "session replay changed durable data"
     execute(app, producer, "status", key, **runtime)
     recover_worker(app)
     recovered = snapshot(executable)
@@ -172,13 +357,15 @@ def drill(mode, app, transfer):
     assert recovered == final, "duplicate dispatch changed durable state"
     assert final["manifest"] == before["manifest"]
     for name in ("fw_accounts", "fw_owner_notes", "fw_native_items", "framework_internal.framework_migrations"):
-        assert final["rows"][name] == before["rows"][name]
+        assert final["rows"][name] == reconciled["rows"][name]
     assert [final["rows"][name][0] for name in ("fw_jobs", "fw_native_receipts", "effects")] == [2, 2, 2]
     assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE active") == "0"
     assert psql("MIGRATION", """SELECT count(*),count(DISTINCT r.work_item_id),count(DISTINCT e.id)
         FROM fw_native_receipts r JOIN fw_native_items i ON i.id=r.work_item_id
         JOIN effects e ON e.id=i.original_job_id""") == "2|2|2"
     print(json.dumps(dict(manifest=before["manifest"], restored_counts={k: v[0] for k, v in before["rows"].items()},
+                          denied_session_replays=3, rejected_access_changes=rejected_grants,
+                          denied_disabled_logins=1, rejected_account_changes=rejected_accounts,
                           final_receipts=final["rows"]["fw_native_receipts"][0],
                           final_effects=final["rows"]["effects"][0],
                           restore_and_replay_seconds=round(time.monotonic() - started, 3))))
@@ -189,9 +376,19 @@ def qualify(app, env, profile):
     with patch.dict(os.environ, env, clear=True):
         register(app, profile)
     with tempfile.TemporaryDirectory(prefix="fw-restore-") as transfer:
-        for mode in ("backup", "restore"):
+        def cluster(mode, **streams):
             subprocess.run([sys.executable, "-B", ROOT / "test/with_postgres.py", "--fsync", "--owned-tree",
-                            sys.executable, "-B", __file__, mode, app, transfer], env=env, check=True, timeout=180)
+                            sys.executable, "-B", __file__, mode, app, transfer], env=env, check=True, timeout=180,
+                           **streams)
+
+        # Keep synthetic credentials and cookie pairs in memory between clusters.
+        parent, child = socket.socketpair()
+        with parent, parent.makefile("rb") as stream:
+            with child:
+                cluster("backup", stdin=child)
+            proof = stream.read(2049)
+        assert 0 < len(proof) <= 2048
+        cluster("restore", input=proof)
 
 
 if __name__ == "__main__":
@@ -204,4 +401,4 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser()
         parser.add_argument("--profile", required=True, choices=("dev", "release"))
         installed(parser.parse_args().profile, generate_project=generate_auth, qualify=qualify,
-                  extra_packages=("framework-auth", "framework-crypto"))
+                  extra_packages=("framework-auth", "framework-crypto"), jobs=1)

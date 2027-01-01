@@ -4,6 +4,7 @@ module G = Account_service.Recipient
 
 type view =
   | Editable of { id : int64; revision : int64; body : string }
+  | Read_only of string
   | Submitted of { body : string; received : bool }
 
 type edit

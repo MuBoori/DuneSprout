@@ -33,7 +33,104 @@ def compile_probe(args, binary):
                    stdin=subprocess.DEVNULL, check=True, timeout=60)
 
 
-def cutover(args, fixture, run, read):
+# A TLS 1.3 client may observe the server's refusal of its certificate
+# during the handshake or on the first HTTP exchange. Check the server
+# counter in either case. A wrong server pin must fail on the client.
+STALE_CLIENT = (b"TLS_REFUSED", b"HTTP_REFUSED")
+
+
+def accepted(result):
+    assert result.returncode == 0 and not result.stderr, (result.returncode, result.stderr[:80])
+    response(result.stdout, 200, b"reading=41")
+
+
+def denied(result, *reasons):
+    assert result.returncode == 1 and not result.stdout, (result.returncode, len(result.stdout))
+    assert result.stderr in [reason+b"\n" for reason in reasons], result.stderr[:80]
+
+
+def count(child, n):
+    control(child, b"READS")
+    assert line(child) == f"READS {n}".encode()
+
+
+def peers(child, started, live):
+    """Wait for actual helper scopes. A transient excess also fails via peak."""
+    deadline = time.monotonic() + 3
+    while True:
+        control(child, b"PEERS")
+        report = line(child)
+        name, total, active, peak = report.split()
+        assert name == b"PEERS" and int(peak) <= 2 and int(total) <= started, report
+        if (int(total), int(active), int(peak)) == (started, live, 2):
+            return
+        assert time.monotonic() < deadline, report
+        time.sleep(0.02)
+
+
+def bounded_admission(child, read, read_connected, old, new, recovered):
+    # Connect each waiting socket while both helper slots are occupied.
+    # Start the fixed TLS client on that same socket after the change.
+    port = readiness(child)
+
+    def connect():
+        return socket.create_connection(("127.0.0.1", port), timeout=4)
+
+    with connect() as first, connect() as second:
+        peers(child, 2, 2)
+        with connect() as waiting:
+            peers(child, 2, 2)
+            count(child, 0)
+            first.close()
+            accepted(read_connected(waiting, **old))
+            count(child, 1)
+            peers(child, 3, 1)
+    peers(child, 3, 0)
+
+    # Leave both connections silent until the listener expires them.
+    start = time.monotonic()
+    with connect() as first, connect() as second:
+        peers(child, 5, 2)
+        for idle in (first, second):
+            assert idle.recv(1) == b""
+            assert 2.0 <= time.monotonic() - start < 4.5
+        peers(child, 5, 0)
+        count(child, 1)
+
+    with connect() as first, connect() as second:
+        peers(child, 7, 2)
+        with connect() as waiting:
+            peers(child, 7, 2)
+            command(child, "ACTIVATE", 2, "OK")
+            assert first.recv(1) == second.recv(1) == b""
+            # Trust the successor server to isolate stale client rejection.
+            denied(read_connected(waiting, **dict(old, peer="successor")), *STALE_CLIENT)
+            peers(child, 8, 0)
+            count(child, 1)
+    accepted(read(port, **new))
+    peers(child, 9, 0)
+    count(child, 2)
+
+    with connect() as first, connect() as second:
+        peers(child, 11, 2)
+        command(child, "REVOKE", 2, "OK")
+        assert first.recv(1) == second.recv(1) == b""
+        peers(child, 11, 0)
+        denied(read(port, **new), b"TLS_REFUSED")
+        peers(child, 11, 0)
+        count(child, 2)
+    command(child, "ACTIVATE", 3, "OK")
+    accepted(read(port, **recovered))
+    peers(child, 12, 0)
+    count(child, 3)
+    with connect() as first, connect() as second:
+        peers(child, 14, 2)
+        control(child, b"STOP")
+        outcome(child)
+        assert first.recv(1) == second.recv(1) == b""
+
+
+def cutover(args, fixture, run, read, read_connected):
     # Three approvals, one listener. Each pinned client has its own key,
     # and the first cutover also changes the server leaf under the same CA.
     work = fixture.work
@@ -51,18 +148,6 @@ def cutover(args, fixture, run, read):
     old = dict(peer="server", local="client", key="client")
     new = dict(peer="successor", local="replacement", key="replacement")
     recovered = dict(peer="successor", local="recovery", key="recovery")
-
-    def accepted(result):
-        assert result.returncode == 0 and not result.stderr, (result.returncode, result.stderr[:80])
-        response(result.stdout, 200, b"reading=41")
-
-    def denied(result, *reasons):
-        assert result.returncode == 1 and not result.stdout, (result.returncode, len(result.stdout))
-        assert result.stderr in [reason+b"\n" for reason in reasons], result.stderr[:80]
-
-    def count(child, n):
-        control(child, b"READS")
-        assert line(child) == f"READS {n}".encode()
 
     def during_request(child, port, pool, identity, operation):
         control(child, b"PAUSE_NEXT")
@@ -84,10 +169,11 @@ def cutover(args, fixture, run, read):
         outcome(child, b"RESULT PRODUCTION_REFUSED")
     assert not list(run.iterdir())
 
-    # A TLS 1.3 client may observe the server's refusal of its certificate
-    # during the handshake or on the first HTTP exchange. Check the server
-    # counter in either case. A wrong server pin must fail on the client.
-    stale_client = (b"TLS_REFUSED", b"HTTP_REFUSED")
+    with operator(fixture, worker, helper, run, roster) as child:
+        bounded_admission(child, read, read_connected, old, new, recovered)
+    assert not list(run.iterdir())
+    print("Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.")
+
     with operator(fixture, worker, helper, run, roster, retained=directory) as child, ThreadPoolExecutor(max_workers=1) as pool:
         port = readiness(child)
         accepted(read(port, **old))
@@ -97,7 +183,7 @@ def cutover(args, fixture, run, read):
         during_request(child, port, pool, old, b"ACTIVATE 2")
         count(child, 3)
         denied(read(port, **old), b"PEER_REFUSED")
-        denied(read(port, **dict(old, peer="successor")), *stale_client)
+        denied(read(port, **dict(old, peer="successor")), *STALE_CLIENT)
         denied(read(port, **dict(new, peer="server")), b"PEER_REFUSED")
         count(child, 3)
         accepted(read(port, **new))
@@ -108,7 +194,7 @@ def cutover(args, fixture, run, read):
             denied(read(port, **pins), b"TLS_REFUSED")
         count(child, 6)
         command(child, "ACTIVATE", 3, "OK")
-        denied(read(port, **new), *stale_client)
+        denied(read(port, **new), *STALE_CLIENT)
         accepted(read(port, **recovered))
         count(child, 7)
         control(child, b"STOP")
@@ -121,7 +207,7 @@ def cutover(args, fixture, run, read):
         outcome(child, b"RESULT SUPERSEDED")
     with operator(fixture, worker, helper, run, roster, retained=directory, initial="3") as child:
         port = readiness(child)
-        denied(read(port, **new), *stale_client)
+        denied(read(port, **new), *STALE_CLIENT)
         accepted(read(port, **recovered))
         count(child, 1)
         control(child, b"STOP")
@@ -143,16 +229,19 @@ def qualify(args, work):
     run = work / "private-run"
     run.mkdir(mode=0o700)
 
-    def read(port, *, peer="server", anchor="server-root", local="client", key="client", env=None):
+    def read_connected(sock, *, peer="server", anchor="server-root", local="client", key="client", env=None):
         data = bytearray()
         for name in (peer+".der", anchor+".der", local+".der", "client-root.der", key+".pk8"):
             value = (work / name).read_bytes()
             data += struct.pack("!I", len(value)) + value
+        sock.setblocking(True)
+        fd = sock.fileno()
+        return subprocess.run([binary, str(fd)], input=data, pass_fds=(fd,),
+                              cwd=work, env=fixture.env if env is None else env, capture_output=True, timeout=7)
+
+    def read(port, **options):
         with socket.create_connection(("127.0.0.1", port), timeout=3) as sock:
-            sock.setblocking(True)
-            fd = sock.fileno()
-            return subprocess.run([binary, str(fd)], input=data, pass_fds=(fd,),
-                                  cwd=work, env=fixture.env if env is None else env, capture_output=True, timeout=7)
+            return read_connected(sock, **options)
 
     def owned():
         return server(fixture, args.worker.resolve(), extra=(args.helper.resolve(), run, DNS))
@@ -184,7 +273,7 @@ def qualify(args, work):
     # Rotate the server between fresh listener processes. Neither the old
     # nor the new leaf implicitly authorizes the other under a common root.
     fixture.ssl("pkcs8", "-topk8", "-nocrypt", "-in", "successor.key", "-outform", "DER", "-out", "successor.pk8")
-    cutover(args, fixture, run, read)
+    cutover(args, fixture, run, read, read_connected)
     for current, other in (("server", "successor"), ("successor", "server")):
         fixture.put("server.der", current+".der")
         fixture.put("server.pk8", current+".pk8")

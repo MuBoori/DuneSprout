@@ -286,11 +286,10 @@ let quick_start ~registration ~recovery = {|# Authenticated application
 Start in the reviewed project root with `dsprout context`. Run `dsprout verify`
 for fresh dev and release checks. See `dsprout list` for compiled commands.
 Use `dsprout schema inspect-output-v|} ^ inspect_version ~registration ~recovery ^ {| --json` for the compiled manifest format.
-See AGENTS.md for registration points and bootstrap/owner_notes_browser.ml
-for protected forms. Check declarations with
-`dsprout --check-recipient-form --json`. Default forms allow three fields
-plus _token, each application value at most 64 bytes before trimming.
-For up to eight fields see declared_form and form_post in ACCOUNT.md.
+See AGENTS.md for registration and bootstrap/owner_notes_browser.ml for
+typed forms. Notes allow 160 UTF-8 bytes. Compact forms allow three fields
+of 64 bytes each plus _token. Check the note update with
+`dsprout --check-recipient-form --extended --field id:19 --field revision:19 --field body:160 --json`.
 
 ## Private local setup
 
@@ -354,11 +353,12 @@ of a combined selector and keep owner and revision checks in the repository.
 The command checks the supplied declaration only. It does not read source or
 form data. Login, multipart and JSON have separate contracts.
 
-Use `Account_service.Input.declared_form` for a larger typed schema and
-`Account_page.form_post` for its handler. Each declared value is bounded
+The notes page uses `Account_service.Input.declared_form` for note bodies
+of up to 160 UTF-8 bytes. Register typed handlers with `Account_page.form_post`.
+Each declared value is bounded
 to 256 UTF-8 bytes, eight values to 2048 bytes and the encoded request
 to 8192 bytes including CSRF. Check with
-`dsprout --check-recipient-form --extended --field subject:80 --field detail:256 --json`.
+`dsprout --check-recipient-form --extended --field id:19 --field revision:19 --field body:160 --json`.
 
 |} ^ (if registration || recovery then
     "The linked account extensions require one HTTP domain. Serve defaults to one.\n"

@@ -14,4 +14,5 @@ export PATH="$venv/bin:$PATH" FRAMEWORK_TEST_CHROME="$browser" EIO_BACKEND=posix
 python3 -m pip --isolated --disable-pip-version-check install --no-cache-dir \
   --no-deps --only-binary=:all: --require-hashes -r scripts/ci/browser-requirements.txt
 opam exec -- python3 -c 'import websocket; print("Chrome driver", websocket.__version__)'
-opam exec -- dune build -j 1 --profile "$profile" --force @test/account_browser
+opam exec -- dune build -j 1 --profile "$profile" --force @test/account_browser @test/owner_notes/browser
+opam exec -- python3 -B test/application_skeleton/test_authenticated.py --profile "$profile" --both

@@ -1,6 +1,5 @@
 """Qualify the installed authenticated generator and its deployed application."""
 import argparse
-from functools import partial
 import hashlib
 import json
 import os
@@ -223,10 +222,30 @@ def qualify_auth(app, env, profile, *, frontend):
                   deployment, dict(env, NATIVE_JOB_TEST_PROFILE=profile)).strip())
 
 
+def check_installed(profile, variants):
+    # Install the generator once. Each independent app owns its deployment,
+    # PostgreSQL clusters, browser profiles and generated source tree.
+    def generate(generator, work, env):
+        apps = []
+        for frontend in variants:
+            root = work / ("frontend" if frontend else "server")
+            root.mkdir()
+            apps.append((frontend, generate_auth(generator, root, env, frontend=frontend)))
+        return apps
+
+    def check(apps, env, profile):
+        for frontend, app in apps:
+            qualify_auth(app, env, profile, frontend=frontend)
+
+    installed(profile, generate_project=generate, qualify=check,
+              extra_packages=("framework-auth", "framework-crypto"), jobs=1)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", required=True, choices=("dev", "release"))
-    parser.add_argument("--frontend", action="store_true")
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--frontend", action="store_true")
+    variant.add_argument("--both", action="store_true")
     args = parser.parse_args()
-    installed(args.profile, generate_project=partial(generate_auth, frontend=args.frontend), qualify=partial(qualify_auth, frontend=args.frontend),
-              extra_packages=("framework-auth", "framework-crypto"))
+    check_installed(args.profile, (True, False) if args.both else (args.frontend,))

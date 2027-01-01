@@ -59,6 +59,52 @@ the framework, installed helpers and consumers. Follow the [development
 checks](development.md#verification) and repeat transport qualification.
 Old container seals cannot attest to patched artifacts.
 
+After provisioning and installing the switch dependencies, keep the
+original native inventory outside the checkout. With the variables above
+set, test the final executable in both profiles before changing the build.
+
+```sh
+inventory=$(mktemp)
+python3 -B scripts/native_sbom.py --native-root "$native" > "$inventory"
+for profile in dev release; do
+  opam exec --root .opam-root --switch . -- dune build -j 1 --profile "$profile" @all || exit 1
+  opam exec --root .opam-root --switch . -- python3 -IB scripts/ci/native_images.py "$profile" "$inventory" || exit 1
+done
+```
+
+Check the [image reports](continuous-integration.md#full-checks-and-release-evidence)
+before accepting results. In a reused switch, changing `PG_BINDIR` and
+`PKG_CONFIG_PATH` can leave an earlier libpq path in the compiled binding.
+Even matching version strings can describe different files. If this
+happens, follow the [binding repair](development.md#new-checkout),
+rebuild the consumers and repeat the tests. These checks cover three
+native libraries for the demo. Inventory the remaining target system
+libraries and the actual service executable separately.
+
+## Check each OCaml switch
+
+The Linux container resolves its own dependencies. Run the [switch
+audit](../scripts/ci/audit_switch.py) inside each build environment after
+installation. From a checkout with the project switch, use
+
+```sh
+opam exec --root .opam-root --switch . -- python3 -I scripts/ci/audit_switch.py
+```
+
+Both scans use one switch export. The second substitutes only the installed
+PostgreSQL binding identity with its upstream version so an advisory for
+the upstream package can match. Either a finding or a scanner error fails
+the check. The pinned scanner fetches public advisory data into a temporary
+home. The two passes must use the same clean `generated-osv` checkout.
+
+The `opam-audit-v1` record contains the installed package count, SHA-256
+of the installed and upstream package lists, and the advisory Git revision.
+Each list has one ASCII name, one space, its version and a newline per
+package, sorted by name. Compare the [install inventory](continuous-integration.md#reproduce-locally)
+with the selected build. These digests cover package identities only.
+Source archives, native files, operating system packages and signed build
+provenance need separate review.
+
 ## Other dependencies
 
 The Darwin snapshot uses asn1-combinators 0.4.1 and x509 1.3.0. Check both the recorded switch and its upstream PostgreSQL binding identity with opam-audit. Audit the example frontend lock with npm audit and both HTTP benchmark modules with govulncheck. Review [third-party notices](../THIRD_PARTY_NOTICES.md) before distribution.

@@ -19,6 +19,17 @@ def sha256(digest):
     return [{"alg": "SHA-256", "content": digest}]
 
 
+def identity(source, fixes):
+    refs = [{"type": "distribution", "url": source.url, "hashes": sha256(source.sha256)}]
+    if source.name == "openssl":
+        for fix in fixes["patches"]:
+            refs.append({"type": "source-distribution", "url": patch_url(fix),
+                         "comment": fix["cve"], "hashes": sha256(fix["sha256"])})
+    return {"type": "application" if source.name == "postgresql" else "library",
+            "name": source.name, "version": OPENSSL_BUILD if source.name == "openssl" else source.version,
+            "externalReferences": refs}
+
+
 def inventory(source, prefix, library, fixes):
     if prefix.is_symlink() or not prefix.is_dir():
         raise ValueError("missing or indirect native prefix")
@@ -55,8 +66,8 @@ def inventory(source, prefix, library, fixes):
         raise ValueError("incomplete native installation")
     versions = [line.partition(":")[2].strip() for line in marker.read_text().splitlines()
                 if line.startswith("Version:")]
-    version = OPENSSL_BUILD if source.name == "openssl" else source.version
-    if versions != [version]:
+    package = identity(source, fixes)
+    if versions != [package["version"]]:
         raise ValueError("installed version disagrees with pin")
     for entry in files:
         links = sorted(aliases.pop(entry["name"], []))
@@ -64,19 +75,7 @@ def inventory(source, prefix, library, fixes):
             entry["properties"] = [{"name": "framework:symlink", "value": link} for link in links]
     if aliases:
         raise ValueError("unresolved native file alias")
-    package = {
-        "type": "application" if source.name == "postgresql" else "library",
-        "name": source.name,
-        "version": version,
-        "externalReferences": [{"type": "distribution", "url": source.url, "hashes": sha256(source.sha256)}],
-        "components": sorted(files, key=lambda entry: entry["name"]),
-    }
-    if source.name == "openssl":
-        for fix in fixes["patches"]:
-            package["externalReferences"].append({
-                "type": "source-distribution", "url": patch_url(fix), "comment": fix["cve"],
-                "hashes": sha256(fix["sha256"]),
-            })
+    package["components"] = sorted(files, key=lambda entry: entry["name"])
     if directory_aliases:
         package["properties"] = [
             {"name": "framework:directory-symlink", "value": json.dumps([link, target])}
@@ -84,19 +83,25 @@ def inventory(source, prefix, library, fixes):
     return package
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--native-root", type=Path, default=DEFAULT_DESTINATION)
-    root = parser.parse_args().native_root.resolve(strict=True)
+def document(packages):
+    return {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+            "metadata": {"lifecycles": [{"phase": "post-build"}]}, "components": packages}
+
+
+def build(root):
     packages = []
     pins, fixes = sources()
     for source in pins:
         directory, library = LAYOUT[source.name]
         packages.append(inventory(source, root / directory, library, fixes))
-    document = {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
-                "metadata": {"lifecycles": [{"phase": "post-build"}]},
-                "components": packages}
-    print(json.dumps(document, indent=2))
+    return document(packages)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native-root", type=Path, default=DEFAULT_DESTINATION)
+    root = parser.parse_args().native_root.resolve(strict=True)
+    print(json.dumps(build(root), indent=2))
 
 
 if __name__ == "__main__":

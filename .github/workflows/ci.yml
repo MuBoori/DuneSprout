@@ -72,14 +72,7 @@ jobs:
         if: runner.os == 'macOS'
         run: opam exec -- sh scripts/ci/check-macos-libpq.sh
       - name: Audit the installed switch and the upstream binding version
-        run: |
-          opam switch export "$RUNNER_TEMP/framework-audit.export"
-          python3 scripts/opam_audit_upstream_export.py \
-            "$RUNNER_TEMP/framework-audit.export" "$RUNNER_TEMP/framework-upstream-audit.export"
-          audit_failed=0
-          opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-audit.export" || audit_failed=1
-          opam exec -- opam-audit --switch-export "$RUNNER_TEMP/framework-upstream-audit.export" || audit_failed=1
-          exit "$audit_failed"
+        run: python3 -I scripts/ci/audit_switch.py
       # Run the interactive consumers before the lengthy matrix suites.
       # The step deadline also covers stalls outside the child timeouts.
       - name: Installed command authoring, interruption and prompts on generated applications
@@ -98,7 +91,9 @@ jobs:
       - name: Verify compiled discovery (dev)
         run: opam exec -- dune build -j 1 --profile dev @test/discovery
       - run: opam exec -- dune build @all
-      - name: Verify controlled PQ client cutover (dev)
+      - name: Verify final demo native images (dev)
+        run: opam exec -- python3 -IB scripts/ci/native_images.py dev "$RUNNER_TEMP/framework-native.cdx.json"
+      - name: Verify controlled PQ client cutover and bounded admission (dev)
         env:
           EIO_BACKEND: posix
         run: opam exec -- dune build -j 1 --profile dev --force @test/http_pq/qualification @test/http_pq/operator
@@ -109,9 +104,9 @@ jobs:
           opam exec -- python3 -B test/application_skeleton/check_package_pins.py \
             --generator _build/default/bin/framework_new.exe "${flags[@]}"
       - run: opam exec -- dune runtest --force
-      - name: Native account browser (dev)
+      - name: Native account browser and installed note forms (dev)
         if: runner.os == 'Linux'
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: sh scripts/ci/account-browser.sh dev
       - name: Installed account and HTTP consumers (dev)
         if: runner.os == 'Linux'
@@ -121,7 +116,7 @@ jobs:
         run: |
           opam exec -- python3 -B test/test_account_install.py --profile dev
           opam exec -- python3 -B test/test_http_consumer.py --profile dev
-      - name: Restore starter and verify private workflow recovery (dev)
+      - name: Restore starter, reject stale sessions and verify private workflow recovery (dev)
         if: runner.os == 'Linux'
         timeout-minutes: 12
         env:
@@ -139,14 +134,16 @@ jobs:
       - name: Verify compiled discovery (release)
         run: opam exec -- dune build -j 1 --profile release @test/discovery
       - run: opam exec -- dune build --profile release @all
-      - name: Verify controlled PQ client cutover (release)
+      - name: Verify final demo native images (release)
+        run: opam exec -- python3 -IB scripts/ci/native_images.py release "$RUNNER_TEMP/framework-native.cdx.json"
+      - name: Verify controlled PQ client cutover and bounded admission (release)
         env:
           EIO_BACKEND: posix
         run: opam exec -- dune build -j 1 --profile release --force @test/http_pq/qualification @test/http_pq/operator
       - run: opam exec -- dune runtest --profile release --force
-      - name: Native account browser (release)
+      - name: Native account browser and installed note forms (release)
         if: runner.os == 'Linux'
-        timeout-minutes: 15
+        timeout-minutes: 30
         run: sh scripts/ci/account-browser.sh release
       - name: Installed account and HTTP consumers (release)
         if: runner.os == 'Linux'
@@ -156,7 +153,7 @@ jobs:
         run: |
           opam exec -- python3 -B test/test_account_install.py --profile release
           opam exec -- python3 -B test/test_http_consumer.py --profile release
-      - name: Restore starter and verify private workflow recovery (release)
+      - name: Restore starter, reject stale sessions and verify private workflow recovery (release)
         if: runner.os == 'Linux'
         timeout-minutes: 12
         env:

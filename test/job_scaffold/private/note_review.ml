@@ -6,6 +6,7 @@ let ( let* ) = Result.bind
 
 type view =
   | Editable of { id : int64; revision : int64; body : string }
+  | Read_only of string
   | Submitted of { body : string; received : bool }
 
 type edit = Edit of string
@@ -18,14 +19,17 @@ module Rule = struct
   let target s = s.key
   let equal_target (a : target) b = a = b
   let equal_action Submit Submit = true
-  let actions s = match s.job with None -> [Submit] | Some _ -> []
+  let actions {key = _,revision; job} =
+    match job with
+    | None when revision < Int64.max_int -> [Submit]
+    | None | Some _ -> []
 end
 module Review = Framework_core.Workflow.Make (Rule)
 
 let notes = Q.table "fw_owner_notes"
 let n = Sql_type.int64
 let optional = Sql_type.option n
-let text = Sql_type.text ~max_bytes:160 ()
+let text = Sql_type.text ~max_bytes:Owner_notes.max_body_bytes ()
 let id = Q.column notes "id" n
 let owner = Q.column notes "owner_id" n
 let rev = Q.column notes "revision" n
@@ -51,6 +55,7 @@ let list ~pool grant = G.access_owned ~pool grant @@ fun access who ->
   let view ((key,job),body) =
     match Review.offers {key; job}, job with
     | [{target = id,revision; action = Submit}], None -> Ok (Editable {id; revision; body})
+    | [], None -> Ok (Read_only body)
     | [], Some job_id ->
         let* received = App_jobs.receipt_present access App_jobs.ping
             ~operation_id:(operation_id (fst key)) ~job_id in
@@ -68,7 +73,7 @@ let submit ~pool grant ~id ~revision (Edit contents) =
       Ok (Option.map (fun (key,job) -> {Rule.key; job}) row) in
     let perform (approved : Review.approval) =
       let which,expected = approved.offer.target in
-      if expected = Int64.max_int then Error Error.Invalid_data else
+      (* Only a fresh Submit approval has a representable successor. *)
       let* job_id = App_jobs.dispatch ~pool ~work App_jobs.ping ~operation_id:(operation_id which) in
       W.with_access ~pool work @@ fun access ->
         let* changed = W.exec access save

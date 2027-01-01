@@ -21,23 +21,25 @@ ADVISORIES = "Audit pinned OpenSSL and PostgreSQL sources"
 MAC_LIBPQ = "Verify macOS PostgreSQL binding linkage"
 STARTER = "Installed default starter and typed configuration on Linux"
 ACCOUNT = (
-    "Native account browser (dev)",
-    "Native account browser (release)",
+    "Native account browser and installed note forms (dev)",
+    "Native account browser and installed note forms (release)",
     "Installed account and HTTP consumers (dev)",
     "Installed account and HTTP consumers (release)",
 )
 RESTORE = (
-    "Restore starter and verify private workflow recovery (dev)",
-    "Restore starter and verify private workflow recovery (release)",
+    "Restore starter, reject stale sessions and verify private workflow recovery (dev)",
+    "Restore starter, reject stale sessions and verify private workflow recovery (release)",
 )
 COMMON = (
+    "Verify final demo native images (dev)",
+    "Verify final demo native images (release)",
     "Verify compiled discovery (dev)",
     "Verify compiled discovery (release)",
     "Inventory provisioned native files",
     "Audit the installed switch and the upstream binding version",
     "Verify installed mutual PQ HTTP transport and PostgreSQL quotas",
-    "Verify controlled PQ client cutover (dev)",
-    "Verify controlled PQ client cutover (release)",
+    "Verify controlled PQ client cutover and bounded admission (dev)",
+    "Verify controlled PQ client cutover and bounded admission (release)",
     "Run opam exec -- dune build @all",
     "Run opam exec -- dune runtest --force",
     "Resolve generated starter package dependencies",
@@ -137,11 +139,11 @@ def archive_hash(revision):
     return digest
 
 
-def install_log(job_id):
+def job_log(job_id, limit_mib):
     # Read only from the verified job. Never write the raw log to disk or
     # propagate its contents into the evidence JSON or an error message.
     if type(job_id) is not int or job_id <= 0:
-        raise ValueError("invalid clean install job ID")
+        raise ValueError("invalid job ID")
     path = f"repos/{REPO}/actions/jobs/{job_id}/logs"
     deadline = time.monotonic() + 60
     data = bytearray()
@@ -154,15 +156,15 @@ def install_log(job_id):
             while True:
                 remaining = deadline - time.monotonic()
                 if remaining <= 0 or not selector.select(remaining):
-                    raise ValueError("clean install log timed out")
+                    raise ValueError("job log timed out")
                 chunk = os.read(child.stdout.fileno(), 65536)
                 if not chunk:
                     break
                 data.extend(chunk)
-                if len(data) > 4 * 1024 * 1024:
-                    raise ValueError("clean install log exceeds the review limit")
+                if len(data) > limit_mib * 1024 * 1024:
+                    raise ValueError("job log exceeds the review limit")
             if child.wait(timeout=max(0, deadline - time.monotonic())):
-                raise ValueError("clean install log unavailable")
+                raise ValueError("job log unavailable")
         finally:
             if child.poll() is None:
                 child.kill()
@@ -174,11 +176,12 @@ def step_output(log, marker):
     content = b"\n" + content.replace(b"\r\n", b"\n")
     section = b"\n" + marker + b"\n"
     if content.count(marker) != 1 or section not in content:
-        raise ValueError("expected a unique clean installation step")
-    _, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
-    if not end:
-        raise ValueError("incomplete installation step header")
-    return output
+        raise ValueError("expected a unique CI step")
+    header, end, output = content.partition(marker)[2].partition(b"\n##[endgroup]\n")
+    if not end or b"\n##[group]" in header:
+        raise ValueError("incomplete CI step header")
+    # A step with no output can be followed immediately by another group.
+    return re.split(rb"^##\[group\]", output, maxsplit=1, flags=re.MULTILINE)[0]
 
 
 def verify_source_log(log, revision, digest):
@@ -191,14 +194,149 @@ def verify_source_log(log, revision, digest):
         raise ValueError("clean install source does not match the local Git archive")
 
 
+def switch_record(lines):
+    reports = [line for line in lines if line.startswith(b"opam-audit-")]
+    if len(reports) != 1 or not re.fullmatch(
+            rb"opam-audit-v1 [1-9][0-9]{0,5}(?: [a-f0-9]{64}){2} [a-f0-9]{40}", reports[0]):
+        raise ValueError("missing or ambiguous OCaml advisory checks")
+    _, count, installed, upstream, revision = reports[0].decode("ascii").split()
+    if installed == upstream:
+        raise ValueError("missing upstream binding projection")
+    return dict(packages=int(count), installed_sha256=installed, upstream_sha256=upstream,
+                advisory_revision=revision)
+
+
+def verify_switch_log(log):
+    marker = b"##[group]Run python3 -I scripts/ci/audit_switch.py"
+    output = step_output(log, marker)
+    return switch_record(output.splitlines())
+
+
+def native_record(lines, platform, profile):
+    records = [line for line in lines if line.startswith(b"native-images-")]
+    prefix = f"native-images-v1 {platform} {profile}".encode()
+    if len(records) != 1 or not re.fullmatch(prefix + rb"(?: [a-f0-9]{64}){5}", records[0]):
+        raise ValueError("missing or ambiguous native image verification")
+    names = ("bin/framework-demo", "native.cdx.json", "libcrypto", "libpq", "libargon2")
+    return dict(zip(names, records[0].decode("ascii").split()[3:], strict=True))
+
+
+def verify_native_log(log, platform):
+    profiles = {}
+    for profile in ("dev", "release"):
+        marker = (f'##[group]Run opam exec -- python3 -IB scripts/ci/native_images.py {profile} '
+                  '"$RUNNER_TEMP/framework-native.cdx.json"')
+        profiles[profile] = native_record(step_output(log, marker.encode()).splitlines(), platform, profile)
+    for key in ("native.cdx.json", "libcrypto", "libpq", "libargon2"):
+        if profiles["dev"][key] != profiles["release"][key]:
+            raise ValueError("native images changed between build profiles")
+    return profiles
+
+
 def verify_inventory_log(log):
     marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
-    record = step_output(log, marker).partition(b"\n")[0]
-    if not re.fullmatch(rb"linux-install-v1(?: [a-f0-9]{64}){6}", record):
+    lines = step_output(log, marker).splitlines()
+    if (len(lines) < 3 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])
+            or not lines[1].startswith(b"opam-audit-")
+            or not lines[2].startswith(b"native-images-")
+            or any(line.startswith(b"linux-install-") for line in lines[1:])):
         raise ValueError("invalid Linux inventory digests")
     names = ("bin/dsprout", "bin/framework-demo", "bin/framework-new",
              "installed.json", "native.cdx.json", "opam.txt")
-    return dict(zip(names, record.decode("ascii").split()[1:], strict=True))
+    inventory = dict(zip(names, lines[0].decode("ascii").split()[1:], strict=True))
+    audit = switch_record(lines)
+    if inventory["opam.txt"] != audit["installed_sha256"]:
+        raise ValueError("Linux inventory differs from audited switch")
+    images = native_record(lines, "linux", "installed")
+    if any(images[key] != inventory[key] for key in ("bin/framework-demo", "native.cdx.json")):
+        raise ValueError("Linux demo linkage differs from tested installation")
+    return inventory, audit, images
+
+
+def postgres_pin(revision):
+    result = subprocess.run(
+        ["git", "cat-file", "blob", revision + ":config/native-dependencies.json"],
+        cwd=ROOT, capture_output=True, check=True, timeout=10,
+        env=dict(os.environ, GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1"))
+    version = json.loads(result.stdout)["postgresql"]["version"]
+    if not re.fullmatch(r"[1-9][0-9]?\.(?:0|[1-9][0-9]{0,2})", version):
+        raise ValueError("invalid PostgreSQL version in candidate")
+    return version
+
+
+def recovery_summary(line):
+    def unique(pairs):
+        result = dict(pairs)
+        if len(pairs) != len(result):
+            raise ValueError("duplicate recovery field")
+        return result
+
+    if len(line) > 4096:
+        raise ValueError("oversized recovery summary")
+    try:
+        data = json.loads(line, object_pairs_hook=unique)
+    except (ValueError, RecursionError):
+        raise ValueError("invalid recovery summary") from None
+    counts = {"fw_accounts": 2, "fw_owner_notes": 2, "fw_jobs": 2, "fw_native_items": 2,
+              "fw_native_receipts": 1, "effects": 1, "framework_internal.framework_migrations": 4}
+    expected = {"denied_session_replays": 3, "rejected_access_changes": 14,
+                "denied_disabled_logins": 1, "rejected_account_changes": 9,
+                "final_receipts": 2, "final_effects": 2}
+    if not isinstance(data, dict) or set(data) != set(expected) | {
+            "manifest", "restored_counts", "restore_and_replay_seconds"}:
+        raise ValueError("incomplete or unexpected recovery fields")
+    # The isolated cluster harness has a hard 180-second lifetime. This
+    # rejects invalid measurements without defining a production objective.
+    elapsed = data["restore_and_replay_seconds"]
+    if (not isinstance(data["manifest"], str) or not re.fullmatch("[a-f0-9]{64}", data["manifest"])
+            or type(elapsed) not in (float, int) or not 0 < elapsed < 180
+            or data["restored_counts"] != counts
+            or any(type(n) is not int for n in data["restored_counts"].values())
+            or any(type(data[k]) is not int or data[k] != n for k, n in expected.items())):
+        raise ValueError("unexpected recovery results")
+    return data
+
+
+def verify_recovery_log(log, postgres):
+    cluster = f"postgres (PostgreSQL) {postgres} — isolated test cluster".encode()
+    completed = b"Two accounts, one accepted edit, one recovered receipt and revoked session checks passed."
+    reconciled = (b"Private submission reconciled one deferred rejection and one lost acknowledgement "
+                  b"with one job, effect and receipt.")
+    edited = b"Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt."
+    records = {}
+    for profile in ("dev", "release"):
+        marker = f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}"
+        output = step_output(log, marker.encode())
+        lines = output.strip().splitlines()
+        installed = f"Installed {profile} scaffolder and generated application passed.".encode()
+        if (len(lines) != 10 or lines[:2] != [cluster, cluster]
+                or lines[3:] != [cluster, completed, cluster, reconciled, cluster, edited, installed]):
+            raise ValueError(f"missing or ambiguous Linux recovery evidence for {profile}")
+        records[profile] = recovery_summary(lines[2])
+        records[profile]["private_submission"] = dict(deferred_rejections=1, lost_acknowledgements=1,
+                                                      jobs=1, effects=1, receipts=1)
+        records[profile]["workflow_edit"] = dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1)
+    if records["dev"]["manifest"] != records["release"]["manifest"]:
+        raise ValueError("different restored migration manifests")
+    return records
+
+
+def verify_admission_log(log):
+    expected = [
+        b"Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
+        b"Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+        b"Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake.",
+    ]
+    records = {}
+    for profile in ("dev", "release"):
+        marker = (f"##[group]Run opam exec -- dune build -j 1 --profile {profile} --force "
+                  "@test/http_pq/qualification @test/http_pq/operator")
+        output = step_output(log, marker.encode())
+        observed = [line for line in output.splitlines() if line.startswith(b"Controlled ")]
+        if observed != expected:
+            raise ValueError(f"missing or ambiguous controlled client evidence for {profile}")
+        records[profile] = dict(helpers=14, peak=2, reads=3)
+    return records
 
 
 def main():
@@ -215,10 +353,25 @@ def main():
         jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
         checks.update(verify(args.revision, workflow, run_id, run, jobs))
     digest = archive_hash(args.revision)
-    log = install_log(checks[INSTALL]["job_id"])
+    log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
+    postgres = postgres_pin(args.revision)
+    inventory, install_audit, installed_images = verify_inventory_log(log)
+    native_images = {INSTALL: {"installed": installed_images}}
+    audits = {INSTALL: install_audit}
+    admission = {}
+    for name in (LINUX, MAC):
+        matrix_log = job_log(checks[name]["job_id"], 16)
+        native_images[name] = verify_native_log(matrix_log, "linux" if name == LINUX else "darwin")
+        audits[name] = verify_switch_log(matrix_log)
+        admission[name] = verify_admission_log(matrix_log)
+        if name == LINUX:
+            recovery = verify_recovery_log(matrix_log, postgres)
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
-                      "linux_install_sha256": verify_inventory_log(log),
+                      "controlled_admission": admission,
+                      "linux_recovery": recovery, "postgresql": postgres,
+                      "native_image_sha256": native_images,
+                      "linux_install_sha256": inventory, "opam_audits": audits,
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
 
 

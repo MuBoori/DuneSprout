@@ -1,5 +1,9 @@
 # Local account sign-in and sign-out
 
+After a database restore, a snapshot can bring back sessions revoked
+after the backup. Review the [offline recovery drill](verification/restore-drill.md#offline-session-reconciliation)
+for the preprovisioned starter before starting any listener or worker.
+
 The default stack includes the separately packaged `framework-auth` service. The demo enables it only with `serve --accounts` in `development` or `test` and a dedicated `FRAMEWORK_ACCOUNTS_DATABASE_URL`. Two processes may share one private Unix-socket PostgreSQL database. Each serving domain owns its token and password runtimes and its PostgreSQL pool. The ordinary controller receives only an opaque response ticket for its current request.
 
 The HTTP listener binds request and reply to the same [origin](http-pq.md#boundary-for-a-protected-https-profile).

@@ -1,5 +1,6 @@
 """Exercise candidate CI evidence offline, including a partial job rerun."""
 from copy import deepcopy
+import json
 from pathlib import Path
 import runpy
 import unittest
@@ -7,6 +8,134 @@ import unittest
 gate = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/ci/candidate_checks.py"))
 SHA = "a" * 40
 DIGEST = "b" * 64
+
+
+class NativeImages(unittest.TestCase):
+    def step(self, profile, platform):
+        digest = "a" if profile == "dev" else "b"
+        hashes = " ".join(c*64 for c in (digest, "c", "d", "e", "f"))
+        return (f'##[group]Run opam exec -- python3 -IB scripts/ci/native_images.py {profile} '
+                '"$RUNNER_TEMP/framework-native.cdx.json"\n##[endgroup]\n'
+                f'native-images-v1 {platform} {profile} {hashes}\n').encode()
+
+    def test_same_libraries_required_in_each_job_across_profiles(self):
+        for platform in ("darwin", "linux"):
+            dev, release = [self.step(p, platform) for p in ("dev", "release")]
+            verify = gate["verify_native_log"]
+            data = verify(dev + release, platform)
+            self.assertEqual(data["release"]["bin/framework-demo"], "b"*64)
+            self.assertEqual(data["dev"]["libpq"], "e"*64)
+            for change in (b"", release * 2, release.replace(platform.encode(), b"other"),
+                           release.replace(b" release ", b" dev "),
+                           release.replace(b"##[endgroup]\n", b"##[endgroup]\n##[group]Run other\n"),
+                           *(release.replace(v*64, b"0"*64) for v in (b"c", b"d", b"e", b"f"))):
+                with self.subTest(platform=platform), self.assertRaises(ValueError):
+                    verify(dev + change, platform)
+
+
+class RecoveryEvidence(unittest.TestCase):
+    def setUp(self):
+        self.counts = dict(fw_accounts=2, fw_owner_notes=2, fw_jobs=2, fw_native_items=2,
+                           fw_native_receipts=1, effects=1, **{"framework_internal.framework_migrations": 4})
+        self.record = dict(manifest=DIGEST, restored_counts=self.counts, denied_session_replays=3,
+                           rejected_access_changes=14, rejected_account_changes=9, denied_disabled_logins=1,
+                           final_receipts=2, final_effects=2,
+                           restore_and_replay_seconds=28.5)
+
+    def step(self, profile):
+        cluster = "postgres (PostgreSQL) 15.20 — isolated test cluster"
+        return [f"##[group]Run opam exec -- python3 -B test/job_scaffold/check_private.py --profile {profile}",
+                "shell: /bin/bash", "##[endgroup]", cluster, cluster, json.dumps(self.record), cluster,
+                "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
+                cluster,
+                "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
+                cluster,
+                "Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.",
+                f"Installed {profile} scaffolder and generated application passed."]
+
+    def verify(self, lines):
+        log = "".join("2026-12-31T00:49:57.0920502Z " + line + "\r\n" for line in lines)
+        return gate["verify_recovery_log"](log.encode(), "15.20")
+
+    def test_both_profiles(self):
+        data = self.verify(self.step("dev") + self.step("release"))
+        expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
+                                                             jobs=1, effects=1, receipts=1),
+                        workflow_edit=dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1))
+        self.assertEqual(data, {"dev": expected, "release": expected})
+
+    def test_requires_reconciliation_and_workflow_edit_in_each_profile(self):
+        for profile in ("dev", "release"):
+            step = self.step(profile)
+            other = self.step("release" if profile == "dev" else "dev")
+            for position in (-4, -2):
+                before, after = step[:position-1], step[position+1:]
+                cluster, summary = step[position-1:position+1]
+                for fragment in ([], [cluster], [summary], [cluster, summary, summary],
+                                 [cluster.replace("15.20", "15.19"), summary],
+                                 [cluster, summary.replace("one", "two")],
+                                 [cluster, "##[group]Run unrelated", "##[endgroup]", summary]):
+                    with self.subTest(profile=profile, position=position), self.assertRaises(ValueError):
+                        self.verify(before + fragment + after + other)
+
+    def test_missing_duplicate_or_later_step(self):
+        dev, release = self.step("dev"), self.step("release")
+        for lines in (dev, release, dev + dev + release, dev + release[:-1],
+                      dev[:2] + ["##[group]Run different step"] + dev[2:] + release,
+                      dev[:5] + ["##[group]Run other", "##[endgroup]"] + dev[5:] + release,
+                      dev + release[:6] + release[5:], dev + release[:-1] + [dev[-1]],
+                      dev + release[:4] + [release[4].replace("15.20", "15.19")] + release[5:]):
+            with self.assertRaises(ValueError):
+                self.verify(lines)
+
+    def test_bad_summary(self):
+        dev, release = self.step("dev"), self.step("release")
+        legacy = dict(self.record)
+        del legacy["rejected_account_changes"], legacy["denied_disabled_logins"]
+        release[5] = json.dumps(legacy)
+        with self.assertRaises(ValueError):
+            self.verify(dev + release)
+        for change in (dict(denied_session_replays=0), dict(rejected_access_changes=13),
+                       dict(rejected_account_changes=8), dict(denied_disabled_logins=0),
+                       dict(manifest="c" * 64), dict(final_receipts=1), dict(final_effects=3),
+                       dict(restore_and_replay_seconds=float("nan")), dict(restore_and_replay_seconds=-1),
+                       dict(restored_counts={**self.counts, "effects": True}), dict(unexpected="private")):
+            release[5] = json.dumps({**self.record, **change})
+            with self.subTest(keys=list(change)), self.assertRaises(ValueError):
+                self.verify(dev + release)
+        for line in ('{"final_receipts": 0, ' + dev[5][1:], "{", "x" * 4097):
+            release[5] = line
+            with self.assertRaises(ValueError):
+                self.verify(dev + release)
+
+
+class AdmissionEvidence(unittest.TestCase):
+    def step(self, profile):
+        return [f"##[group]Run opam exec -- dune build -j 1 --profile {profile} --force "
+                "@test/http_pq/qualification @test/http_pq/operator",
+                "##[endgroup]", "Other transport checks passed.",
+                "Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
+                "Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+                "Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake."]
+
+    def verify(self, lines):
+        log = "".join("2027-01-01T00:00:00.0000000Z " + line + "\r\n" for line in lines)
+        return gate["verify_admission_log"](log.encode())
+
+    def test_both_profiles(self):
+        record = dict(helpers=14, peak=2, reads=3)
+        self.assertEqual(self.verify(self.step("dev") + self.step("release")), dict(dev=record, release=record))
+
+    def test_incomplete_or_conflicting_admission(self):
+        dev, release = self.step("dev"), self.step("release")
+        for lines in (dev, release, dev + dev + release, dev[:3] + dev[4:] + release,
+                      dev[:2] + ["##[group]Run unrelated", "##[endgroup]"] + dev[2:] + release,
+                      dev + release[:-1], dev + dev[3:] + release,
+                      dev + release[:3] + ["##[group]Run later", "##[endgroup]"] + release[3:],
+                      dev + release[:3] + [release[3].replace("peak 2", "peak 3")] + release[4:],
+                      dev + [dev[3].replace("3 reads", "4 reads")] + release):
+            with self.assertRaises(ValueError):
+                self.verify(lines)
 
 
 class SourceArchive(unittest.TestCase):
@@ -118,14 +247,25 @@ class Candidate(unittest.TestCase):
                     self.check()
                 step["conclusion"] = "success"
 
+    def test_cutover_alone_cannot_qualify_bounded_admission(self):
+        for profile in ("dev", "release"):
+            for index in (0, 1):
+                page = deepcopy(self.page)
+                job = page["jobs"][index]
+                for step in job["steps"]:
+                    if step["name"] == f"Verify controlled PQ client cutover and bounded admission ({profile})":
+                        step["name"] = f"Verify controlled PQ client cutover ({profile})"
+                with self.subTest(profile=profile, runner=job["name"]), self.assertRaises(ValueError):
+                    gate["verify"](SHA, self.source, 1, self.run, page)
+
     def test_older_matrix_without_cutover_or_restore_is_insufficient(self):
         for profile in ("dev", "release"):
             for index, label in (
-                (0, f"Verify controlled PQ client cutover ({profile})"),
-                (1, f"Verify controlled PQ client cutover ({profile})"),
+                (0, f"Verify controlled PQ client cutover and bounded admission ({profile})"),
+                (1, f"Verify controlled PQ client cutover and bounded admission ({profile})"),
                 (0, f"Verify compiled discovery ({profile})"),
                 (1, f"Verify compiled discovery ({profile})"),
-                (0, f"Restore starter and verify private workflow recovery ({profile})"),
+                (0, f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})"),
             ):
                 page = deepcopy(self.page)
                 job = page["jobs"][index]
@@ -133,18 +273,29 @@ class Candidate(unittest.TestCase):
                 with self.subTest(runner=job["name"], label=label), self.assertRaises(ValueError):
                     gate["verify"](SHA, self.source, 1, self.run, page)
 
-    def test_standalone_restore_no_longer_covers_the_private_workflow(self):
+    def test_older_restore_steps_are_insufficient(self):
+        for profile in ("dev", "release"):
+            for old in ("Restore starter and verify private workflow recovery",
+                        "Restore authenticated starter and recover interrupted worker"):
+                page = deepcopy(self.page)
+                for step in page["jobs"][0]["steps"]:
+                    if step["name"] == f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})":
+                        step["name"] = f"{old} ({profile})"
+                with self.subTest(profile=profile, old=old), self.assertRaises(ValueError):
+                    gate["verify"](SHA, self.source, 1, self.run, page)
+
+    def test_account_only_browser_evidence_cannot_qualify_note_forms(self):
         for profile in ("dev", "release"):
             page = deepcopy(self.page)
             for step in page["jobs"][0]["steps"]:
-                if step["name"] == f"Restore starter and verify private workflow recovery ({profile})":
-                    step["name"] = f"Restore authenticated starter and recover interrupted worker ({profile})"
+                if step["name"] == f"Native account browser and installed note forms ({profile})":
+                    step["name"] = f"Native account browser ({profile})"
             with self.subTest(profile=profile), self.assertRaises(ValueError):
                 gate["verify"](SHA, self.source, 1, self.run, page)
 
     def test_linux_browser_and_installed_consumers_must_both_run(self):
         for profile in ("dev", "release"):
-            for check in ("Native account browser", "Installed account and HTTP consumers"):
+            for check in ("Native account browser and installed note forms", "Installed account and HTTP consumers"):
                 label = f"{check} ({profile})"
                 page = deepcopy(self.page)
                 linux, mac = page["jobs"]
@@ -160,9 +311,20 @@ class Candidate(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check()
 
+    def test_requires_final_demo_linkage_in_both_profiles_on_each_platform(self):
+        for job in self.page["jobs"]:
+            for profile in ("dev", "release"):
+                label = f"Verify final demo native images ({profile})"
+                with self.subTest(job=job["name"], profile=profile):
+                    with self.assertRaises(ValueError):
+                        page = deepcopy(self.page)
+                        current = next(j for j in page["jobs"] if j["name"] == job["name"])
+                        current["steps"] = [step for step in current["steps"] if step["name"] != label]
+                        gate["verify"](SHA, self.source, 1, self.run, page)
+
     def test_linux_recovery_cannot_be_skipped_or_replaced_by_mac(self):
         for profile in ("dev", "release"):
-            name = f"Restore starter and verify private workflow recovery ({profile})"
+            name = f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})"
             page = deepcopy(self.page)
             linux, mac = page["jobs"]
             linux["steps"] = [step for step in linux["steps"] if step["name"] != name]

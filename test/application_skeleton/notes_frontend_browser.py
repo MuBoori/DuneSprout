@@ -109,7 +109,7 @@ def qualify_frontend(first, second, origin, port, wire, cookie_pair, catalog, se
                              await_promise=True)
         assert probe is True and attempts == []
 
-    literal = "<em>Opaque frontend text</em>"
+    literal = "<em>Opaque frontend text</em>".ljust(160, "&")
     submit(first, "main > form", literal, "Note added.")
     assert values(first) == ["first opaque note", literal]
     assert not first.script("document.querySelector('main em') !== null")
@@ -159,8 +159,10 @@ def qualify_frontend(first, second, origin, port, wire, cookie_pair, catalog, se
     assert values(first) == ["first opaque note", "Another edit"]
     draft = "Unsubmitted first note draft"
     first.script(f"document.querySelector('article textarea').value = {json.dumps(draft)}")
-    submit(first, editor, "Edited from the browser", "Note saved.")
-    assert values(first) == [draft, "Edited from the browser"]
+    changed = "é" * 80
+    submit(first, editor, changed + "x", "Enter a note between 1 and 160 printable UTF-8 bytes.")
+    submit(first, editor, changed, "Note saved.")
+    assert values(first) == [draft, changed]
     first.script(f'document.querySelector(\'article[data-note-id="{note_id}"] .notes-remove\').click()')
     await_status(first, "Note deleted.")
     assert values(first) == [draft] and values(second) == ["second opaque note"]

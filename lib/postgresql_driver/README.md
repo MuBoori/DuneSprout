@@ -14,6 +14,26 @@ The driver obtains a typed `Unix.file_descr` from the pinned binding’s `socket
 
 `test/test_postgres.ml` covers killed backends during commit, cancellation during lock waits, rollback, bounded data and pool recovery. `test/test_native_endpoint.ml` covers endpoint validation, ambient libpq settings and SQL NULL decoding against an isolated local cluster. No COPY/enum/custom raw-query API is exposed by the framework application facade. Upstream Caqti interfaces remain pinned because the driver uses private APIs.
 
+## Verify the driver source
+
+The offline `@test/driver_provenance` check runs as part of `@test/ci_smoke`.
+It reverses the distributed patch on
+temporary copies of the implementation and interface, then compares
+both originals, the conversion source and all three notices with the
+SHA-256 digests from the 3.1.0 archive. The patch includes the explicit
+UTF-8 client encoding. A change to the driver must update the patch too.
+
+To check the six reference digests against the release archive itself,
+run the following from the repository root with a local copy of the
+archive linked above.
+
+```sh
+python3 -IB test/test_driver_provenance.py lib/postgresql_driver --archive /path/to/caqti-v3.1.0.tbz
+```
+
+The tool verifies the archive digest before reading members. Review the
+upstream release and its provenance independently when changing the pin.
+
 ## PostgreSQL binding dependency
 
 The driver requires the repository's opam revision `postgresql.5.4.0+framework1`. The source is the upstream postgresql-ocaml 5.4.0 release at `2016e29dbed31a7fb3da80838e2ed3c31f5ec4d1`, with archive SHA-256 `ce4248be9b09a6a04a6ba09ef6009c699ee996ec9a2ba5755bc252e5045fc6c0`. Its upstream attribution and LGPL-2.1-or-later with OCaml linking exception remain in the recipe and source.
