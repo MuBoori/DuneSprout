@@ -124,7 +124,11 @@ edits before verifying the saved text. These tests use loopback HTTP
 and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
 
 Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
-in both profiles. Linux must also pass the [PostgreSQL restore and worker
+and [two-slot admission check](verification/pq-http-preview.md#two-occupied-handshake-slots)
+in both profiles. For each job and profile, the candidate checker requires
+one admission report followed by the cutover and pinned-client results in
+the same step. It records 14 peer helpers, a peak of two and three reads
+under `controlled_admission`. Linux must also pass the [PostgreSQL restore and worker
 recovery drill](verification/restore-drill.md) independently in both profiles.
 Each run must reject a signed-out cookie, a stale edit and an anonymous
 session after restore, then allow a fresh sign-in. A separate two-account
@@ -139,7 +143,7 @@ what code ran. The checker compares the revision and digest printed before
 the container build against the requested commit and the local
 `git archive --format=tar` SHA-256. It refuses missing or ambiguous archive
 steps, unavailable logs and reads over 60 seconds. The clean install log
-is limited to 4 MiB and the Linux framework log to 16 MiB. Raw logs stay
+is limited to 4 MiB and each platform’s framework log to 16 MiB. Raw logs stay
 in memory. If logs expire, rerun the affected workflow on the exact
 candidate before collecting new evidence.
 

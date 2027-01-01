@@ -98,7 +98,7 @@ jobs:
       - name: Verify compiled discovery (dev)
         run: opam exec -- dune build -j 1 --profile dev @test/discovery
       - run: opam exec -- dune build @all
-      - name: Verify controlled PQ client cutover (dev)
+      - name: Verify controlled PQ client cutover and bounded admission (dev)
         env:
           EIO_BACKEND: posix
         run: opam exec -- dune build -j 1 --profile dev --force @test/http_pq/qualification @test/http_pq/operator
@@ -139,7 +139,7 @@ jobs:
       - name: Verify compiled discovery (release)
         run: opam exec -- dune build -j 1 --profile release @test/discovery
       - run: opam exec -- dune build --profile release @all
-      - name: Verify controlled PQ client cutover (release)
+      - name: Verify controlled PQ client cutover and bounded admission (release)
         env:
           EIO_BACKEND: posix
         run: opam exec -- dune build -j 1 --profile release --force @test/http_pq/qualification @test/http_pq/operator

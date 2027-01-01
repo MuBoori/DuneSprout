@@ -89,7 +89,9 @@ The P0 references preserve the original release checklist identifiers.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
 2. **Qualify a controlled application client.** The [loopback experiment](verification/pq-http-preview.md#cutover-with-active-reads)
    checks enrolled peers and retires active reads during client and server
-   rotation. Review client key custody, qualify the [retained revocation
+   rotation. A [two-slot check](verification/pq-http-preview.md#two-occupied-handshake-slots)
+   also exercises handshake expiry, waiting clients and helper cleanup.
+   Review client key custody, qualify the [retained revocation
    floor](http-pq.md#retained-floor-on-one-host) against an independent
    checkpoint after host restore and exercise rotation at the agreed load.
    Then prove the deployed ingress

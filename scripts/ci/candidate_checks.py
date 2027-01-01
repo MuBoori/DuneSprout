@@ -36,8 +36,8 @@ COMMON = (
     "Inventory provisioned native files",
     "Audit the installed switch and the upstream binding version",
     "Verify installed mutual PQ HTTP transport and PostgreSQL quotas",
-    "Verify controlled PQ client cutover (dev)",
-    "Verify controlled PQ client cutover (release)",
+    "Verify controlled PQ client cutover and bounded admission (dev)",
+    "Verify controlled PQ client cutover and bounded admission (release)",
     "Run opam exec -- dune build @all",
     "Run opam exec -- dune runtest --force",
     "Resolve generated starter package dependencies",
@@ -262,6 +262,24 @@ def verify_recovery_log(log, postgres):
     return records
 
 
+def verify_admission_log(log):
+    expected = [
+        b"Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
+        b"Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+        b"Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake.",
+    ]
+    records = {}
+    for profile in ("dev", "release"):
+        marker = (f"##[group]Run opam exec -- dune build -j 1 --profile {profile} --force "
+                  "@test/http_pq/qualification @test/http_pq/operator")
+        output = step_output(log, marker.encode()).partition(b"\n##[group]")[0]
+        observed = [line for line in output.splitlines() if line.startswith(b"Controlled ")]
+        if observed != expected:
+            raise ValueError(f"missing or ambiguous controlled client evidence for {profile}")
+        records[profile] = dict(helpers=14, peak=2, reads=3)
+    return records
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", help="full Git commit ID")
@@ -279,8 +297,12 @@ def main():
     log = job_log(checks[INSTALL]["job_id"], 4)
     verify_source_log(log, args.revision, digest)
     postgres = postgres_pin(args.revision)
-    recovery = verify_recovery_log(job_log(checks[LINUX]["job_id"], 16), postgres)
+    linux = job_log(checks[LINUX]["job_id"], 16)
+    recovery = verify_recovery_log(linux, postgres)
+    admission = {LINUX: verify_admission_log(linux),
+                 MAC: verify_admission_log(job_log(checks[MAC]["job_id"], 16))}
     print(json.dumps({"schema_version": 1, "revision": args.revision, "repository": REPO,
+                      "controlled_admission": admission,
                       "linux_recovery": recovery, "postgresql": postgres,
                       "linux_install_sha256": verify_inventory_log(log),
                       "source_tar_sha256": digest, "checks": checks}, sort_keys=True))

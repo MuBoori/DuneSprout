@@ -58,6 +58,34 @@ class RecoveryEvidence(unittest.TestCase):
                 self.verify(dev + release)
 
 
+class AdmissionEvidence(unittest.TestCase):
+    def step(self, profile):
+        return [f"##[group]Run opam exec -- dune build -j 1 --profile {profile} --force "
+                "@test/http_pq/qualification @test/http_pq/operator",
+                "##[endgroup]", "Other transport checks passed.",
+                "Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
+                "Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+                "Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake."]
+
+    def verify(self, lines):
+        log = "".join("2027-01-01T00:00:00.0000000Z " + line + "\r\n" for line in lines)
+        return gate["verify_admission_log"](log.encode())
+
+    def test_both_profiles(self):
+        record = dict(helpers=14, peak=2, reads=3)
+        self.assertEqual(self.verify(self.step("dev") + self.step("release")), dict(dev=record, release=record))
+
+    def test_incomplete_or_conflicting_admission(self):
+        dev, release = self.step("dev"), self.step("release")
+        for lines in (dev, release, dev + dev + release, dev[:3] + dev[4:] + release,
+                      dev + release[:-1], dev + dev[3:] + release,
+                      dev + release[:3] + ["##[group]Run later", "##[endgroup]"] + release[3:],
+                      dev + release[:3] + [release[3].replace("peak 2", "peak 3")] + release[4:],
+                      dev + [dev[3].replace("3 reads", "4 reads")] + release):
+            with self.assertRaises(ValueError):
+                self.verify(lines)
+
+
 class SourceArchive(unittest.TestCase):
     def setUp(self):
         self.step = '##[group]Run archive="$RUNNER_TEMP/framework.tar"'
@@ -167,11 +195,22 @@ class Candidate(unittest.TestCase):
                     self.check()
                 step["conclusion"] = "success"
 
+    def test_cutover_alone_cannot_qualify_bounded_admission(self):
+        for profile in ("dev", "release"):
+            for index in (0, 1):
+                page = deepcopy(self.page)
+                job = page["jobs"][index]
+                for step in job["steps"]:
+                    if step["name"] == f"Verify controlled PQ client cutover and bounded admission ({profile})":
+                        step["name"] = f"Verify controlled PQ client cutover ({profile})"
+                with self.subTest(profile=profile, runner=job["name"]), self.assertRaises(ValueError):
+                    gate["verify"](SHA, self.source, 1, self.run, page)
+
     def test_older_matrix_without_cutover_or_restore_is_insufficient(self):
         for profile in ("dev", "release"):
             for index, label in (
-                (0, f"Verify controlled PQ client cutover ({profile})"),
-                (1, f"Verify controlled PQ client cutover ({profile})"),
+                (0, f"Verify controlled PQ client cutover and bounded admission ({profile})"),
+                (1, f"Verify controlled PQ client cutover and bounded admission ({profile})"),
                 (0, f"Verify compiled discovery ({profile})"),
                 (1, f"Verify compiled discovery ({profile})"),
                 (0, f"Restore starter, reject stale sessions and verify private workflow recovery ({profile})"),
