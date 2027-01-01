@@ -5,6 +5,8 @@ import io
 import json
 from pathlib import Path
 import runpy
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -68,6 +70,82 @@ class Inventory(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()) as stream:
             self.script["summary"](self.data)
         return stream.getvalue().strip()
+
+    def review_fixture(self):
+        (self.prefix / "share").mkdir()
+        (self.prefix / "share/notice").write_bytes(b"reviewed")
+        lines = self.record().encode().splitlines()
+        self.prefix = self.prefix.rename(self.data / "prefix")
+        self.binary = self.prefix / "bin/framework-new"
+        inventory, audit, native = checks["verify_inventory_log"](
+            InstallLog.header + InstallLog.end + b"\n".join(lines) + b"\n", DIGESTS)
+        self.candidate = self.root / "candidate.json"
+        self.revision = "c" * 40
+        self.receipt = dict(schema_version=1, repository="MuBoori/DuneSprout",
+                            revision=self.revision, linux_install_sha256=inventory,
+                            opam_audits={checks["INSTALL"]: audit}, starter_notice_sha256=DIGESTS,
+                            native_image_sha256={checks["INSTALL"]: {"installed": native}})
+        self.candidate.write_text(json.dumps(self.receipt))
+
+    def verify(self):
+        self.script["verify"](self.data, self.candidate, self.revision)
+
+    def test_remeasure_review_files_against_a_separate_candidate(self):
+        self.review_fixture()
+        self.verify()
+        for path in (self.binary, self.prefix / "share/notice", *self.data.glob("*.*")):
+            original = path.read_bytes()
+            path.write_bytes(original + b"x")
+            with self.subTest(path=path.name), self.assertRaises(ValueError):
+                self.verify()
+            path.write_bytes(original)
+        self.binary.chmod(0o700)
+        with self.assertRaises(ValueError):
+            self.verify()
+        self.binary.chmod(0o755)
+        extra = self.prefix / "unlisted"
+        extra.touch()
+        with self.assertRaises(ValueError):
+            self.verify()
+        extra.unlink()
+        (self.prefix / "share/notice").unlink()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_updated_inventory_cannot_authorize_a_changed_installation(self):
+        self.review_fixture()
+        (self.prefix / "share/notice").write_bytes(b"replacement")
+        self.record()  # Internally consistent, but no longer the reviewed installation.
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_review_rejects_ambiguous_or_mismatched_external_evidence(self):
+        self.review_fixture()
+        body = self.candidate.read_text()
+        for before, after in (("MuBoori/", "Elsewhere/"), (self.revision, "c"*39),
+                              (self.revision, "d"*40), ('"schema_version": 1', '"schema_version": true'),
+                              ('"revision":', '"revision":"old", "revision":'),
+                              ('"installed.json":', '"installed.json":"bad", "installed.json":'),
+                              ('"libpq":', '"libpq_changed":'), ('"packages": 3', '"packages": 4'),
+                              ('"DuneSprout.md":', '"wrong":'), ('"bin/dsprout":', '"missing":')):
+            self.candidate.write_text(body.replace(before, after))
+            with self.subTest(field=before), self.assertRaises(ValueError):
+                self.verify()
+
+    def test_review_cli_rejects_symlinks_without_printing_paths(self):
+        self.review_fixture()
+        args = [sys.executable, "-IB", str(SCRIPTS / "install_inventory.py"), "verify",
+                str(self.data), "--candidate", str(self.candidate), "--revision", self.revision]
+        result = subprocess.run(args, capture_output=True, check=True)
+        self.assertEqual(result.stdout, b"Linux installation matches candidate evidence.\n")
+        directory = self.prefix / "share"
+        outside = directory.rename(self.root / "outside")
+        directory.symlink_to(outside, target_is_directory=True)
+        for cmd in (args, args[:-2], args[:-4]):
+            result = subprocess.run(cmd, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(result.stdout)
+            self.assertNotIn(str(self.root).encode(), result.stderr)
 
     def test_evidence_binds_contents_modes_and_build_inputs(self):
         before = self.record()

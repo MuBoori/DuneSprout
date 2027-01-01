@@ -235,7 +235,10 @@ def verify_native_log(log, platform):
 
 def verify_inventory_log(log, notices):
     marker = b'##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"'
-    lines = step_output(log, marker).splitlines()
+    return verify_inventory_lines(step_output(log, marker).splitlines(), notices)
+
+
+def verify_inventory_lines(lines, notices):
     expected = ("starter-notices-v1 " + notices["DuneSprout-Apache-2.0.txt"] + " " +
                 notices["DuneSprout.md"]).encode("ascii")
     if (len(lines) < 4 or not re.fullmatch(rb"linux-install-v3(?: [a-f0-9]{64}){6}", lines[0])

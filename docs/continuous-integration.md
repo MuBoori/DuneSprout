@@ -82,8 +82,8 @@ Hosted checks keep these results in the job log.
 Retain the files from the exact reviewed build for a release assessment.
 A later build can resolve different packages and produce different binaries.
 
-The installed test prefix is temporary. Discard the disposable runner or
-engine after the run. No system-wide framework installation is required.
+The hosted job discards the tested prefix. Discard the disposable runner
+or engine after the run. No system-wide framework installation is required.
 For a faster check after [local setup](development.md), run
 `opam exec --root .opam-root --switch . -- bash scripts/ci/verify-install.sh`.
 This reuses the host switch and does not demonstrate a clean Linux install.
@@ -208,8 +208,39 @@ digests in the same inventory step. Older checks without this report
 cannot qualify a new candidate.
 `native_image_sha256` records the selected files for the clean installation
 and both matrix profiles on each platform.
-They identify a development preview installation. The checker cannot
-verify the retained files independently or authenticate a release.
+They identify a development preview installation.
+
+### Compare a private review copy with the hosted installation
+
+Use a clean, trusted checkout of the reviewed revision. Save the successful
+`candidate_checks.py` JSON separately as `$CANDIDATE` and obtain the full
+commit ID independently. Never take either from the files being checked.
+The optional `review` target exports the same six records plus the tested
+framework installation in `prefix/`. This includes executables. Keep the
+output private and outside the checkout. Use a disposable Linux amd64 builder.
+
+```bash
+set -eo pipefail
+umask 077
+test "$(git rev-parse HEAD)" = "$REVISION"
+review=$(mktemp -d)
+git archive --format=tar "$REVISION" | docker build --platform linux/amd64 --no-cache \
+  --target review --output "type=local,dest=$review" \
+  --progress=plain --file scripts/ci/linux.Dockerfile -
+python3 -I scripts/ci/install_inventory.py verify "$review" \
+  --candidate "$CANDIDATE" --revision "$REVISION"
+```
+
+Verify an isolated, read-only copy with no concurrent writers. The command
+reads the files without running installed programs. It recomputes the exact
+file inventory, checks the six records and compares the resulting hashes,
+package audit, native image report and starter notices with the clean Linux
+job for that revision. Directory metadata, ownership, timestamps and empty
+directories are outside the file inventory. A separate build may differ
+even at the same commit. Investigate a mismatch before proceeding. Keep
+the original CI record unchanged.
+
+Matching files cannot authenticate the supplied CI record or a release.
 The deployable artifact, complete runtime dependency inventory, signed
 provenance, reviewer decisions and staging evidence still need separate
 verification. This command has no release or deployment authority.

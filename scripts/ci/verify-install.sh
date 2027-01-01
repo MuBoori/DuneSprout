@@ -83,5 +83,10 @@ if [[ ${1:-} == --inventory ]]; then
     "$source_root/../inventory/native.cdx.json" --demo "$prefix/bin/framework-demo" \
     > "$source_root/../inventory/native-images.txt"
   python3 -I "$source_root/scripts/ci/install_inventory.py" inventory "$prefix" > "$source_root/../inventory/installed.json"
+  # Only the isolated Linux build can retain a private review copy.
+  retained="$source_root/../prefix"
+  [[ ! -e "$retained" && ! -L "$retained" ]]
+  mv -T -- "$prefix" "$retained"
+  python3 -I "$source_root/scripts/ci/install_inventory.py" inventory "$retained" | cmp - "$source_root/../inventory/installed.json"
 fi
 echo "Installed public and authenticated starters verified in dev and release"
