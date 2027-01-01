@@ -325,6 +325,7 @@ def verify_admission_log(log):
     expected = [
         b"Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
         b"Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+        b"Controlled restore rejected stale state, denied 2 retired clients and served 1 recovery read.",
         b"Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake.",
     ]
     records = {}
@@ -335,7 +336,8 @@ def verify_admission_log(log):
         observed = [line for line in output.splitlines() if line.startswith(b"Controlled ")]
         if observed != expected:
             raise ValueError(f"missing or ambiguous controlled client evidence for {profile}")
-        records[profile] = dict(helpers=14, peak=2, reads=3)
+        records[profile] = dict(helpers=14, peak=2, reads=3,
+                                restore=dict(stale_state_rejected=True, retired_clients_denied=2, recovery_reads=1))
     return records
 
 

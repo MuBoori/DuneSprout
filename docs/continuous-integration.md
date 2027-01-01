@@ -147,9 +147,12 @@ and owned PostgreSQL clusters. They cannot qualify a deployed HTTPS client.
 Both platforms must run the [controlled client cutover](verification/pq-http-preview.md#cutover-with-active-reads)
 and [two-slot admission check](verification/pq-http-preview.md#two-occupied-handshake-slots)
 in both profiles. For each job and profile, the candidate checker requires
-one admission report followed by the cutover and pinned-client results in
-the same step. It records 14 peer helpers, a peak of two and three reads
-under `controlled_admission`. Linux must also pass the [PostgreSQL restore and worker
+one admission report followed by the cutover, [retirement checkpoint restore](verification/pq-http-preview.md#restore-with-an-independent-retirement-checkpoint)
+and pinned-client results in the same step. It records 14 peer helpers, a
+peak of two and three reads under `controlled_admission`. The separate
+`restore` result requires rejection of a stale journal, two denied clients
+and exactly one recovery read. Earlier runs without that result cannot
+qualify a new candidate. Linux must also pass the [PostgreSQL restore and worker
 recovery drill](verification/restore-drill.md) independently in both profiles.
 Each run must reject a signed-out cookie, a stale edit and an anonymous
 session after restore, then allow a fresh sign-in. A separate two-account

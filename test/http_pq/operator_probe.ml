@@ -23,10 +23,11 @@ let label = function
 
 type reads = { mutable entered : int; mutable pause_next : bool }
 
-let routes ?(label_text="enrolled") operator reads =
+let routes ?label_text operator reads =
   let endpoint name = required (H.public_get ~name:("operator." ^ name)
       ~path:(required (Framework_core.Safe_url.of_string ("/" ^ name))) ~reason:"owned PQ fixture") in
-  let health = H.route (endpoint "health") (fun () () -> H.text label_text) in
+  let health = H.route (endpoint "health") (fun () () ->
+    H.text (Option.value label_text ~default:"enrolled")) in
   let wait () =
     Printf.printf "ENTER\n%!";
     Fun.protect Eio.Fiber.await_cancel ~finally:(fun () -> Printf.printf "LEFT\n%!") in
@@ -37,7 +38,9 @@ let routes ?(label_text="enrolled") operator reads =
   let read = H.route_numeric reading (fun () number ->
     reads.entered <- reads.entered + 1;
     if reads.pause_next then (reads.pause_next <- false; wait ())
-    else H.text ("reading=" ^ Int64.to_string (H.Numeric_id.to_int64 number))) in
+    else
+      let body = "reading=" ^ Int64.to_string (H.Numeric_id.to_int64 number) in
+      H.text (match label_text with None -> body | Some label -> label ^ " " ^ body)) in
   let self_revoke = H.route (endpoint "self-revoke") (fun () () ->
     H.text (label (O.revoke operator ~through:1L))) in
   required (Pq.public_routes (required (H.create [health; hold; self_revoke; read])))
