@@ -1,6 +1,6 @@
 # Production preparation evidence
 
-**31 December 2026 UTC · Development preview · Promotion blocked**
+**1 January 2027 UTC · Development preview · Promotion blocked**
 
 This record covers the [initial CI repair](https://github.com/MuBoori/DuneSprout/pull/3),
 the [test fixes](https://github.com/MuBoori/DuneSprout/pull/4) and the
@@ -8,6 +8,26 @@ subsequent work on review branches. Each result applies only to the revision
 tested. No release artifact has been selected or signed.
 
 ## Verified CI revision
+
+[Main at 44582d6](https://github.com/MuBoori/DuneSprout/commit/44582d6e14123ca63a5023481b7d24b65ca3966e)
+passed the [Linux and macOS matrix](https://github.com/MuBoori/DuneSprout/actions/runs/53155074290)
+and [clean Linux installation](https://github.com/MuBoori/DuneSprout/actions/runs/53155177761)
+on the first attempt. The [verified record](ci-44582d6.json) includes the
+source archive digest, six installation digests, native image and switch
+checks and controlled client results for both profiles. Both Linux recovery
+drills rejected three stale session replays and one disabled login. Each
+private submission drill observed one job, one effect and one receipt.
+
+The earlier [Linux failure](https://github.com/MuBoori/DuneSprout/actions/runs/53139726137/job/164554507812)
+exposed a race in the test counter after slot handoff. [PR #8](https://github.com/MuBoori/DuneSprout/pull/8)
+counts socket lifetimes through close. Both platforms passed the stricter
+five-connection test in development and release. The listener is unchanged.
+
+On 1 January the active rulesets for main required only the no-reply check.
+The [merge protection exercise](../continuous-integration.md#verify-merge-protection)
+remains open. This record predates automatic PR matrix runs.
+
+## Previous CI revision
 
 [Main at bba3bac](https://github.com/MuBoori/DuneSprout/commit/bba3bac20ee41cbb4fbaf939dab0e8fb25cf3bfd)
 passed the [post-merge Linux and macOS matrix](https://github.com/MuBoori/DuneSprout/actions/runs/53041213572)

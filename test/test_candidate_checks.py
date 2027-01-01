@@ -193,6 +193,9 @@ class Candidate(unittest.TestCase):
         self.assertEqual(len(self.check()), 2)
 
     def test_wrong_run(self):
+        for event in ("pull_request", "merge_group"):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                gate["verify"](SHA, self.source, 1, dict(self.run, event=event), self.page)
         for key, value in [("id", 2), ("head_sha", "b" * 40), ("path", "ci.yml"),
                            ("head_repository", {"full_name": "other/fork"}),
                            ("status", "queued"), ("conclusion", "cancelled")]:

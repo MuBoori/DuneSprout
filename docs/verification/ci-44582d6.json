@@ -1,0 +1,188 @@
+{
+    "checks": {
+        "Clean Linux install": {
+            "attempt": 1,
+            "job_id": 164603081224,
+            "run_id": 53155177761,
+            "url": "https://github.com/MuBoori/DuneSprout/actions/runs/53155177761/job/164603081224"
+        },
+        "check (macos-latest)": {
+            "attempt": 1,
+            "job_id": 164602745072,
+            "run_id": 53155074290,
+            "url": "https://github.com/MuBoori/DuneSprout/actions/runs/53155074290/job/164602745072"
+        },
+        "check (ubuntu-latest)": {
+            "attempt": 1,
+            "job_id": 164602745342,
+            "run_id": 53155074290,
+            "url": "https://github.com/MuBoori/DuneSprout/actions/runs/53155074290/job/164602745342"
+        }
+    },
+    "controlled_admission": {
+        "check (macos-latest)": {
+            "dev": {
+                "helpers": 14,
+                "peak": 2,
+                "reads": 3
+            },
+            "release": {
+                "helpers": 14,
+                "peak": 2,
+                "reads": 3
+            }
+        },
+        "check (ubuntu-latest)": {
+            "dev": {
+                "helpers": 14,
+                "peak": 2,
+                "reads": 3
+            },
+            "release": {
+                "helpers": 14,
+                "peak": 2,
+                "reads": 3
+            }
+        }
+    },
+    "linux_install_sha256": {
+        "bin/dsprout": "7a01063383e650c9299f6ee2f932f965b36b718e8ca839c43ec7771ce981b111",
+        "bin/framework-demo": "673a33575b021e4f007cb52bb6367c2b9ca37d32463de7ea37f55d65a2a9db22",
+        "bin/framework-new": "7a01063383e650c9299f6ee2f932f965b36b718e8ca839c43ec7771ce981b111",
+        "installed.json": "e17a0541eec09ff6574467df32764ce2a05399e870c6dad76ef22fee19c68669",
+        "native.cdx.json": "17784bb674d299e2c4b2d17c6bdd6265e8360d4a36a922ffd69790a9dd76baaa",
+        "opam.txt": "f09d5aa24e660fb576f7804f320d2d18b198496ac75edbf56a071dd5f2ff8d9c"
+    },
+    "linux_recovery": {
+        "dev": {
+            "denied_disabled_logins": 1,
+            "denied_session_replays": 3,
+            "final_effects": 2,
+            "final_receipts": 2,
+            "manifest": "3137d0d3a30ffd8400939e96b265ee54df1e19ef279a4e0550eaf08354d66632",
+            "private_submission": {
+                "deferred_rejections": 1,
+                "effects": 1,
+                "jobs": 1,
+                "lost_acknowledgements": 1,
+                "receipts": 1
+            },
+            "rejected_access_changes": 14,
+            "rejected_account_changes": 9,
+            "restore_and_replay_seconds": 28.793,
+            "restored_counts": {
+                "effects": 1,
+                "framework_internal.framework_migrations": 4,
+                "fw_accounts": 2,
+                "fw_jobs": 2,
+                "fw_native_items": 2,
+                "fw_native_receipts": 1,
+                "fw_owner_notes": 2
+            },
+            "workflow_edit": {
+                "denied_unchanged_posts": 1,
+                "receipts": 1,
+                "withheld_forms": 1
+            }
+        },
+        "release": {
+            "denied_disabled_logins": 1,
+            "denied_session_replays": 3,
+            "final_effects": 2,
+            "final_receipts": 2,
+            "manifest": "3137d0d3a30ffd8400939e96b265ee54df1e19ef279a4e0550eaf08354d66632",
+            "private_submission": {
+                "deferred_rejections": 1,
+                "effects": 1,
+                "jobs": 1,
+                "lost_acknowledgements": 1,
+                "receipts": 1
+            },
+            "rejected_access_changes": 14,
+            "rejected_account_changes": 9,
+            "restore_and_replay_seconds": 28.787,
+            "restored_counts": {
+                "effects": 1,
+                "framework_internal.framework_migrations": 4,
+                "fw_accounts": 2,
+                "fw_jobs": 2,
+                "fw_native_items": 2,
+                "fw_native_receipts": 1,
+                "fw_owner_notes": 2
+            },
+            "workflow_edit": {
+                "denied_unchanged_posts": 1,
+                "receipts": 1,
+                "withheld_forms": 1
+            }
+        }
+    },
+    "native_image_sha256": {
+        "Clean Linux install": {
+            "installed": {
+                "bin/framework-demo": "673a33575b021e4f007cb52bb6367c2b9ca37d32463de7ea37f55d65a2a9db22",
+                "libargon2": "54d2354c4bcee61f49e8d56093014f93e2eaf760fe49affd7babb5908fd95f47",
+                "libcrypto": "8bd7fd086403cf558001dc8c22b56de5cce3611e4d45bf0cdd48db5f0ddbbcac",
+                "libpq": "0bc5e658932b4ecaea92723e120048dc53ddc1a8284b528227c1d9683316e526",
+                "native.cdx.json": "17784bb674d299e2c4b2d17c6bdd6265e8360d4a36a922ffd69790a9dd76baaa"
+            }
+        },
+        "check (macos-latest)": {
+            "dev": {
+                "bin/framework-demo": "bef11b01100a2c4f7ac854daed033460684c01ffc4787b2b6c79e5608070a305",
+                "libargon2": "e0cf16372d3596a21dcb583ad3ad45280c8fc4a78c80c873ec0c7327d46831d8",
+                "libcrypto": "b18a8ea7610184704384a3e72e1b4d812b09abbfbb6fe37b6bf8c59d18cedcf2",
+                "libpq": "588e1ae97ce8058e2c6456efd13f613319ccad58d47dd4a6b3a8f89857a1170e",
+                "native.cdx.json": "80e4be2c109086cad5dabeffe23d3858394f83857defc2636e7f222d1cec9974"
+            },
+            "release": {
+                "bin/framework-demo": "aa2bd8f452b12c44e76f558a4eb6a13f6ebfab13d71b6a05f9916495b13bbf58",
+                "libargon2": "e0cf16372d3596a21dcb583ad3ad45280c8fc4a78c80c873ec0c7327d46831d8",
+                "libcrypto": "b18a8ea7610184704384a3e72e1b4d812b09abbfbb6fe37b6bf8c59d18cedcf2",
+                "libpq": "588e1ae97ce8058e2c6456efd13f613319ccad58d47dd4a6b3a8f89857a1170e",
+                "native.cdx.json": "80e4be2c109086cad5dabeffe23d3858394f83857defc2636e7f222d1cec9974"
+            }
+        },
+        "check (ubuntu-latest)": {
+            "dev": {
+                "bin/framework-demo": "36b296647c870c96aa78e1fa32725eadc08f8661b25c5b89d1f7c04965a267a5",
+                "libargon2": "c969ba437e866e17b4942a538e9673293246d7b74f3d175dbf78a200140bf00e",
+                "libcrypto": "36aca6cc6263a582a5a0a474c6c0795c90b5b8e8f9951403a22801104ba2f373",
+                "libpq": "3fe074678802529a94f3a293e8d6c8a57224848c6e8db45176ca48d21e0cacb8",
+                "native.cdx.json": "3838c5c4f6519ca9e81fea2ef1dc48332fed7f96d1db5699012e5a0551ea8035"
+            },
+            "release": {
+                "bin/framework-demo": "ac00ae37f2eabf640c52c0eddcb3aa5977c18e4828579ce11ac2b09707409464",
+                "libargon2": "c969ba437e866e17b4942a538e9673293246d7b74f3d175dbf78a200140bf00e",
+                "libcrypto": "36aca6cc6263a582a5a0a474c6c0795c90b5b8e8f9951403a22801104ba2f373",
+                "libpq": "3fe074678802529a94f3a293e8d6c8a57224848c6e8db45176ca48d21e0cacb8",
+                "native.cdx.json": "3838c5c4f6519ca9e81fea2ef1dc48332fed7f96d1db5699012e5a0551ea8035"
+            }
+        }
+    },
+    "opam_audits": {
+        "Clean Linux install": {
+            "advisory_revision": "48d62d945b90bce5cb460ba2e4360bef22377873",
+            "installed_sha256": "f09d5aa24e660fb576f7804f320d2d18b198496ac75edbf56a071dd5f2ff8d9c",
+            "packages": 121,
+            "upstream_sha256": "4db1d30a29c2acfbb2dd8da35d16180100b0217a01b8c965058b430ad08aa3a5"
+        },
+        "check (macos-latest)": {
+            "advisory_revision": "48d62d945b90bce5cb460ba2e4360bef22377873",
+            "installed_sha256": "f72237bf1697f091b977908a316767463d5019d87c960e12370c496555df15ca",
+            "packages": 125,
+            "upstream_sha256": "e9ff752ac4271e3f0e81bd3ee524eb59335aab4e8bd7ea36171e4c861956feb9"
+        },
+        "check (ubuntu-latest)": {
+            "advisory_revision": "48d62d945b90bce5cb460ba2e4360bef22377873",
+            "installed_sha256": "1013e7e1a5a512b4484e9ad29568d2eb92df897b190408b85be9c14c1b760d4b",
+            "packages": 126,
+            "upstream_sha256": "6cdfeb4f81555143b6cdda1ed7333bafd2285b2acec8d1baca6b4310c578799a"
+        }
+    },
+    "postgresql": "15.20",
+    "repository": "MuBoori/DuneSprout",
+    "revision": "44582d6e14123ca63a5023481b7d24b65ca3966e",
+    "schema_version": 1,
+    "source_tar_sha256": "edb00be2a91171a13df4686a5e34de09f8dbfa8a6fb38206cce13dc2bb4b7e6f"
+}

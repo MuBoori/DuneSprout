@@ -2,6 +2,14 @@
 
 ## Pull requests
 
+[Framework checks](../.github/workflows/ci.yml) runs the full Linux and
+macOS matrix for PRs into `main` and for merge groups. Each platform builds
+and tests development and release. Updates to a PR cancel its superseded
+matrix run. Pushes and manual runs keep separate concurrency groups.
+These checks use GitHub-hosted runners with read-only repository contents.
+Review fork changes to workflows, build scripts and dependencies before
+approving a run. Keep credentials and deployment environments out of PR jobs.
+
 [Clean Linux install](../.github/workflows/pull-request.yml) runs on pull
 requests into main, merge queue checks and manual dispatch. The job checks
 the candidate commit selected by GitHub, which can be a synthetic merge.
@@ -102,25 +110,63 @@ profile and five SHA-256 digests in order for the demo, native inventory,
 libcrypto, libpq and libargon2. Only the demo digest may vary between
 profiles in a job. Each job has its own installation.
 
-[Framework checks](../.github/workflows/ci.yml) runs on pushes to main,
+[Framework checks](../.github/workflows/ci.yml) also runs on pushes to main,
 version tags matching `v*` and manual dispatch. It retains the Linux and
 macOS matrix, advisory and dependency checks, installed consumers, native
 transport checks and both forced test suites. Run it manually on the trusted
 candidate before tagging. A tag run by itself cannot prevent tag creation.
 
-Repository administrators must separately require **Clean Linux install**
-and review on main. Before relying on protection, verify a successful run
-and a deliberate failure on a throwaway branch, confirm the failure blocks
-merging, then record both run links and the tested commit. Check token
-permissions and fork approval settings on each destination repository.
-A skipped or unstarted job is missing evidence. No workflow here publishes
-packages, changes visibility or configures branch protection.
+## Verify merge protection
+
+Triggering CI does not configure a merge requirement. First observe all four
+job names on a PR targeting `main`. For this repository the proposed ruleset
+requires the following checks from the GitHub Actions app, an up-to-date
+branch and at least one approving review.
+
+- `GitHub no-reply emails`
+- `Clean Linux install`
+- `check (ubuntu-latest)`
+- `check (macos-latest)`
+
+Use a trusted checkout and an authenticated GitHub CLI to inspect the
+[active rulesets](https://docs.github.com/en/rest/repos/rules#get-rules-for-a-branch)
+on `MuBoori/DuneSprout`. The command reads metadata only. It exits nonzero
+if any proposed requirement is missing or the query fails.
+
+```sh
+python3 -IB scripts/ci/merge_rules.py
+```
+
+This checks rulesets only. Inspect classic branch protection, bypass actors,
+fork approval settings and the workflows themselves separately. The app ID
+does not identify a particular workflow. Review changes to check names,
+triggers, permissions and skipped steps. See GitHub's
+[required check guidance](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+
+With separate authorization, a repository administrator can apply the rules
+after confirming another eligible reviewer is available. Then use a disposable
+PR to verify enforcement without merging it.
+
+1. Record the base, head, test merge and passing job URLs. Confirm the checks
+   are required and missing approval prevents merging.
+2. Introduce a failing test in the disposable branch. Keep the workflow and
+   rules unchanged. Obtain review for the drill and verify that the failed
+   required job blocks merging even after other requirements are met.
+3. Revert the test on the same branch. Record the new SHA, successful jobs,
+   approvals and eligibility to merge. Close the PR without merging.
+   Keep both outcomes and the ruleset observation with the candidate record.
+
+Never accept a skipped or unstarted job as release evidence. These workflows
+do not publish packages, change visibility or configure branch protection.
 
 ## Collect evidence for one revision
 
-Dispatch both workflows on a reviewed candidate ref. Use the full commit ID
-and numeric Actions run IDs from the run URLs. From a clone containing that
-commit, run the following with Python 3.12 or later and GitHub CLI.
+Use the full matrix from a push to main or dispatch it on a reviewed ref.
+Dispatch the clean install separately on that exact revision. Runs for PRs
+and merge groups may use a synthetic merge and cannot qualify the release.
+Use the full commit ID and numeric Actions run IDs from the run URLs.
+Run the checker in a clone containing that commit with Python 3.12 or
+later and GitHub CLI.
 
 ```sh
 python3 -I scripts/ci/candidate_checks.py "$REVISION" \
