@@ -39,14 +39,15 @@ let whole read =
   let version = Int64.to_int (String.get_int64_le read 0) in
   if version > 0 && String.equal read (Bytes.unsafe_to_string (contents version)) then Some version else None
 
-(* Shared by the two processes: the number of changes, whether to stop, and the first gap: 1 when the first action was
+(* Shared by the two processes: the number of changes, how many the reader has
+   allowed, and the first gap: 1 when the first action was
    done and nothing was published after it, 2 when the reader has looked. *)
 let shared path =
   let fd = Unix.openfile path [Unix.O_RDWR; Unix.O_CLOEXEC] 0 in
   Fun.protect ~finally:(fun () -> Unix.close fd) (fun () ->
     Bigarray.array1_of_genarray (Unix.map_file fd Bigarray.int Bigarray.c_layout true [|3|]))
 
-let change directory kind state =
+let change directory kind state changes =
   let there = Filename.concat directory in
   let publish version =
     let fd = Unix.openfile (there "spare") [Unix.O_WRONLY; Unix.O_CREAT; Unix.O_EXCL] 0o600 in
@@ -55,7 +56,10 @@ let change directory kind state =
     Unix.close fd;
     Unix.rename (there "spare") (there "object") in
   publish 1;
-  while state.{1} = 0 do
+  for index = 1 to changes do
+    (* Wait only with a whole version in place. The reader needs a published
+       name to make progress, even in the move and remove cases. *)
+    while index > 1 && state.{1} < index do Unix.sleepf 0.001 done;
     (match kind with
      | "replace" -> ()
      | "move" -> Unix.rename (there "object") (there "moved")
@@ -64,8 +68,8 @@ let change directory kind state =
     if state.{2} = 0 then (
       state.{2} <- 1;
       while state.{2} = 1 do Unix.sleepf 0.001 done);
-    publish (state.{0} + 2);
-    state.{0} <- state.{0} + 1
+    publish (index + 1);
+    state.{0} <- index
   done
 
 (* Ends when it has made [reads] reads that found the name, and has read what was there after [changes] changes. A version
@@ -82,8 +86,13 @@ let read_beside store state reads changes =
         | Error S.Not_found -> "gap 0 "
         | _ -> failwith "neither the first version nor an absent name in the first gap");
       state.{2} <- 2;
-      while !good + !mixed + !stale + !forbidden + !unavailable + !other < reads
+      let completed () = !good + !mixed + !stale + !forbidden + !unavailable + !other in
+      (* The final rename can be seen before the writer records its count. *)
+      while completed () < reads || state.{0} < changes
             || (!last <= changes && !stale = 0) do
+        (* Keep a burst of writes ahead of the reader without allowing a fast
+           writer to rewrite the file indefinitely while the reader is offloaded. *)
+        state.{1} <- min changes (32 + completed () * changes / reads);
         let before = state.{0} in
         let result = S.read caller key in
         if state.{0} <> before then incr beside;
@@ -98,7 +107,6 @@ let read_beside store state reads changes =
         | Error S.Unavailable -> incr unavailable
         | Error _ -> incr other
       done)));
-  state.{1} <- 1;
   Printf.printf "good %d mixed %d stale %d absent %d forbidden %d unavailable %d other %d beside %d changes %d last %d\n"
     !good !mixed !stale !absent !forbidden !unavailable !other !beside state.{0} !last
 
@@ -106,7 +114,7 @@ let () =
   ignore (Unix.alarm 240);
   match Array.to_list Sys.argv with
   | [_; "once"; store; limit] -> read_once store (int_of_string limit)
-  | [_; "change"; directory; kind; state] -> change directory kind (shared state)
+  | [_; "change"; directory; kind; state; changes] -> change directory kind (shared state) (int_of_string changes)
   | [_; "beside"; store; state; reads; changes] ->
       let state = shared state in
       Eio_main.run (fun _ -> read_beside store state (int_of_string reads) (int_of_string changes))
