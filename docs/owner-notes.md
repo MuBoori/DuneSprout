@@ -15,6 +15,11 @@ trailing space, before writing. The update and delete selectors must be
 canonical positive decimal 64-bit integers. Ownership comes from the
 session. Delete uses the compact form, as it needs only the selectors.
 
+The last valid update advances the revision to `9223372036854775807`.
+The page then shows the escaped note as read-only and keeps Delete.
+The same successor check controls the Save form and the update operation.
+A direct update at that revision returns 403 and leaves the row unchanged.
+
 Check the update declaration offline with the installed CLI.
 
 ```sh

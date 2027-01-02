@@ -24,6 +24,10 @@ let key ~id ~revision = match positive id,positive revision with
   | Some id,Some revision -> Some {id;revision}
   | _ -> None
 
+let next_revision revision =
+  if revision < Int64.max_int then Some (Int64.succ revision) else None
+let can_update (note : note) = Option.is_some (next_revision note.revision)
+
 let table = Q.table "fw_owner_notes"
 let n = S.int64
 let text = S.text ~max_bytes:max_body_bytes ()
@@ -73,9 +77,9 @@ let changed = function
   | 1 -> Ok ()
   | _ -> Error Error.Invalid_data
 let update ~pool grant key (Body body) = operation ~pool grant (fun access owner ->
-  if key.revision = Int64.max_int then Error Error.Not_found
-  else
-    let next = Int64.succ key.revision in
+  match next_revision key.revision with
+  | None -> Error Error.Not_found
+  | Some next ->
     let* rows = W.exec access replace (owner,(key.id,(key.revision,(next,body)))) in
     changed rows)
 let remove ~pool grant key = operation ~pool grant (fun access owner ->

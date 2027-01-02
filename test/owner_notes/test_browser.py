@@ -250,6 +250,24 @@ with wire.server(*listener_args, env=env, exe=executable) as port:
         assert int(latest["revision"]) == int(expected_revision) + 1
         hops, body = second.navigate(origin+page)
         assert statuses(hops) == [200] and b"second private note" in body and winner.encode() not in body
+        # Move only the winner to its last editable revision in this owned cluster.
+        catalog.psql("MIGRATION", "UPDATE fw_owner_notes SET revision=9223372036854775806 WHERE revision=3")
+        hops, _ = first.navigate(origin+page)
+        assert statuses(hops) == [200]
+        penultimate, = forms(first, page+"/update")
+        assert penultimate["revision"] == "9223372036854775806"
+        hops, body = submit(first, page+"/update", body=first_note)
+        assert statuses(hops) == [303,200] and b"&lt;b&gt;first private note&lt;/b&gt;" in body
+        assert b"<b>first private note</b>" not in body
+        assert not forms(first, page+"/update"), "exhausted revision still offers Save"
+        last = "9223372036854775807"
+        delete, = forms(first, page+"/delete")
+        assert (delete["id"], delete["revision"]) == (first_id, last)
+        assert post("update", first_pair, id=first_id, revision=last, body="overflow")[0] == 403
+        assert post("delete", second_pair, id=first_id, revision=last)[0] == 403
+        assert catalog.psql("MIGRATION", "SELECT body FROM fw_owner_notes WHERE revision=9223372036854775807") == first_note
+        hops, body = second.navigate(origin+page)
+        assert statuses(hops) == [200] and b"first private note" not in body
         assert statuses(submit(first, page+"/delete")[0]) == [303,200]
         output = catalog.psql("MIGRATION", "SELECT body FROM fw_owner_notes ORDER BY id")
         assert output == "second private note"
@@ -263,6 +281,23 @@ with wire.server(*listener_args, env=env, exe=executable) as port:
         assert sorted(outcomes) == [303,409]
         assert post("create", second_pair, body="separate quota")[0] == 303
         assert catalog.psql("MIGRATION", "SELECT count(*) FROM fw_owner_notes GROUP BY owner_id ORDER BY count(*)") == "1\n10"
+        # At capacity, a mix of read-only and editable notes keeps each delete
+        # button bound to its own row. The other account stays editable.
+        catalog.psql("MIGRATION", "UPDATE fw_owner_notes SET revision=9223372036854775807 "
+                     "WHERE body IN ('bounded note 0','bounded note 2')")
+        hops, body = first.navigate(origin+page)
+        assert statuses(hops) == [200]
+        assert body.index(b"bounded note 0") < body.index(b"bounded note 2")
+        assert len(forms(first, page+"/update")) == 8
+        deletes = forms(first, page+"/delete")
+        assert len(deletes) == 10
+        assert [i for i, f in enumerate(deletes) if f["revision"] == last] == [0, 2]
+        assert b"Delete read-only note 1" in body and b"Delete read-only note 2" in body
+        assert statuses(submit(first, page+"/delete")[0]) == [303,200]
+        assert catalog.psql("MIGRATION", "SELECT body FROM fw_owner_notes WHERE revision=9223372036854775807") == "bounded note 2"
+        second.navigate(origin+page)
+        other, = forms(second, page+"/update")
+        assert other["body"] == "separate quota"
         first.navigate(origin+"/account")
         assert statuses(first.submit()[0]) == [303,303,200]
         assert wire.request(port, "GET", page, pair=first_pair)[0] == 403

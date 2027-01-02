@@ -4,22 +4,29 @@ module V = Framework_core.Validation
 module E = Framework_core.Recipient_form.Extended
 
 let render ~pool grant form =
-  let note_actions (note:N.note) =
-    let* id = hidden "id" note.id in
-    let* revision = hidden "revision" note.revision in
-    let* body = fixed (F.text ~name:"body" ~label:"Note" ~value:note.body ()) in
-    let* update = form "update" "Save note" [id;revision;body] in
-    let* delete = form "delete" "Delete note" [id;revision] in
-    Ok [update;delete] in
   let* notes = terminal (N.list ~pool grant) in
   let* body = text "body" "New note" in
   let* create = form "create" "Add note" [body] in
-  let rec actions acc = function
-    | [] -> Ok (List.rev acc |> List.concat)
-    | note :: rest -> let* forms = note_actions note in actions (forms::acc) rest in
-  let* edits = actions [] notes in
-  let paragraphs = if notes = [] then ["No notes."] else [] in
-  Ok (paragraphs,create::edits)
+  let rec actions readonly acc = function
+    | [] ->
+        let paragraphs = match notes,readonly with
+          | [],_ -> ["No notes."]
+          | _,[] -> []
+          | _ -> "Read-only notes, listed from 1" :: List.rev readonly in
+        Ok (paragraphs, List.rev acc)
+    | (note:N.note) :: rest ->
+        let* id = hidden "id" note.id in
+        let* revision = hidden "revision" note.revision in
+        if N.can_update note then
+          let* body = fixed (F.text ~name:"body" ~label:"Note" ~value:note.body ()) in
+          let* update = form "update" "Save note" [id;revision;body] in
+          let* delete = form "delete" "Delete note" [id;revision] in
+          actions readonly (delete::update::acc) rest
+        else
+          let label = Printf.sprintf "Delete read-only note %d" (List.length readonly + 1) in
+          let* delete = form "delete" label [id;revision] in
+          actions (note.body::readonly) (delete::acc) rest in
+  actions [] [create] notes
 
 let build_routes read_admission ~pool ~select ~with_frame ~current =
   let digits = 19 in

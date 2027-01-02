@@ -37,6 +37,16 @@ with tempfile.TemporaryDirectory() as directory:
         raise AssertionError("missing example rule")
     probe = """
 let () =
+  let check revision expected =
+    let state : Rule.state = {id=1L; revision; status=Duplicate} in
+    let writes = ref 0 in
+    let offered = buttons ~form:(fun a _ -> a) state in
+    let result = submit ~load:(fun _ -> Ok (Some state)) ~write:(fun _ -> incr writes; Ok ())
+        ~target:(Rule.target state) ~action:Rule.Reopen in
+    if expected then assert (offered = [Rule.Reopen] && result = Ok () && !writes = 1)
+    else assert (offered = [] && result = Error `Denied && !writes = 0) in
+  check (Int64.pred Int64.max_int) true;
+  check Int64.max_int false;
   let t : Rule.state = {id=1L; revision=2L; status=Open} in
   let page = buttons ~form:(fun a _ -> a) t in
   let post a = submit ~load:(fun _ -> Ok (Some t)) ~write:(fun _ -> Ok ())
