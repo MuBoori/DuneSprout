@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
 gate = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/ci/candidate_checks.py"))
 SHA = "a" * 40
@@ -205,6 +206,67 @@ def record(source, names):
         jobs.append(dict(id=100 + index, run_id=1, run_attempt=index, head_sha=SHA,
                          name=name, status="completed", conclusion="success", steps=steps))
     return run, dict(total_count=len(jobs), jobs=jobs)
+
+
+class RepeatInstall(unittest.TestCase):
+    notices = {"DuneSprout-Apache-2.0.txt": "4"*64, "DuneSprout.md": "5"*64}
+    log = "\n".join([
+        '##[group]Run archive="$RUNNER_TEMP/framework.tar"', "##[endgroup]",
+        SHA, "0"*64 + "  /runner/temp/framework.tar",
+        '##[group]Run python3 -I scripts/ci/install_inventory.py summary "$RUNNER_TEMP/inventory"',
+        "##[endgroup]", "linux-install-v3 " + " ".join(c*64 for c in "abadef"),
+        "opam-audit-v1 121 " + "f"*64 + " " + "c"*64 + " " + "7"*40,
+        "native-images-v1 linux installed " + " ".join(c*64 for c in "be123"),
+        "starter-notices-v1 " + "4"*64 + " " + "5"*64, "",
+    ]).encode()
+
+    def setUp(self):
+        self.run, self.page = record("pull-request.yml", [gate["INSTALL"]])
+        self.run["id"] = 2
+        self.job = self.page["jobs"][0]
+        self.job.update(id=202, run_id=2)
+
+    def compare(self, second=None, run_id=2):
+        def api(path):
+            return {"2": self.run, "2/jobs?filter=latest&per_page=100": self.page}[path]
+
+        def job_log(job_id, limit):
+            self.assertEqual(limit, 4)
+            return {101: self.log, 202: self.log if second is None else second}[job_id]
+
+        collect = gate["collect_installs"]
+        with patch.dict(collect.__globals__, api=api, job_log=job_log):
+            return collect(SHA, "0"*64, self.notices, dict(run_id=1, job_id=101), run_id)
+
+    def test_single_run_has_no_repeat_evidence(self):
+        self.assertEqual(self.compare(run_id=None), (gate["verify_inventory_log"](self.log, self.notices), {}))
+
+    def test_records_distinct_job_and_both_advisory_snapshots(self):
+        (_, audit, _), extra = self.compare(self.log.replace(b"7"*40, b"8"*40))
+        repeat = extra["linux_install_repeat"]
+        self.assertEqual((repeat["run_id"], repeat["job_id"], repeat["attempt"]), (2, 202, 1))
+        self.assertEqual(audit["advisory_revision"], "7"*40)
+        self.assertEqual(repeat["advisory_revision"], "8"*40)
+
+    def test_no_reuse_or_substitution(self):
+        for run_id in (0, 1, -1):
+            with self.assertRaises(ValueError):
+                self.compare(run_id=run_id)
+        for target, change in ((self.job, dict(id=101)), (self.job, dict(steps=self.job["steps"][:-1])),
+                               (self.run, dict(event="pull_request")), (self.run, dict(head_sha="d"*40)),
+                               (self.job, dict(conclusion="failure"))):
+            with patch.dict(target, change), self.assertRaises(ValueError):
+                self.compare()
+
+    def test_checks_archive_notices_packages_and_every_image(self):
+        for old in [SHA, "121", *[c*64 for c in "abcdef012345"]]:
+            with self.subTest(field=old), self.assertRaises(ValueError):
+                self.compare(self.log.replace(old.encode(), b"9"*len(old), 1 if old == SHA else -1))
+
+    def test_reports_changed_fields_without_printing_log_data(self):
+        changed = self.log.replace(b"d"*64, b"9"*64).replace(b"3"*64, b"8"*64)
+        with self.assertRaisesRegex(ValueError, "^clean Linux installations differ in installed.json, libargon2$"):
+            self.compare(changed + b"private log line\n")
 
 
 class Candidate(unittest.TestCase):

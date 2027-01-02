@@ -134,6 +134,12 @@ def api(path):
     return json.loads(result.stdout)
 
 
+def verified_jobs(revision, workflow, run_id):
+    run = api(str(run_id))
+    jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
+    return verify(revision, workflow, run_id, run, jobs)
+
+
 def archive_hash(revision):
     env = dict(os.environ, GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1")
     with subprocess.Popen(["git", "archive", "--format=tar", revision], cwd=ROOT,
@@ -266,6 +272,30 @@ def verify_inventory_lines(lines, notices):
     return inventory, audit, images
 
 
+def collect_installs(revision, digest, notices, first, repeat_run):
+    def read(job):
+        log = job_log(job["job_id"], 4)
+        verify_source_log(log, revision, digest)
+        return verify_inventory_log(log, notices)
+
+    if repeat_run is None:
+        return read(first), {}
+    if repeat_run < 1 or repeat_run == first["run_id"]:
+        raise ValueError("comparison requires two distinct clean install runs")
+    repeat = verified_jobs(revision, "pull-request.yml", repeat_run)[INSTALL]
+    if first["job_id"] == repeat["job_id"]:
+        raise ValueError("comparison requires two distinct clean install jobs")
+    primary = read(first)
+    second = read(repeat)
+    # The advisory database may advance between dispatches. Preserve both
+    # revisions for review, while requiring identical package projections.
+    changed = {key for left, right in zip(primary, second, strict=True)
+               for key in left if key != "advisory_revision" and left[key] != right[key]}
+    if changed:
+        raise ValueError("clean Linux installations differ in " + ", ".join(sorted(changed)))
+    return primary, {"linux_install_repeat": {**repeat, "advisory_revision": second[1]["advisory_revision"]}}
+
+
 def candidate_file(revision, path):
     result = subprocess.run(
         ["git", "cat-file", "blob", revision + ":" + path],
@@ -371,6 +401,7 @@ def main():
     parser.add_argument("revision", help="full Git commit ID")
     parser.add_argument("--framework-run", type=int, required=True)
     parser.add_argument("--install-run", type=int, required=True)
+    parser.add_argument("--repeat-install-run", type=int, help="Compare a second clean dispatch on this commit")
     parser.add_argument("--privacy-run", type=int, required=True, help="Commit privacy run from a branch push")
     args = parser.parse_args()
     runs = {"ci.yml": args.framework_run, "pull-request.yml": args.install_run,
@@ -379,17 +410,14 @@ def main():
         parser.error("expected a full commit ID and positive run IDs")
     checks = {}
     for workflow, run_id in runs.items():
-        run = api(str(run_id))
-        jobs = api(f"{run_id}/jobs?filter=latest&per_page=100")
-        checks.update(verify(args.revision, workflow, run_id, run, jobs))
+        checks.update(verified_jobs(args.revision, workflow, run_id))
     digest = archive_hash(args.revision)
-    log = job_log(checks[INSTALL]["job_id"], 4)
-    verify_source_log(log, args.revision, digest)
     postgres = postgres_pin(args.revision)
     notices = {name: hashlib.sha256(candidate_file(args.revision, path)).hexdigest()
                for name, path in (("DuneSprout-Apache-2.0.txt", "LICENSE"),
                                   ("DuneSprout.md", "bin/scaffold_licensing.md"))}
-    inventory, install_audit, installed_images = verify_inventory_log(log, notices)
+    (inventory, install_audit, installed_images), extra = collect_installs(
+        args.revision, digest, notices, checks[INSTALL], args.repeat_install_run)
     native_images = {INSTALL: {"installed": installed_images}}
     audits = {INSTALL: install_audit}
     admission = {}
@@ -406,7 +434,7 @@ def main():
                       "native_image_sha256": native_images,
                       "linux_install_sha256": inventory, "opam_audits": audits,
                       "starter_notice_sha256": notices,
-                      "source_tar_sha256": digest, "checks": checks}, sort_keys=True))
+                      "source_tar_sha256": digest, "checks": checks, **extra}, sort_keys=True))
 
 
 if __name__ == "__main__":
