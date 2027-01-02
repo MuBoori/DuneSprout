@@ -149,16 +149,20 @@ def unpack(source, archive, stage):
     return stage / source.directory
 
 
-def run(directory, *args):
-    subprocess.run(args, cwd=directory, check=True)
+def run(directory, *args, env=None):
+    subprocess.run(args, cwd=directory, check=True, env=env)
 
 
 def build_openssl(source, prefix, image, jobs):
+    # mkbuildinf.pl embeds the clock unless given a source timestamp.
+    # Configure is extracted from the verified archive and is not patched.
+    epoch = int((source / "Configure").stat().st_mtime)
+    env = dict(os.environ, SOURCE_DATE_EPOCH=str(epoch), ZERO_AR_DATE="1")
     run(source, "perl", "Configure", f"--prefix={prefix}",
         f"--openssldir={prefix / 'ssl'}", "--libdir=lib",
-        "shared", "no-deprecated", "no-engine", "no-legacy")
-    run(source, "make", f"-j{jobs}")
-    run(source, "make", "install_sw", f"DESTDIR={image}")
+        "shared", "no-deprecated", "no-engine", "no-legacy", env=env)
+    run(source, "make", f"-j{jobs}", env=env)
+    run(source, "make", "install_sw", f"DESTDIR={image}", env=env)
 
 
 def add_libpq_runpath(pc, prefix):
@@ -197,6 +201,14 @@ def build_argon2(source, staged, pin, jobs):
         "MAKEOVERRIDES", "MFLAGS", "DESTDIR",
     }
     env = {key: value for key, value in os.environ.items() if key not in build_overrides}
+    # Pass this through the environment so the pinned Makefile can still
+    # append its C standard, reference implementation and threading flags.
+    # Make turns $$ into $ for the shell. Keep the path out of Make syntax.
+    env["CFLAGS"] = '-ffile-prefix-map="$$PWD"=.'
+    env["ZERO_AR_DATE"] = "1"
+    if sys.platform == "darwin":
+        # Apple's linker otherwise records paths to temporary object files.
+        env["LDFLAGS"] = "-Wl,-S"
     subprocess.run(["make", f"-j{jobs}", *options], cwd=source, env=env, check=True)
     # The pinned Makefile expands PREFIX/DESTDIR unquoted in shell recipes.
     # Keep both fixed and stage from the build's working directory.

@@ -33,6 +33,26 @@ filename `<commit>.patch` using the full commit IDs in the manifest.
 Pass that directory with `--source-dir` and use `--check-sources` to check
 all nine hashes without building. The live advisory check needs the network.
 
+## Comparing native builds
+
+Compare fresh builds at the same final prefix, with the same source inputs,
+toolchain, operating system and architecture. Use separate disposable
+builders. Retain the compiler and linker versions, native inventory and
+selected library digests from each build. Investigate any differences
+before approving a release artifact.
+
+OpenSSL uses the pinned archive's `Configure` modification time as
+`SOURCE_DATE_EPOCH`. Its reported build date therefore identifies a source
+timestamp. Record the actual build time and applied backports separately.
+The OpenSSL and Argon2 builds set `ZERO_AR_DATE` for archive tools that
+support it. Argon2 maps its temporary source path to `.` in compiled files.
+On macOS its linker omits the debug map to short-lived object files.
+
+These controls do not pin the host toolchain or establish reproducibility
+of a complete installation. Compare the [private Linux review copy](continuous-integration.md#compare-a-private-review-copy-with-the-hosted-installation)
+against independently collected evidence for the same commit. Never replace
+expected digests with those from a second build just to pass verification.
+
 ## Upgrade an existing checkout
 
 The installer refuses to overwrite a native prefix. Keep the previous
