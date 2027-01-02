@@ -106,7 +106,17 @@ def summary_lines(root, *, remeasure=False):
     if record != audit["receipt"](packages, revision):
         raise ValueError("switch inventory disagrees with advisory scans")
     images = runpy.run_path(str(Path(__file__).with_name("native_images.py")))
-    expected = images["receipt"]("linux", "installed", commands[1], native)
+    paths = None
+    if remeasure:
+        directory = root / "native"
+        names = images["IMAGES"]["linux"]
+        if (not stat.S_ISDIR(directory.lstat().st_mode)
+                or {path.name for path in directory.iterdir()} != set(names)):
+            raise ValueError("expected the three installed native images")
+        paths = [directory / name for name in names]
+        if not all(stat.S_ISREG(path.lstat().st_mode) for path in paths):
+            raise ValueError("expected regular native image files")
+    expected = images["receipt"]("linux", "installed", commands[1], native, paths=paths)
     if read_record(root / "native-images.txt", 512) != expected.encode("ascii"):
         raise ValueError("native images disagree with the installed demo or inventory")
     notices = read_record(root / "starter-notices.txt", 256)

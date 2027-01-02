@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 
@@ -121,8 +122,22 @@ def receipt(platform, profile, demo, data, *, paths=None):
                      *digests]) + "\n"
 
 
-def verify(exe, data, profile):
+def retain_images(directory, paths):
+    # Materialize the selected SONAMEs as independent files for offline review.
+    directory.mkdir(mode=0o700)
+    copies = []
+    for path in paths:
+        copy = directory / path.name
+        with path.open("rb") as source, copy.open("xb") as target:
+            shutil.copyfileobj(source, target, length=64 * 1024)
+        copies.append(copy)
+    return copies
+
+
+def verify(exe, data, profile, *, review_images=None):
     platform = sys.platform
+    if review_images is not None and (platform, profile) != ("linux", "installed"):
+        raise ImageError("review copies require an installed Linux demo")
     root = Path(os.environ["PG_BINDIR"]).resolve(strict=True).parents[1]
     expected = {}
     for variable, (directory, _), image in zip(
@@ -139,7 +154,11 @@ def verify(exe, data, profile):
     selected(probe(exe, platform), platform, expected)
     if demo != sha(exe):
         raise ImageError("demo changed during inspection")
-    return receipt(platform, profile, demo, data, paths=expected.values())
+    result = receipt(platform, profile, demo, data, paths=expected.values())
+    if review_images is not None:
+        copies = retain_images(review_images, expected.values())
+        receipt(platform, profile, demo, data, paths=copies)
+    return result
 
 
 if __name__ == "__main__":
@@ -147,9 +166,11 @@ if __name__ == "__main__":
     parser.add_argument("profile", choices=("dev", "release", "installed"))
     parser.add_argument("inventory", type=Path)
     parser.add_argument("--demo", type=Path, default=Path("_build/default/examples/demo/main.exe"))
+    parser.add_argument("--review-images", type=Path)
     args = parser.parse_args()
     try:
-        sys.stdout.write(verify(args.demo.resolve(strict=True), args.inventory.read_bytes(), args.profile))
+        sys.stdout.write(verify(args.demo.resolve(strict=True), args.inventory.read_bytes(), args.profile,
+                                review_images=args.review_images))
     except ImageError as error:
         sys.exit("Native image verification failed: " + str(error))
     except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError,

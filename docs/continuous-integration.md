@@ -277,9 +277,10 @@ They identify a development preview installation.
 Use a clean, trusted checkout of the reviewed revision. Save the successful
 `candidate_checks.py` JSON separately as `$CANDIDATE` and obtain the full
 commit ID independently. Never take either from the files being checked.
-The optional `review` target exports the same six records plus the tested
-framework installation in `prefix/`. This includes executables. Keep the
-output private and outside the checkout. Use a disposable Linux amd64 builder.
+The optional `review` target exports the six records, the tested framework
+installation in `prefix/` and the three selected shared libraries in `native/`.
+Keep this copy private and outside the checkout. Use a disposable Linux
+amd64 builder. The default `inventory` target exports only the six records.
 
 ```bash
 set -eo pipefail
@@ -297,8 +298,16 @@ Verify an isolated, read-only copy with no concurrent writers. The command
 reads the files without running installed programs. It recomputes the exact
 file inventory, checks the six records and compares the resulting hashes,
 package audit, native image report and starter notices with the clean Linux
-job for that revision. Directory metadata, ownership, timestamps and empty
-directories are outside the file inventory. A separate build may differ
+job for that revision. It also hashes the bytes of `libcrypto.so.3`,
+`libpq.so.5` and `libargon2.so.1` against the native inventory. The builder
+copies each link target as a regular file. A missing, changed, extra or
+linked entry in `native/` fails verification. Rebuild older review copies
+that lack this directory. Never fill it from the reviewer's system.
+
+The library check covers the selected files' contents. Loader paths and
+permissions on the deployed host need separate review. Directory metadata,
+ownership, timestamps and empty directories are outside the framework file
+inventory. A separate build may differ
 even at the same commit. Investigate a mismatch before proceeding. Keep
 the original CI record unchanged.
 

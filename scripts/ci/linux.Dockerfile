@@ -25,6 +25,7 @@ COPY --from=verified /home/ubuntu/inventory/starter-notices.txt /starter-notices
 # Explicit local review only. Never export the switch, source or runtime environment.
 FROM records AS review
 COPY --from=verified /home/ubuntu/prefix/ /prefix/
+COPY --from=verified /home/ubuntu/native/ /native/
 
 # The default and hosted target exports just the six evidence files.
 FROM records AS inventory

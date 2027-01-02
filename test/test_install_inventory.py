@@ -3,12 +3,14 @@ import contextlib
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts/ci"
 ROOT = SCRIPTS.parents[1]
@@ -77,6 +79,10 @@ class Inventory(unittest.TestCase):
         lines = self.record().encode().splitlines()
         self.prefix = self.prefix.rename(self.data / "prefix")
         self.binary = self.prefix / "bin/framework-new"
+        self.libraries = self.data / "native"
+        self.libraries.mkdir()
+        for name in images["IMAGES"]["linux"]:
+            (self.libraries / name).write_bytes(name.encode())
         inventory, audit, native = checks["verify_inventory_log"](
             InstallLog.header + InstallLog.end + b"\n".join(lines) + b"\n", DIGESTS)
         self.candidate = self.root / "candidate.json"
@@ -89,6 +95,83 @@ class Inventory(unittest.TestCase):
 
     def verify(self):
         self.script["verify"](self.data, self.candidate, self.revision)
+
+    def test_review_requires_each_native_library_and_no_unlisted_images(self):
+        self.review_fixture()
+        for path in sorted(self.libraries.iterdir()):
+            original = path.read_bytes()
+            path.write_bytes(original + b"changed")
+            with self.subTest(image=path.name), self.assertRaises(ValueError):
+                self.verify()
+            path.unlink()
+            with self.assertRaises(ValueError):
+                self.verify()
+            path.write_bytes(original)
+        self.verify()
+        (self.libraries / "unexpected.so").touch()
+        with self.assertRaises(ValueError):
+            self.verify()
+
+    def test_retained_images_copy_link_targets_and_refuse_reuse(self):
+        inputs = {}
+        for name in images["IMAGES"]["linux"]:
+            target = self.root / (name + ".real")
+            target.write_bytes(name.encode())
+            inputs[name] = self.root / name
+            inputs[name].symlink_to(target)
+        output = self.root / "private"
+        paths = images["retain_images"](output, inputs.values())
+        self.assertEqual([path.name for path in paths], list(inputs))
+        self.assertEqual(set(paths), set(output.iterdir()))
+        for path in paths:
+            self.assertFalse(path.is_symlink())
+            self.assertEqual(path.read_bytes(), path.name.encode())
+        with self.assertRaises(FileExistsError):
+            images["retain_images"](output, inputs.values())
+
+    def test_linux_export_verifies_copies_before_issuing_receipt(self):
+        # Synthetic loader output. Exercise actual inventories, hashes and file copies.
+        root = self.root.resolve()
+        pins, fixes = sbom.sources()
+        loader = []
+        for source, name in zip(pins, images["IMAGES"]["linux"], strict=True):
+            directory, library = sbom.LAYOUT[source.name]
+            lib = root / directory / "lib"
+            (lib / "pkgconfig").mkdir(parents=True)
+            version = sbom.identity(source, fixes)["version"]
+            (lib / "pkgconfig" / (library + ".pc")).write_text(f"Version: {version}\n")
+            (lib / name).write_bytes(name.encode())
+            (lib / (library + ".so")).symlink_to(name)
+            loader.append(f"{name} => {lib / name} (0x1234)")
+        (root / "install/bin").mkdir()
+        env = dict(FRAMEWORK_OPENSSL_PREFIX=str(root / "openssl"), PG_BINDIR=str(root / "install/bin"),
+                   FRAMEWORK_ARGON2_PREFIX=str(root / "argon2"))
+        verify = images["verify"]
+        with (patch.object(sys, "platform", "linux"), patch.dict(os.environ, env),
+              patch.dict(verify.__globals__, probe=lambda exe, platform: "\n".join(loader))):
+            data = images["encoded"](sbom.build(root))
+            actual = verify(self.binary, data, "installed", review_images=root / "review")
+            self.assertEqual(actual, verify(self.binary, data, "installed"))
+            with patch.object(images["shutil"], "copyfileobj", return_value=None):
+                with self.assertRaisesRegex(ValueError, "native image digest mismatch"):
+                    verify(self.binary, data, "installed", review_images=root / "incomplete")
+            with self.assertRaisesRegex(ValueError, "installed Linux demo"):
+                verify(self.binary, data, "dev", review_images=root / "wrong")
+            self.assertFalse((root / "wrong").exists())
+
+    def test_review_cannot_substitute_links_even_to_matching_library_bytes(self):
+        self.review_fixture()
+        library = self.libraries / "libpq.so.5"
+        outside = library.rename(self.root / "copy")
+        library.symlink_to(outside)
+        with self.assertRaises(ValueError):
+            self.verify()
+        library.unlink()
+        outside.rename(library)
+        moved = self.libraries.rename(self.root / "outside")
+        self.libraries.symlink_to(moved, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.verify()
 
     def test_remeasure_review_files_against_a_separate_candidate(self):
         self.review_fixture()

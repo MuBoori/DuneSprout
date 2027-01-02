@@ -81,6 +81,7 @@ if [[ ${1:-} == --inventory ]]; then
   cp starter-notices.txt "$source_root/../inventory/starter-notices.txt"
   python3 -IB "$source_root/scripts/ci/native_images.py" installed \
     "$source_root/../inventory/native.cdx.json" --demo "$prefix/bin/framework-demo" \
+    --review-images "$source_root/../native" \
     > "$source_root/../inventory/native-images.txt"
   python3 -I "$source_root/scripts/ci/install_inventory.py" inventory "$prefix" > "$source_root/../inventory/installed.json"
   # Only the isolated Linux build can retain a private review copy.
