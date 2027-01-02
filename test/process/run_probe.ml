@@ -37,7 +37,12 @@ module U = Yojson.Basic.Util
 
 external descriptor : int -> Unix.file_descr = "%identity"
 
-let say fields = print_endline (J.to_string (`Assoc fields))
+(* Observers can run on other domains. Keep each record, its newline and
+   the flush together so the reader always receives one object per line. *)
+let output_lock = Mutex.create ()
+let say fields =
+  let line = J.to_string (`Assoc fields) in
+  Mutex.protect output_lock (fun () -> print_endline line)
 let int name json = U.to_int (U.member name json)
 let string name json = U.to_string (U.member name json)
 let default value f json = if json = `Null then value else f json
