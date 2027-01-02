@@ -10,7 +10,14 @@ dune --version
 "$PG_BINDIR/postgres" --version
 dune build --root . --profile release @test/discovery @test/ci_smoke @install
 source_root=$PWD
-work=$(mktemp -d)
+if [[ ${1:-} == --inventory ]]; then
+  # This path is reserved for the fresh, unprivileged Linux build stage.
+  [[ $source_root == /home/ubuntu/src && $(uname -sm) == "Linux x86_64" && $EUID != 0 ]]
+  work=/home/ubuntu/install-check
+  mkdir -m 700 -- "$work"
+else
+  work=$(mktemp -d)
+fi
 trap 'rm -rf -- "$work"' EXIT
 prefix="$work/prefix"
 dune install --root . --profile release --prefix "$prefix"
@@ -77,7 +84,6 @@ python3 -IB "$source_root/scripts/ci/install_inventory.py" starters "$work" > st
 grep -Fq 'dsprout account:setup' setup.help
 python3 -B "$source_root/test/application_skeleton/test_dsprout.py"
 if [[ ${1:-} == --inventory ]]; then
-  [[ $source_root == /home/ubuntu/src && $(uname -sm) == "Linux x86_64" ]]
   cp starter-notices.txt "$source_root/../inventory/starter-notices.txt"
   python3 -IB "$source_root/scripts/ci/native_images.py" installed \
     "$source_root/../inventory/native.cdx.json" --demo "$prefix/bin/framework-demo" \

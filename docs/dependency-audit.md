@@ -48,6 +48,14 @@ The OpenSSL and Argon2 builds set `ZERO_AR_DATE` for archive tools that
 support it. Argon2 maps its temporary source path to `.` in compiled files.
 On macOS its linker omits the debug map to short-lived object files.
 
+PostgreSQL installs absolute source and build paths in the PGXS
+`Makefile.global`. Provisioning uses the freshly created, private
+`.provision-native.lock` directory for staging so those paths stay fixed
+across builds at the same destination. An existing lock stops provisioning.
+The clean Linux container also requires a fresh `/home/ubuntu/install-check`
+directory for the Dune installation. Ordinary local checks continue to use
+temporary directories.
+
 These controls do not pin the host toolchain or establish reproducibility
 of a complete installation. Compare the [private Linux review copy](continuous-integration.md#compare-a-private-review-copy-with-the-hosted-installation)
 against independently collected evidence for the same commit. Never replace

@@ -78,6 +78,34 @@ with tempfile.TemporaryDirectory(prefix="framework-provision-native-") as direct
 
     archive = native_dir / "phc-winner-argon2-20190702.tar.gz"
     archive.write_bytes(b"corrupt archive")
+    # PostgreSQL installs the absolute configure and build directories in PGXS.
+    # Exercise two attempts without building anything or fetching an archive.
+    install = helper["install"]
+    stages = []
+    def observe(pin, stage, source_dir):
+        assert stage.is_dir() and stage.stat().st_mode & 0o077 == 0
+        stages.append(stage)
+        (stage / "probe").touch(exist_ok=False)
+        raise InterruptedError("stop before download")
+
+    with patch.dict(install.__globals__, obtain_archive=observe):
+        for _ in range(2):
+            try:
+                install(native_dir, None, [object()], 1, False, fixes)
+            except InterruptedError:
+                assert not stages[-1].exists()
+            else:
+                raise AssertionError("injected interruption went missing")
+        assert stages[0] == stages[1], "random staging leaks into installed PGXS metadata"
+        lock = native_dir / ".provision-native.lock"
+        lock.symlink_to(outside, target_is_directory=True)
+        try:
+            install(native_dir, None, [object()], 1, False, fixes)
+        except FileExistsError:
+            assert lock.is_symlink() and len(stages) == 2
+        else:
+            raise AssertionError("existing staging lock was reused")
+        lock.unlink()
     for name in ("openssl", "install"):
         (native_dir / name).mkdir()
         (native_dir / name / "sentinel").write_text(name)

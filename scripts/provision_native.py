@@ -2,6 +2,7 @@
 """Build pinned OpenSSL, PostgreSQL and Argon2 into fresh workspace-local prefixes."""
 
 import argparse
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 import json
@@ -12,7 +13,6 @@ import shutil
 import subprocess
 import sys
 import tarfile
-import tempfile
 from urllib.parse import urlsplit
 
 
@@ -297,6 +297,19 @@ def activate(staged, prefixes):
         raise
 
 
+@contextmanager
+def native_stage(destination):
+    # PGXS records absolute build paths in its installed Makefile.global.
+    # Use the exclusive lock itself as a stable, private staging directory.
+    # Never reuse or clean up a pre-existing lock, even after a crash.
+    stage = destination / ".provision-native.lock"
+    stage.mkdir(mode=0o700)
+    try:
+        yield stage
+    finally:
+        shutil.rmtree(stage)
+
+
 def install(destination, source_dir, pins, jobs, argon2_only, fixes):
     if sys.platform not in ("darwin", "linux"):
         raise ValueError("native provisioning supports macOS and Linux")
@@ -306,30 +319,24 @@ def install(destination, source_dir, pins, jobs, argon2_only, fixes):
     if not destination.is_relative_to(DEFAULT_DESTINATION):
         raise ValueError("destination is outside the workspace native root")
     destination.mkdir(parents=True, exist_ok=True)
-    lock = destination / ".provision-native.lock"
-    lock.mkdir()
-    try:
+    with native_stage(destination) as stage:
         names = ("argon2",) if argon2_only else ("openssl", "install", "argon2")
         prefixes = [destination / name for name in names]
         require_new_prefixes(prefixes)
-        with tempfile.TemporaryDirectory(prefix=".native-stage-", dir=destination) as temporary:
-            stage = Path(temporary)
-            archives = [obtain_archive(pin, stage, source_dir) for pin in pins]
-            staged_sources = [unpack(pin, archive, stage) for pin, archive in zip(pins, archives, strict=True)]
-            image = stage / "image"
-            staged = [image / prefix.relative_to(prefix.anchor) for prefix in prefixes]
-            if not argon2_only:
-                patch_openssl(staged_sources[0], source_dir, fixes)
-                build_openssl(staged_sources[0], prefixes[0], image, jobs)
-                build_postgres(staged_sources[1], stage / "postgres-build", prefixes[1], image, jobs)
-                verify_images(*staged[:2], versions=[OPENSSL_BUILD, pins[1].version])
-            build_argon2(staged_sources[-1], staged[-1], pins[-1], jobs)
-            verify_argon2_image(staged[-1], pins[-1].version)
-            require_new_prefixes(prefixes)
-            activate(staged, prefixes)
+        archives = [obtain_archive(pin, stage, source_dir) for pin in pins]
+        staged_sources = [unpack(pin, archive, stage) for pin, archive in zip(pins, archives, strict=True)]
+        image = stage / "image"
+        staged = [image / prefix.relative_to(prefix.anchor) for prefix in prefixes]
+        if not argon2_only:
+            patch_openssl(staged_sources[0], source_dir, fixes)
+            build_openssl(staged_sources[0], prefixes[0], image, jobs)
+            build_postgres(staged_sources[1], stage / "postgres-build", prefixes[1], image, jobs)
+            verify_images(*staged[:2], versions=[OPENSSL_BUILD, pins[1].version])
+        build_argon2(staged_sources[-1], staged[-1], pins[-1], jobs)
+        verify_argon2_image(staged[-1], pins[-1].version)
+        require_new_prefixes(prefixes)
+        activate(staged, prefixes)
         print(f"Installed verified native dependencies under {destination}")
-    finally:
-        lock.rmdir()
 
 
 def main():

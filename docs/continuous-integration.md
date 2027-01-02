@@ -241,6 +241,17 @@ the report omits this field and gives no evidence of a repeated build.
 Matching installation digests do not verify a deployment artifact or its
 signed provenance.
 
+Manual clean installs also log `install-file-v1` diagnostics for up to
+12,000 files. Each line contains the inventory kind, the SHA-256 of a
+UTF-8 path and the SHA-256 of its file record. The `prefix` paths are
+relative to the Dune installation. The `native` paths start with the
+component name and a slash before the relative file name. Match keys
+against a private inventory with
+`python3 -I scripts/ci/install_inventory.py fingerprints "$INVENTORY"`.
+The output omits paths and contents. Predictable paths can still be
+identified by hashing them. These diagnostics never replace either full
+inventory digest.
+
 The checker requires a separate `opam_audits` record for each platform job
 and the clean container. For the container, the installed package digest
 must match the Linux installation inventory. Earlier six-digest summaries
