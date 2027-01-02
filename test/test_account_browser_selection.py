@@ -12,6 +12,41 @@ import test_account_browser as browser
 
 
 class BrowserCleanup(unittest.TestCase):
+    def test_recreated_profile_is_removed_before_interrupt_propagates(self):
+        with tempfile.TemporaryDirectory() as owner:
+            sentinel = Path(owner) / "unrelated"
+            sentinel.touch()
+            writes = []
+
+            def late_writer(_delay):
+                if not writes and not Path(root).exists():
+                    profile.mkdir(parents=True)
+                    (profile / "late-write").touch()
+                    writes.append(profile)
+
+            with patch.object(browser.time, "sleep", late_writer), self.assertRaises(SystemExit) as stopped:
+                with browser.chrome_directory(owner) as root:
+                    profile = Path(root) / "profile"
+                    profile.mkdir()
+                    browser.unwind_on_termination(None, None)
+            self.assertEqual(stopped.exception.code, 128 + browser.signal.SIGTERM)
+            self.assertEqual(writes, [profile])
+            self.assertEqual(list(Path(owner).iterdir()), [sentinel])
+
+    def test_persistent_recreation_after_success_is_bounded_and_fails(self):
+        remove = browser.shutil.rmtree
+        with tempfile.TemporaryDirectory() as owner:
+            def recreate(path):
+                remove(path)
+                (Path(path) / "profile").mkdir(parents=True)
+
+            with (patch.object(browser.shutil, "rmtree", side_effect=recreate) as deletion,
+                  patch.object(browser.time, "sleep"), self.assertRaises(OSError) as caught):
+                with browser.chrome_directory(owner):
+                    pass
+            self.assertEqual(caught.exception.errno, errno.ENOTEMPTY)
+            self.assertEqual(deletion.call_count, 6)
+
     def test_late_profile_write_is_removed_without_touching_a_sibling(self):
         remove = browser.shutil.rmtree
         with tempfile.TemporaryDirectory() as owner:

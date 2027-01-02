@@ -153,12 +153,17 @@ def chrome_directory(owner):
     try:
         yield root
     finally:
-        # A Chrome helper may finish a profile write after the main process
-        # is reaped. Bound retries to this fresh directory and this error.
+        # A late helper can race rmtree or recreate the profile just after
+        # it succeeds. Recheck only this private root before unwinding.
         for attempt in range(6):
             try:
                 shutil.rmtree(root)
-                break
+                time.sleep(0.05)
+                try:
+                    os.lstat(root)
+                except FileNotFoundError:
+                    break
+                raise OSError(errno.ENOTEMPTY, "Chrome recreated its fixture directory", root)
             except OSError as error:
                 if error.errno != errno.ENOTEMPTY or attempt == 5:
                     raise
