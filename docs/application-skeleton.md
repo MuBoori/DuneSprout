@@ -15,6 +15,12 @@ dsprout verify
 FRAMEWORK_ENV=development dsprout serve --port 8080
 ```
 
+Every starter includes the framework's [Apache 2.0 license](../LICENSE)
+and a [scope note](../bin/scaffold_licensing.md) under `LICENSES/`.
+Installing the generated package copies both to
+`share/APP_PACKAGE/LICENSES/`, outside the public asset directory.
+The generator leaves the choice of license for your own code to you.
+
 Preview returns every relative path and its exact content in lexical order.
 Both modes support the schema-version 1 JSON envelope. Argument parser errors,
 version and help use Cmdliner's ordinary output. The generator reserves the

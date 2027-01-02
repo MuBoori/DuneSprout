@@ -1,8 +1,8 @@
 """Reads beside changes of the name, and of the object itself (docs/local-storage.md).
 
 First one read for each gap between the look, the opening, the reads and the check at the end: reading_fault.c makes the
-change there. Then many reads beside a foreign process that replaces, moves or removes the name without a pause. These end
-by the numbers of reads and changes. Which gaps they meet depends on the machine; what is right does not.
+change there. Then many reads beside a foreign process that replaces, moves or removes the name in bounded bursts.
+Which gaps they meet depends on the machine. The number of changes and the required results do not.
 
     test_reading.py FIXTURE FAULT_SOURCE
 """
@@ -154,7 +154,8 @@ def beside(base, kind):
     store.mkdir(0o700)
     state.write_bytes(bytes(24))
     changer, reader = (subprocess.Popen([fixture, *command], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-                       for command in (("change", store, kind, state), ("beside", store, state, str(READS), str(CHANGES))))
+                       for command in (("change", store, kind, state, str(CHANGES)),
+                                       ("beside", store, state, str(READS), str(CHANGES))))
 
     def end(process, other):
         """Waits for one of the two. If it failed, the other one would wait for it in vain."""
@@ -186,7 +187,7 @@ def beside(base, kind):
     if counts["gap"] != (kind == "replace"):
         wrong["gap"] = counts["gap"]
     assert not wrong, f"{wrong} of {counts}"
-    assert counts["good"] >= READS and counts["last"] > CHANGES, counts
+    assert counts["good"] >= READS and counts["changes"] == CHANGES and counts["last"] == CHANGES + 1, counts
     left = {"object", "moved"} if kind == "move" else {"object"}
     assert {path.name for path in store.iterdir()} == left, "files left by the changing process"
     return counts

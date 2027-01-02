@@ -11,6 +11,7 @@ import time
 from unittest.mock import patch
 
 import check_restore
+import physical_backup
 from check_restore import PAGE, enroll, signin
 from test_native import HERE, ROOT, execute, repin
 from account_commit_gate import owned_gate
@@ -49,6 +50,14 @@ def private_to_owner(port, other):
     assert ("post", UPDATE) not in wire.Form(raw).forms
 
 
+def on_listener(scenario):
+    def run(app, first, second):
+        with check_restore.server(app) as port:
+            scenario(app, port, first, second)
+    return run
+
+
+@on_listener
 def exercise(app, port, first, second):
     owner = signin(port, *first)
     other = signin(port, *second)
@@ -117,6 +126,65 @@ def exercise(app, port, first, second):
     print("Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.")
 
 
+def physical(app, first, second):
+    exe = app / "_build/default/bootstrap/main.exe"
+    psql("MIGRATION", "GRANT UPDATE(review_job_id) ON fw_owner_notes TO framework_owner_notes")
+    with check_restore.server(app) as port:
+        owner = signin(port, *first)
+        wire.clean(wire.request(port, "POST", PAGE + "/create", pair=owner,
+                                form={"_token": owner["csrf"], "body": DRAFT}), 303, PAGE)
+        fields = dict(wire.Form(page(port, owner)).fields)
+        edit = dict(id=fields["id"], revision="1", _token=owner["csrf"], body=EDITS[1])
+    assert_rows(1, 0, 0, DRAFT)
+    assert check_restore.session_counts() == "1|1|1"
+    original = check_restore.snapshot(exe)
+    backup = physical_backup.capture()
+
+    with check_restore.server(app) as port:
+        wire.clean(wire.request(port, "POST", UPDATE, pair=owner, form=edit), 303, PAGE)
+        assert_rows(2, 1, 0, EDITS[1])
+        assert "done" in check_restore.worker_once(app)
+        assert page(port, owner).count(b"Receipt ready") == 1
+        check_restore.logout(port, owner)
+    assert_rows(2, 1, 1, EDITS[1])
+    assert check_restore.session_counts() == "0|0|0"
+    acknowledged = check_restore.snapshot(exe)
+    assert acknowledged["manifest"] == original["manifest"]
+    assert acknowledged["rows"]["fw_owner_notes"] != original["rows"]["fw_owner_notes"]
+    backup.seal()
+
+    # Even a valid base image can predate an acknowledged write and logout.
+    with backup.restore(replay=False) as copy:
+        assert_rows(1, 0, 0, DRAFT)
+        assert check_restore.session_counts() == "1|1|1"
+        assert check_restore.snapshot(exe) == original
+        assert not copy.admit(exe, acknowledged)
+        # Even matching durable rows cannot excuse a resurrected session.
+        assert not copy.admit(exe, original)
+        copy.require_closed()
+
+    with backup.restore(replay=True) as copy:
+        # Conversely an empty session table cannot excuse a missing write.
+        assert check_restore.session_counts() == "0|0|0"
+        assert not copy.admit(exe, original)
+        assert copy.admit(exe, acknowledged)
+        assert_rows(2, 1, 1, EDITS[1])
+        assert "empty" in check_restore.worker_once(app)
+        with check_restore.server(app) as port:
+            wire.clean(wire.request(port, "GET", PAGE, pair=owner), 403)
+            wire.clean(wire.request(port, "POST", UPDATE, pair=owner, form=edit), 403)
+            fresh, other = signin(port, *first), signin(port, *second)
+            raw = page(port, fresh)
+            assert raw.count(b"Receipt ready") == 1 and EDITS[1].encode() in raw
+            assert ("post", UPDATE) not in wire.Form(raw).forms
+            private_to_owner(port, other)
+            check_restore.logout(port, fresh)
+            check_restore.logout(port, other)
+        assert check_restore.session_counts() == "0|0|0"
+        assert check_restore.snapshot(exe) == acknowledged
+    print("Physical recovery rejected the stale backup and recovered one acknowledged edit, receipt and logout from WAL.")
+
+
 def lose_confirmation(app, owner, fields):
     # Both roles must use the same private socket. Hold the sole note
     # until the producer reaches its UPDATE, past all session commits.
@@ -153,6 +221,26 @@ def lose_confirmation(app, owner, fields):
     return response
 
 
+def interrupt_after_receipt(app):
+    # A sequence records even a duplicate INSERT that later rolls back.
+    psql("MIGRATION", """CREATE SEQUENCE effect_inserts;
+        GRANT USAGE ON SEQUENCE effect_inserts TO framework_queue_worker;
+        ALTER TABLE effects ADD COLUMN execution bigint NOT NULL DEFAULT nextval('public.effect_inserts')""")
+    # Arm only after the worker reaches INSERT. Kill the worker before
+    # releasing the confirmation, regardless of how many commits preceded it.
+    with owned_gate() as gate:
+        with check_restore.blocked_worker(app, ack=True) as (holder, child):
+            gate.armed.set()
+            holder.stdin.write("ROLLBACK;\n")
+            holder.stdin.flush()
+            assert gate.confirmed.wait(timeout=6), "no worker effect commit"
+            assert child.poll() is None
+            assert_rows(2, 1, 1, EDITS[1])
+            assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE active AND state=1 AND attempt=1") == "1"
+    assert gate.selected == gate.commits_seen == 1 and not gate.errors, gate.errors
+
+
+@on_listener
 def reconcile(app, port, first, second):
     owner, other = signin(port, *first), signin(port, *second)
 
@@ -207,9 +295,12 @@ def reconcile(app, port, first, second):
     unavailable(lose_confirmation(app, owner, dict(fresh, body=EDITS[1])))
     # Recover by reading persisted state on the original listener. No retry.
     submitted(b"Receipt pending", 0)
-    assert "done" in check_restore.worker_once(app)
+    interrupt_after_receipt(app)
+    submitted(b"Receipt ready", 1)
+    check_restore.recover_worker(app)
     assert "empty" in check_restore.worker_once(app)
-    assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE active") == "0"
+    assert psql("MIGRATION", "SELECT count(*) FROM fw_jobs WHERE NOT active AND state=2 AND attempt=2") == "1"
+    assert psql("MIGRATION", "SELECT last_value,is_called FROM effect_inserts") == "1|t"
     submitted(b"Receipt ready", 1)
     for pair in (owner, other):
         wire.pair_redirect(wire.request(port, "POST", "/logout", pair=pair,
@@ -219,13 +310,11 @@ def reconcile(app, port, first, second):
     assert psql("MIGRATION", "SELECT count(*) FROM fw_sessions") == "0"
     print("Private submission reconciled one deferred rejection and one lost acknowledgement "
           "with one job, effect and receipt.")
+    print("Worker restart after receipt commit settled one job in two attempts with one effect insert.")
 
 
-def maintenance(app, port, first, second):
-    owner, other = signin(port, *first), signin(port, *second)
-    psql("MIGRATION", "GRANT UPDATE(review_job_id) ON fw_owner_notes TO framework_owner_notes")
-
-    def create(contents):
+def maintenance(app, first, second):
+    def create(port, contents):
         wire.clean(wire.request(port, "POST", PAGE + "/create", pair=owner,
                                 form={"_token": owner["csrf"], "body": contents}), 303, PAGE)
         parsed = wire.Form(page(port, owner))
@@ -249,14 +338,24 @@ def maintenance(app, port, first, second):
         assert "empty" in check_restore.worker_once(app)
 
     limit = 2**63 - 1
-    last = create(DRAFT)
-    psql("MIGRATION", f"UPDATE fw_owner_notes SET revision={limit}")
-    withheld(port, dict(last, revision=str(limit)))
-    assert_rows(limit, 0, 0, DRAFT)
+    with check_restore.server(app) as port:
+        owner, other = signin(port, *first), signin(port, *second)
+        psql("MIGRATION", "GRANT UPDATE(review_job_id) ON fw_owner_notes TO framework_owner_notes")
+        last = create(port, DRAFT)
+        psql("MIGRATION", f"UPDATE fw_owner_notes SET revision={limit}")
+        withheld(port, dict(last, revision=str(limit)))
+        assert_rows(limit, 0, 0, DRAFT)
 
-    # A form from before the rule edit still has the right owner, CSRF,
-    # note and revision. Only the current rule can deny this submission.
-    original = create(EDITS[0])
+        # Keep the original session, CSRF token and row across a writer restart.
+        original = create(port, EDITS[0])
+
+    # This cluster is exclusive to the drill. Require both application pools
+    # to disconnect before the revised writer can accept the saved request.
+    deadline = time.monotonic() + 3
+    while psql("ADMIN", """SELECT count(*) FROM pg_stat_activity WHERE datname=current_database()
+            AND usename IN ('framework_account','framework_owner_notes')""") != "0":
+        assert time.monotonic() < deadline, "previous application still connected"
+        time.sleep(0.05)
     with check_restore.server(edited_app(app)) as updated:
         withheld(updated, original)
         assert EDITS[0].encode() in page(updated, owner)
@@ -285,7 +384,8 @@ def maintenance(app, port, first, second):
         assert psql("MIGRATION", """SELECT (SELECT count(*) FROM fw_jobs),
             (SELECT count(*) FROM fw_native_items), (SELECT count(*) FROM effects),
             (SELECT count(*) FROM fw_native_receipts)""") == "1|1|1|1"
-    print("Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.")
+    print("Workflow edit retired the previous writer, verified a withheld form, denied unchanged POST "
+          "and one last safe revision with receipt.")
 
 
 def drill(app, scenario):
@@ -308,8 +408,7 @@ def drill(app, scenario):
         AND NOT has_column_privilege('framework_owner_notes','fw_native_receipts','work_item_id','INSERT')""") == "t"
     first = enroll(exe, "first@example.test")
     second = enroll(exe, "second@example.test")
-    with check_restore.server(app) as port:
-        scenario(app, port, first, second)
+    scenario(app, first, second)
 
 
 def replace_once(path, key, replacement):
@@ -352,7 +451,7 @@ def check(app, profile):
     replace_once(edited / "app/repositories/note_review.ml",
                  "when revision < Int64.max_int", "when revision > 1L && revision < Int64.max_int")
     verify_app(edited, profile)
-    for scenario in ("exercise", "reconcile", "maintenance"):
+    for scenario in ("exercise", "physical", "reconcile", "maintenance"):
         subprocess.run([sys.executable, "-B", ROOT / "test/with_postgres.py", "--fsync", "--owned-tree",
                         sys.executable, "-B", __file__, scenario, app], check=True, timeout=150)
 
@@ -371,7 +470,7 @@ if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("requires assertions")
     os.umask(0o077)
-    scenarios = {"exercise": exercise, "reconcile": reconcile, "maintenance": maintenance}
+    scenarios = {"exercise": exercise, "physical": physical, "reconcile": reconcile, "maintenance": maintenance}
     if len(sys.argv) == 3 and sys.argv[1] in scenarios:
         drill(Path(sys.argv[2]), scenarios[sys.argv[1]])
     else:

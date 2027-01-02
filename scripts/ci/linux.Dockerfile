@@ -13,10 +13,19 @@ COPY --chown=ubuntu:ubuntu . /home/ubuntu/src/
 WORKDIR /home/ubuntu/src
 RUN bash scripts/ci/linux-install.sh
 
-# Export the three inventories and two verification reports only.
-FROM scratch AS inventory
+# Export the three inventories and three verification reports only.
+FROM scratch AS records
 COPY --from=verified /home/ubuntu/inventory/installed.json /installed.json
 COPY --from=verified /home/ubuntu/inventory/native.cdx.json /native.cdx.json
 COPY --from=verified /home/ubuntu/inventory/native-images.txt /native-images.txt
 COPY --from=verified /home/ubuntu/inventory/opam.txt /opam.txt
 COPY --from=verified /home/ubuntu/inventory/opam-audit.txt /opam-audit.txt
+COPY --from=verified /home/ubuntu/inventory/starter-notices.txt /starter-notices.txt
+
+# Explicit local review only. Never export the switch, source or runtime environment.
+FROM records AS review
+COPY --from=verified /home/ubuntu/prefix/ /prefix/
+COPY --from=verified /home/ubuntu/native/ /native/
+
+# The default and hosted target exports just the six evidence files.
+FROM records AS inventory

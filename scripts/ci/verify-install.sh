@@ -54,29 +54,40 @@ for command in dsprout framework-new; do
 done
 cmp dsprout.guide framework-new.guide
 cmp dsprout.preview framework-new.preview
+cmp "$prefix/bin/dsprout" "$prefix/bin/framework-new"
 test ! -e plain-notes
 dsprout new plain-notes --json > plain.json
 dsprout new private-notes --authenticated --json > private.json
 for app in plain-notes private-notes; do
   (
     cd "$app"
-    lock="app-$app.opam.locked"
+    package="app-$app"
+    lock="$package.opam.locked"
     test -s "$lock"
     grep -Fq '"postgresql" {= "5.4.0+framework1"}' "$lock"
     grep -Fq '"ocaml" {= "5.5.2"}' "$lock"
     for profile in dev release; do
-      dune build --root . --profile "$profile" @verify
+      dune build --root . --profile "$profile" @verify "$package.install"
+      dune install --root . --profile "$profile" --prefix "$work/installed-$app-$profile" "$package"
     done
   )
 done
+python3 -IB "$source_root/scripts/ci/install_inventory.py" starters "$work" > starter-notices.txt
 (cd private-notes && dsprout account:setup --help=plain > ../setup.help)
 grep -Fq 'dsprout account:setup' setup.help
 python3 -B "$source_root/test/application_skeleton/test_dsprout.py"
 if [[ ${1:-} == --inventory ]]; then
   [[ $source_root == /home/ubuntu/src && $(uname -sm) == "Linux x86_64" ]]
+  cp starter-notices.txt "$source_root/../inventory/starter-notices.txt"
   python3 -IB "$source_root/scripts/ci/native_images.py" installed \
     "$source_root/../inventory/native.cdx.json" --demo "$prefix/bin/framework-demo" \
+    --review-images "$source_root/../native" \
     > "$source_root/../inventory/native-images.txt"
   python3 -I "$source_root/scripts/ci/install_inventory.py" inventory "$prefix" > "$source_root/../inventory/installed.json"
+  # Only the isolated Linux build can retain a private review copy.
+  retained="$source_root/../prefix"
+  [[ ! -e "$retained" && ! -L "$retained" ]]
+  mv -T -- "$prefix" "$retained"
+  python3 -I "$source_root/scripts/ci/install_inventory.py" inventory "$retained" | cmp - "$source_root/../inventory/installed.json"
 fi
 echo "Installed public and authenticated starters verified in dev and release"

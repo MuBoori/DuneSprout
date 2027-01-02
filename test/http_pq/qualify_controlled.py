@@ -3,6 +3,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import shutil
 import signal
 import socket
 import struct
@@ -39,9 +40,9 @@ def compile_probe(args, binary):
 STALE_CLIENT = (b"TLS_REFUSED", b"HTTP_REFUSED")
 
 
-def accepted(result):
+def accepted(result, body=b"reading=41"):
     assert result.returncode == 0 and not result.stderr, (result.returncode, result.stderr[:80])
-    response(result.stdout, 200, b"reading=41")
+    response(result.stdout, 200, body)
 
 
 def denied(result, *reasons):
@@ -130,6 +131,52 @@ def bounded_admission(child, read, read_connected, old, new, recovered):
         assert first.recv(1) == second.recv(1) == b""
 
 
+def restore(fixture, worker, helper, roster, backup, journal, minimum, read, old, new, recovered):
+    # Model a replacement host with new paths and inodes. The controller's
+    # acknowledged retirement is independent of both copies of the journal.
+    root = fixture.work / "restored"
+    root.mkdir(mode=0o700)
+    run = root / "run"
+    run.mkdir(mode=0o700)
+    restored = [(seq, shutil.copytree(directory, root / seq), seal, key)
+                for seq, directory, seal, key in roster]
+
+    def start(directory, initial, approvals=restored):
+        return operator(fixture, worker, helper, run, approvals, floor=minimum,
+                        retained=directory, initial=initial, enrolled_routes=True)
+
+    stale = root / "stale"
+    stale.mkdir(mode=0o700)
+    stale_file = stale / journal.name
+    stale_file.write_bytes(backup)
+    stale_file.chmod(0o600)
+    # Even selecting a higher generation must not silently repair stale state.
+    with start(stale, "3") as child:
+        outcome(child, b"RESULT MISSING_FLOOR")
+    assert stale_file.read_bytes() == backup and not list(run.iterdir())
+
+    current = root / "reconciled"
+    current.mkdir(mode=0o700)
+    copy = current / journal.name
+    shutil.copy2(journal, copy)
+    with start(current, "2", restored[:2]) as child:
+        outcome(child, b"RESULT MISSING_FLOOR")
+    with start(current, "2") as child:
+        outcome(child, b"RESULT SUPERSEDED")
+    with start(current, "3") as child:
+        port = readiness(child)
+        # Both retired clients trust the replacement server for this check.
+        for identity in (old, new):
+            denied(read(port, **dict(identity, peer=recovered["peer"])), *STALE_CLIENT)
+        count(child, 0)
+        accepted(read(port, **recovered), b"enrolled-3 reading=41")
+        count(child, 1)
+        control(child, b"STOP")
+        outcome(child)
+    assert copy.read_bytes() == journal.read_bytes() and not list(run.iterdir())
+    print("Controlled restore rejected stale state, denied 2 retired clients and served 1 recovery read.")
+
+
 def cutover(args, fixture, run, read, read_connected):
     # Three approvals, one listener. Each pinned client has its own key,
     # and the first cutover also changes the server leaf under the same CA.
@@ -164,7 +211,7 @@ def cutover(args, fixture, run, read, read_connected):
     worker, helper = args.operator.resolve(), args.helper.resolve()
     directory = fixture.work / "client-floor"
     directory.mkdir(mode=0o700)
-    provision(fixture, worker, helper, run, roster, directory)
+    journal = provision(fixture, worker, helper, run, roster, directory)
     with operator(fixture, worker, helper, run, roster, environment="production") as child:
         outcome(child, b"RESULT PRODUCTION_REFUSED")
     assert not list(run.iterdir())
@@ -187,7 +234,11 @@ def cutover(args, fixture, run, read, read_connected):
         denied(read(port, **dict(new, peer="server")), b"PEER_REFUSED")
         count(child, 3)
         accepted(read(port, **new))
-        during_request(child, port, pool, new, b"REVOKE 2")
+        backup = journal.read_bytes()
+        assert backup.splitlines()[-1].startswith(b"v1 1 ")
+        retire_through = "2"
+        during_request(child, port, pool, new, b"REVOKE " + retire_through.encode())
+        assert journal.read_bytes().startswith(backup + b"v1 2 ")
         count(child, 6)
         command(child, "ACTIVATE", 2, "SUPERSEDED")
         for pins in (old, new, recovered):
@@ -214,6 +265,7 @@ def cutover(args, fixture, run, read, read_connected):
         outcome(child)
     assert not list(run.iterdir())
     print("Controlled client verified cutover, revocation, handler counts and restart with a retained floor.")
+    restore(fixture, worker, helper, roster, backup, journal, retire_through, read, old, new, recovered)
 
 
 def qualify(args, work):

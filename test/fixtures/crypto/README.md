@@ -13,6 +13,17 @@ Data excerpted and reformatted as JSON. Copyright 2024–2026 The OpenSSL Projec
 
 The standalone C harness consumes eight ACVP cases. The OCaml integration tests compare both seed-derived public keys, compare native KEM decapsulation to the BoringSSL known answer, and exchange both ML-KEM ciphertexts and randomized ML-DSA signatures with the qualified OpenSSL CLI. Expanded keys and deterministic test entropy occur only in the provider harness and fixtures.
 
+## Password hashing
+
+| File | Source and coverage | SHA-256 of this JSON file |
+| --- | --- | --- |
+| `argon2id.json` | [RFC 9106 §5.3](https://www.rfc-editor.org/rfc/rfc9106.html#section-5.3) and two framework cases for the [fixed profile](../../../docs/verification/argon2-native-2026-12-04.md) and [rehash candidate](../../../docs/verification/argon2-rehash-candidate.md). | `825dd0b8d15864d9db07ccf56624d4c1817aa06354228bce3d832f84697724d2` |
+
+The `rfc9106` record contains numeric test data from RFC 9106, copyright
+2021 IETF Trust and the document authors. See the [RFC copyright notice](https://www.rfc-editor.org/rfc/rfc9106.html#copyright)
+and [IETF Trust provisions](https://trustee.ietf.org/license-info/).
+The two framework cases are separate from the RFC example.
+
 ## Symmetric provider and envelope fixtures
 
 | File | Source and coverage | SHA-256 of this JSON file |

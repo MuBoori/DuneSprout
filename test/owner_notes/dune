@@ -16,3 +16,22 @@
  (name test_account_page)
  (modules test_account_page)
  (libraries owner_notes_app))
+
+(test
+ (name test_form_limits)
+ (modules test_form_limits)
+ (libraries framework_core))
+
+(rule
+ (alias runtest)
+ (action
+  (run python3 -IB %{dep:test_owner_contract.py} %{ocamlc}
+   %{dep:../../docs/validation.md}
+   %{dep:../../examples/owner_notes/.owner_notes_app.objs/byte/owner_notes.cmi}
+   %{dep:../../lib/auth/service/.account_service.objs/byte/account_service.cmi}
+   %{dep:../../lib/core/.framework_core.objs/byte/framework_core.cmi}
+   %{dep:../../lib/core/.framework_core.objs/byte/framework_core__Recipient_form.cmi}
+   %{dep:../../lib/core/.framework_core.objs/byte/framework_core__Validation.cmi}
+   %{dep:../../lib/db/.framework_db.objs/byte/framework_db.cmi}
+   %{dep:../../lib/db/.framework_db.objs/byte/framework_db__Postgres.cmi}
+   %{dep:../../lib/db/.framework_db.objs/byte/framework_db__Error.cmi})))

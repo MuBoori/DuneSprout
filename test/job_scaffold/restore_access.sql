@@ -4,6 +4,7 @@ SET LOCAL search_path = pg_catalog;
 DO $review$
 DECLARE
   owner_id oid := 'framework_migrator'::regrole;
+  schemas oid[] := ARRAY['public'::regnamespace, 'framework_internal'::regnamespace];
   identities oid[] := ARRAY[owner_id, 'framework_account'::regrole,
     'framework_account_setup'::regrole, 'framework_owner_notes'::regrole,
     'framework_queue_worker'::regrole];
@@ -15,6 +16,52 @@ BEGIN
      OR EXISTS (SELECT FROM pg_auth_members
                 WHERE member = ANY(identities) OR roleid = ANY(identities)) THEN
     RAISE EXCEPTION 'Unexpected starter role configuration' USING ERRCODE = 'P5101';
+  END IF;
+
+  -- An unchanged table ACL can expose new columns. Pin the data visible
+  -- through each table and refuse unreviewed objects in the two schemas.
+  IF EXISTS (
+    WITH tables(obj, cols) AS (VALUES
+      ('framework_internal.framework_migrations', 'position,version,checksum,batch,applied_at'),
+      ('public.effects', 'id'),
+      ('public.fw_accounts', 'id,email_key,verifier,active,generation,credential_revision,lock_slot'),
+      ('public.fw_form_buckets', 'key,attempts,expires'),
+      ('public.fw_form_gate', 'id,generation,physical,capacity,width_ms,global_limit,peer_limit,identifier_limit,floor_ms'),
+      ('public.fw_job_gate', 'gate_key,physical,floor_ms'),
+      ('public.fw_jobs', 'id,op_key,job_name,version,payload,active,state,attempt,next_ms,floor_ms,reason,lock_slot'),
+      ('public.fw_login_buckets', 'key,attempts,expires'),
+      ('public.fw_login_gate', 'id,generation,physical,capacity,width_ms,global_limit,peer_limit,identifier_limit,floor_ms'),
+      ('public.fw_native_items', 'id,op_key,original_job_id,mode,requested_delay_ms,pruned_job_id'),
+      ('public.fw_native_receipts', 'id,work_item_id'),
+      ('public.fw_owner_notes', 'id,owner_id,revision,body'),
+      ('public.fw_session_gate', 'gate_key,version,capacity,physical,floor_ms'),
+      ('public.fw_sessions',
+       'id,session_digest,csrf_digest,account_id,generation,revision,opened_ms,observed_ms,idle_end_ms,absolute_end_ms,recipient_lock')
+    ), expected AS (
+      SELECT obj, 'r' AS kind, string_to_array(cols, ',') AS columns FROM tables
+      UNION ALL
+      SELECT obj, 'S', NULL::text[] FROM unnest(ARRAY[
+        'framework_internal.framework_migrations_position_seq', 'public.fw_accounts_id_seq',
+        'public.fw_jobs_id_seq', 'public.fw_native_items_id_seq', 'public.fw_native_receipts_id_seq',
+        'public.fw_owner_notes_id_seq', 'public.fw_sessions_id_seq']) obj
+    ), actual AS (
+      SELECT nspname || '.' || relname AS obj, relkind::text AS kind,
+        CASE WHEN relkind = 'r' THEN ARRAY(
+          SELECT attname::text FROM pg_attribute WHERE attrelid = c.oid
+            AND attnum > 0 AND NOT attisdropped ORDER BY attnum) END AS columns
+      FROM pg_class c JOIN pg_namespace n ON c.relnamespace = n.oid
+      WHERE relnamespace = ANY(schemas) AND relkind IN ('r','p','v','m','S','f','c')
+    )
+    (TABLE actual EXCEPT ALL TABLE expected)
+    UNION ALL (TABLE expected EXCEPT ALL TABLE actual)
+  ) OR EXISTS (SELECT FROM pg_default_acl WHERE defaclnamespace = 0 OR defaclnamespace = ANY(schemas))
+    OR EXISTS (SELECT FROM pg_proc WHERE pronamespace = ANY(schemas))
+    OR EXISTS (SELECT FROM pg_class c WHERE relnamespace = ANY(schemas)
+               AND (relrowsecurity OR relforcerowsecurity
+                    OR EXISTS (SELECT FROM pg_policy WHERE polrelid = c.oid)
+                    OR EXISTS (SELECT FROM pg_rewrite WHERE ev_class = c.oid)
+                    OR EXISTS (SELECT FROM pg_trigger WHERE tgrelid = c.oid AND NOT tgisinternal))) THEN
+    RAISE EXCEPTION 'Unexpected restored object or default privilege' USING ERRCODE = 'P5104';
   END IF;
 
   IF EXISTS (
@@ -67,7 +114,7 @@ BEGIN
            unnest(coalesce(string_to_array(cols, ','), ARRAY[NULL::text])) col
     ), relations AS (
       SELECT oid, relname, relowner, relacl FROM pg_class
-      WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r','p','v','m','S','f')
+      WHERE relnamespace = ANY(schemas) AND relkind IN ('r','S')
     ), inventory(obj, col, owned_by, acl) AS (
       SELECT '@database', NULL::text, datdba, coalesce(datacl, acldefault('d', datdba))
         FROM pg_database WHERE datname = current_database()
@@ -89,6 +136,13 @@ BEGIN
     UNION ALL SELECT 1 FROM (TABLE expected EXCEPT ALL TABLE actual) missing
   ) THEN
     RAISE EXCEPTION 'Unexpected restored ownership or grants' USING ERRCODE = 'P5102';
+  END IF;
+
+  -- The session reset checked this earlier in a different transaction.
+  -- Keep external connection admission closed throughout the restore.
+  IF EXISTS (SELECT FROM pg_stat_activity WHERE datname = current_database()
+             AND pid <> pg_backend_pid()) THEN
+    RAISE EXCEPTION 'Restore target is no longer isolated' USING ERRCODE = '55006';
   END IF;
 END
 $review$;

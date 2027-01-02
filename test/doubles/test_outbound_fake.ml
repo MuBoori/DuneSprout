@@ -197,28 +197,36 @@ let test_cap env =
   let large = endpoint ~limits:(limits ~body:(64 * 1024 * 1024) ()) ~retries:(retry 2) "api" in
   (* A whole response of so many bytes on the wire. *)
   let chunk = "100\r\n" ^ String.make 256 'c' ^ "\r\n" in
-  let response size =
+  let block = String.concat "" (List.init 256 (fun _ -> chunk)) in
+  let response ?ending size =
     let head = head ^ "Transfer-Encoding: chunked\r\nX-Pad: " and last = "0\r\n\r\n" in
     let room = size - String.length head - 4 - String.length last in
     let count = room / String.length chunk in
-    let text = Buffer.create size in
-    Buffer.add_string text (head ^ String.make (room mod String.length chunk) 'p' ^ "\r\n\r\n");
-    for _ = 1 to count do Buffer.add_string text chunk done;
-    Buffer.add_string text last;
-    Alcotest.(check int) "its size" size (Buffer.length text);
-    Buffer.contents text, count * 256 in
+    (* Allocate the wire string once, including any replacement terminator. *)
+    let prefix = head ^ String.make (room mod String.length chunk) 'p' ^ "\r\n\r\n" in
+    let ending = Option.value ending ~default:last in
+    let blocks = List.init (count / 256) (fun _ -> block) in
+    let tail = List.init (count mod 256) (fun _ -> chunk) in
+    let wire = String.concat "" (prefix :: blocks @ tail @ [ending]) in
+    Alcotest.(check int) "its size" (size - String.length last + String.length ending) (String.length wire);
+    wire, count * 256 in
   let ended ?kind step =
-    match scope env [large] [step large] (fun client -> match call ?kind client large with
-      | Ok r -> Printf.sprintf "%d, %d bytes" r.status (String.length r.body) | Error error -> Er.code error) with
+    let result = scope env [large] [step large] (fun client -> match call ?kind client large with
+      | Ok r -> Printf.sprintf "%d, %d bytes" r.status (String.length r.body) | Error error -> Er.code error) in
+    (* Reclaim the parser's large buffers before constructing the next 65 MiB
+       fixture. Collection is outside the timed client call and its scope. *)
+    Gc.full_major ();
+    match result with
     | Ok (result, _) -> result | Error error -> error in
   let text_at, body = response limit in
   text "at the helper's limit" (Printf.sprintf "200, %d bytes" body) (ended (Fake.raw text_at));
   text "at the limit, then silence" "timeout:idle" (ended (Fake.fail (Fake.Silent_after text_at)));
   (* Only the byte too many is dropped, so nothing but the exit status tells of it. *)
-  text "a byte after a whole response" "malformed_response" (ended (Fake.raw (text_at ^ "x")));
+  text "a byte after a whole response" "malformed_response"
+    (ended (Fake.raw (fst (response ~ending:"0\r\n\r\nx" limit))));
   (* What the parser would refuse is in the dropped piece, so it is not seen. *)
   text "a chunk too large, dropped" "malformed_response"
-    (ended (Fake.raw (String.sub text_at 0 (limit - 5) ^ "7fffffff\r\n")));
+    (ended (Fake.raw (fst (response ~ending:"7fffffff\r\n" limit))));
   List.iter (fun more ->
     let beyond = fst (response (limit + more)) in
     let check name = text (Printf.sprintf "%s, %d bytes beyond the limit" name more) in

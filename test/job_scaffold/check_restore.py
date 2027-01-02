@@ -1,5 +1,6 @@
 """Rehearse recovery of synthetic starter data in two harness-owned clusters."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -66,10 +67,10 @@ def login(user, *, ack=False):
                                              dbname="framework_test", user=user))
 
 
-def worker(app):
+def worker(app, *, ack=False):
     command = [app / "_build/default/bootstrap/main.exe", "queue:work", "ping", "1"]
     settings = {key: value for key, value in os.environ.items() if not key.startswith(("PG", "FRAMEWORK_"))}
-    settings.update(FRAMEWORK_ENV="test", FRAMEWORK_QUEUE_WORKER_DATABASE_URL=login("framework_queue_worker"))
+    settings.update(FRAMEWORK_ENV="test", FRAMEWORK_QUEUE_WORKER_DATABASE_URL=login("framework_queue_worker", ack=ack))
     return command, settings
 
 
@@ -90,9 +91,10 @@ def recover_worker(app):
         time.sleep(1)
 
 
-def crash_before_commit(app):
-    # Hold the fixture effect table while the worker claims a lease. Kill
-    # only the child we started, once PostgreSQL confirms it reached INSERT.
+@contextmanager
+def blocked_worker(app, *, ack=False):
+    # Wait for PostgreSQL to confirm the worker reached INSERT. The caller
+    # may release the lock to exercise a later interruption point.
     lock = [os.environ["FRAMEWORK_TEST_PSQL"], "-XqwAt", "-v", "ON_ERROR_STOP=1",
             os.environ["FRAMEWORK_TEST_MIGRATION_URI"]]
     with subprocess.Popen(lock, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as holder:
@@ -100,7 +102,7 @@ def crash_before_commit(app):
             holder.stdin.write("BEGIN; LOCK TABLE effects IN ACCESS EXCLUSIVE MODE; SELECT 'locked';\n")
             holder.stdin.flush()
             assert select.select([holder.stdout], [], [], 5)[0] and holder.stdout.readline() == "locked\n"
-            command, settings = worker(app)
+            command, settings = worker(app, ack=ack)
             with subprocess.Popen(command, env=settings, stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL) as child:
                 try:
@@ -111,6 +113,7 @@ def crash_before_commit(app):
                         if child.poll() is not None or time.monotonic() >= deadline:
                             raise RuntimeError("worker never reached the effect transaction")
                         time.sleep(0.02)
+                    yield holder, child
                 finally:
                     child.kill()
                     child.wait(timeout=5)
@@ -119,6 +122,11 @@ def crash_before_commit(app):
             holder.stdin.close()
             if holder.wait(timeout=5):
                 raise RuntimeError("could not release the fixture lock")
+
+
+def crash_before_commit(app):
+    with blocked_worker(app):
+        pass  # Kill the child while the effect table is still locked.
 
 
 def snapshot(executable):
@@ -229,8 +237,30 @@ def grant_runtime_access(checkpoint):
         "REVOKE INSERT(work_item_id) ON fw_native_receipts FROM framework_queue_worker",
         "GRANT USAGE ON SEQUENCE fw_accounts_id_seq TO framework_queue_worker",
         "ALTER TABLE effects OWNER TO framework_owner_notes",
+        "GRANT SELECT ON framework_internal.framework_migrations TO framework_account",
+        "GRANT UPDATE(checksum) ON framework_internal.framework_migrations TO framework_owner_notes",
+        "GRANT USAGE ON SEQUENCE framework_internal.framework_migrations_position_seq TO PUBLIC",
+        "ALTER TABLE framework_internal.framework_migrations OWNER TO framework_owner_notes",
     )
-    for changes, code in ((role_changes, "P5101"), (access_changes, "P5102")):
+    # Table-wide grants include future columns. Compare the restored surface
+    # separately from its ACLs, even when existing grants have not changed.
+    surface_changes = (
+        "ALTER DEFAULT PRIVILEGES FOR ROLE framework_migrator GRANT SELECT ON TABLES TO PUBLIC",
+        "ALTER DEFAULT PRIVILEGES FOR ROLE framework_migrator IN SCHEMA public "
+        "GRANT USAGE ON SEQUENCES TO framework_queue_worker",
+        "SET LOCAL ROLE framework_migrator; CREATE TABLE public.unreviewed (id bigint)",
+        "SET LOCAL ROLE framework_migrator; CREATE VIEW framework_internal.extra AS SELECT 1 AS id",
+        "ALTER TABLE fw_accounts ADD COLUMN unreviewed text",
+        "ALTER TABLE fw_native_items DROP COLUMN pruned_job_id",
+        "CREATE FUNCTION public.unreviewed() RETURNS integer LANGUAGE sql AS 'SELECT 1'",
+        "ALTER TABLE fw_jobs ENABLE ROW LEVEL SECURITY",
+        "CREATE POLICY dormant ON fw_jobs USING (true)",
+        "CREATE TRIGGER changed BEFORE UPDATE ON effects FOR EACH ROW "
+        "EXECUTE FUNCTION pg_catalog.suppress_redundant_updates_trigger()",
+        "CREATE RULE no_insert AS ON INSERT TO effects DO INSTEAD NOTHING",
+        "DROP TABLE effects",
+    )
+    for changes, code in ((role_changes, "P5101"), (access_changes, "P5102"), (surface_changes, "P5104")):
         for drift in changes:
             # Only the disposable admin can inject role and ownership changes.
             probe = f"BEGIN; {grant} {drift}; SET LOCAL ROLE framework_migrator; {check} ROLLBACK;"
@@ -238,11 +268,25 @@ def grant_runtime_access(checkpoint):
     load, confirm, cases = account_review(checkpoint)
     for change, code in cases:
         psql("MIGRATION", f"BEGIN; {load} {grant} {change} {confirm} ROLLBACK;", error=code)
+    # A revoked CONNECT privilege cannot evict an existing backend. Simulate
+    # another maintenance connection arriving after session reconciliation.
+    reopen = f"BEGIN; {load} {grant} {check} {DISABLE}; {confirm} COMMIT;"
+    command = [os.environ["FRAMEWORK_TEST_PSQL"], "-XqwAt", "-v", "ON_ERROR_STOP=1",
+               os.environ["FRAMEWORK_TEST_MIGRATION_URI"]]
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as peer:
+        try:
+            peer.stdin.write("SELECT 1;\n")
+            peer.stdin.flush()
+            assert select.select([peer.stdout], [], [], 5)[0] and peer.stdout.readline() == "1\n"
+            psql("MIGRATION", reopen, error="55006")
+        finally:
+            peer.stdin.close()
+            assert peer.wait(timeout=5) == 0
     assert psql("MIGRATION", """SELECT count(*) FROM pg_roles WHERE rolcanlogin
         AND NOT rolsuper AND rolname <> current_user
         AND has_database_privilege(oid,current_database(),'CONNECT')""") == "0"
-    psql("MIGRATION", f"BEGIN; {load} {DISABLE}; {grant} {check} {confirm} COMMIT;")
-    return len(role_changes) + len(access_changes), len(cases)
+    psql("MIGRATION", reopen)
+    return len(role_changes) + len(access_changes) + len(surface_changes) + 1, len(cases)
 
 
 def drill(mode, app, transfer):

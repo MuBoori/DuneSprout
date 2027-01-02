@@ -38,7 +38,7 @@ class RecoveryEvidence(unittest.TestCase):
         self.counts = dict(fw_accounts=2, fw_owner_notes=2, fw_jobs=2, fw_native_items=2,
                            fw_native_receipts=1, effects=1, **{"framework_internal.framework_migrations": 4})
         self.record = dict(manifest=DIGEST, restored_counts=self.counts, denied_session_replays=3,
-                           rejected_access_changes=14, rejected_account_changes=9, denied_disabled_logins=1,
+                           rejected_access_changes=31, rejected_account_changes=9, denied_disabled_logins=1,
                            final_receipts=2, final_effects=2,
                            restore_and_replay_seconds=28.5)
 
@@ -48,9 +48,13 @@ class RecoveryEvidence(unittest.TestCase):
                 "shell: /bin/bash", "##[endgroup]", cluster, cluster, json.dumps(self.record), cluster,
                 "Two accounts, one accepted edit, one recovered receipt and revoked session checks passed.",
                 cluster,
-                "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
+                "Physical recovery rejected the stale backup and recovered one acknowledged edit, receipt and logout from WAL.",
                 cluster,
-                "Workflow edit verified a withheld form, denied unchanged POST and one last safe revision with receipt.",
+                "Private submission reconciled one deferred rejection and one lost acknowledgement with one job, effect and receipt.",
+                "Worker restart after receipt commit settled one job in two attempts with one effect insert.",
+                cluster,
+                "Workflow edit retired the previous writer, verified a withheld form, denied unchanged POST "
+                "and one last safe revision with receipt.",
                 f"Installed {profile} scaffolder and generated application passed."]
 
     def verify(self, lines):
@@ -61,14 +65,25 @@ class RecoveryEvidence(unittest.TestCase):
         data = self.verify(self.step("dev") + self.step("release"))
         expected = dict(self.record, private_submission=dict(deferred_rejections=1, lost_acknowledgements=1,
                                                              jobs=1, effects=1, receipts=1),
-                        workflow_edit=dict(withheld_forms=1, denied_unchanged_posts=1, receipts=1))
+                        physical_recovery=dict(stale_backups_rejected=1, edits=1, receipts=1, logouts=1),
+                        worker_restart=dict(attempts=2, effect_inserts=1, settled_jobs=1),
+                        workflow_edit=dict(previous_writer_retired=True, withheld_forms=1,
+                                           denied_unchanged_posts=1, receipts=1))
         self.assertEqual(data, {"dev": expected, "release": expected})
 
     def test_requires_reconciliation_and_workflow_edit_in_each_profile(self):
         for profile in ("dev", "release"):
             step = self.step(profile)
             other = self.step("release" if profile == "dev" else "dev")
-            for position in (-4, -2):
+            legacy = step.copy()
+            legacy[-2] = legacy[-2].replace("retired the previous writer, ", "")
+            with self.assertRaises(ValueError):
+                self.verify(legacy + other)
+            for fragment in ([], [step[-4], step[-4]], [step[-4].replace("one effect", "two effects")],
+                             ["##[group]Run unrelated", "##[endgroup]", step[-4]]):
+                with self.subTest(profile=profile, fragment=fragment), self.assertRaises(ValueError):
+                    self.verify(step[:-4] + fragment + step[-3:] + other)
+            for position in (-7, -5, -2):
                 before, after = step[:position-1], step[position+1:]
                 cluster, summary = step[position-1:position+1]
                 for fragment in ([], [cluster], [summary], [cluster, summary, summary],
@@ -95,7 +110,8 @@ class RecoveryEvidence(unittest.TestCase):
         release[5] = json.dumps(legacy)
         with self.assertRaises(ValueError):
             self.verify(dev + release)
-        for change in (dict(denied_session_replays=0), dict(rejected_access_changes=13),
+        for change in (dict(denied_session_replays=0), dict(rejected_access_changes=14),
+                       dict(rejected_access_changes=30),
                        dict(rejected_account_changes=8), dict(denied_disabled_logins=0),
                        dict(manifest="c" * 64), dict(final_receipts=1), dict(final_effects=3),
                        dict(restore_and_replay_seconds=float("nan")), dict(restore_and_replay_seconds=-1),
@@ -116,6 +132,7 @@ class AdmissionEvidence(unittest.TestCase):
                 "##[endgroup]", "Other transport checks passed.",
                 "Controlled admission verified 14 peer helpers, peak 2, 3 reads and clean shutdown.",
                 "Controlled client verified cutover, revocation, handler counts and restart with a retained floor.",
+                "Controlled restore rejected stale state, denied 2 retired clients and served 1 recovery read.",
                 "Controlled client verified two pinned generations, refused other peers before HTTP and bounded a stalled handshake."]
 
     def verify(self, lines):
@@ -123,8 +140,21 @@ class AdmissionEvidence(unittest.TestCase):
         return gate["verify_admission_log"](log.encode())
 
     def test_both_profiles(self):
-        record = dict(helpers=14, peak=2, reads=3)
+        record = dict(helpers=14, peak=2, reads=3,
+                      restore=dict(stale_state_rejected=True, retired_clients_denied=2, recovery_reads=1))
         self.assertEqual(self.verify(self.step("dev") + self.step("release")), dict(dev=record, release=record))
+
+    def test_requires_one_restore_in_each_profile(self):
+        dev, release = self.step("dev"), self.step("release")
+        report = dev[-2]
+        for profile in (dev, release):
+            for replacement in ([], [report, report], [report.replace("2 retired", "1 retired")],
+                                [report.replace("1 recovery", "0 recovery")]):
+                altered = profile[:-2] + replacement + profile[-1:]
+                with self.subTest(profile=profile[0], replacement=replacement), self.assertRaises(ValueError):
+                    self.verify(altered + release if profile is dev else dev + altered)
+        with self.assertRaises(ValueError):
+            self.verify(dev[:-2] + dev[-1:] + release + ["##[group]Run later", "##[endgroup]", report])
 
     def test_incomplete_or_conflicting_admission(self):
         dev, release = self.step("dev"), self.step("release")
@@ -193,6 +223,9 @@ class Candidate(unittest.TestCase):
         self.assertEqual(len(self.check()), 2)
 
     def test_wrong_run(self):
+        for event in ("pull_request", "merge_group"):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                gate["verify"](SHA, self.source, 1, dict(self.run, event=event), self.page)
         for key, value in [("id", 2), ("head_sha", "b" * 40), ("path", "ci.yml"),
                            ("head_repository", {"full_name": "other/fork"}),
                            ("status", "queued"), ("conclusion", "cancelled")]:
@@ -235,6 +268,30 @@ class Candidate(unittest.TestCase):
         run["event"] = "pull_request"
         with self.assertRaises(ValueError):
             gate["verify"](SHA, "pull-request.yml", 1, run, page)
+
+    def test_privacy_requires_the_exact_pushed_history_and_both_steps(self):
+        workflow = "commit-email.yml"
+        name = "GitHub no-reply emails"
+        run, page = record(workflow, [name])
+        run["event"] = "push"
+        check = gate["verify"]
+        self.assertEqual(check(SHA, workflow, 1, run, page)[name]["job_id"], 101)
+        for event in ("pull_request", "merge_group", "workflow_dispatch"):
+            with self.subTest(event=event), self.assertRaises(ValueError):
+                check(SHA, workflow, 1, dict(run, event=event), page)
+        for label in ("Check the submitted history without displaying addresses",
+                      "Exercise local hooks in disposable repositories"):
+            changed = deepcopy(page)
+            steps = changed["jobs"][0]["steps"]
+            original = next(step for step in steps if step["name"] == label)
+            steps.remove(original)
+            for replacement in ([], [original, original], [dict(original, conclusion="skipped")]):
+                with self.subTest(label=label, replacement=replacement), self.assertRaises(ValueError):
+                    changed["jobs"][0]["steps"] = steps + replacement
+                    check(SHA, workflow, 1, run, changed)
+        page["jobs"][0]["head_sha"] = "b"*40
+        with self.assertRaises(ValueError):
+            check(SHA, workflow, 1, run, page)
 
     def test_profiles_and_audits_are_required(self):
         for job in self.page["jobs"]:

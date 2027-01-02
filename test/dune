@@ -15,12 +15,30 @@
 
 (rule
  (alias ci_smoke)
+ (deps fixtures/crypto/README.md (glob_files fixtures/crypto/*.json))
+ (action (run python3 -IB %{dep:test_fixture_inventory.py})))
+
+(rule
+ (alias merge_rules)
+ (deps ../scripts/ci/merge_rules.py ../scripts/ci/candidate_checks.py)
+ (action (run python3 -IB %{dep:test_merge_rules.py})))
+
+(alias (name ci_smoke) (deps (alias merge_rules)))
+
+(rule
+ (alias ci_smoke)
+ (deps ../scripts/ci/staging_metrics.py ../docs/verification/staging-metrics.md)
+ (action (run python3 -IB %{dep:test_staging_metrics.py})))
+
+(rule
+ (alias ci_smoke)
  (deps ../scripts/ci/candidate_checks.py)
  (action (run python3 -I %{dep:test_candidate_checks.py})))
 
 (rule
  (alias ci_smoke)
  (deps ../scripts/ci/candidate_checks.py ../scripts/ci/install_inventory.py
+       ../LICENSE ../bin/scaffold_licensing.md
        ../scripts/ci/native_images.py ../scripts/native_sbom.py
        ../scripts/provision_native.py ../config/native-dependencies.json
        ../scripts/ci/audit_switch.py ../scripts/opam_audit_upstream_export.py)

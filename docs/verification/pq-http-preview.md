@@ -104,9 +104,41 @@ cutover must drain the running request and leave the scope closed. This
 is a process crash test. Disk power loss and operator recovery after an
 actual backup restore still need staging evidence.
 
+### Restore with an independent retirement checkpoint
+
+The controlled client fixture saves the journal after the first cutover,
+when it records retirement through generation one. The controller then
+revokes generation two during an active request. It uses the acknowledged
+command as the recovery minimum, independently of the backed-up journal.
+
+The fixture copies the synthetic credential directories to new paths and
+starts fresh operator processes with an empty helper directory.
+
+| Restored state | Required observation |
+| --- | --- |
+| Pre-revocation copy, minimum two, request generation three | Refuse before bind and leave the stale file unchanged |
+| Current copy, minimum two, incomplete approval list | Refuse the mismatched roster before bind |
+| Current copy, original roster, request generation two | Refuse the retired generation before bind |
+| Current copy, original roster, request generation three | Deny both retired clients despite their current server pin, count zero handler entries, then return the third registry's response exactly once |
+
+The fixture uses separate directories for the two copies. It never repairs
+the stale file in place. The controller and the restored process share a
+test machine. Staging must demonstrate independent checkpoint custody,
+recovery after actual host loss and operator approval before reopening.
+
+### Public route selection during rotation
+
+The operator fixture supplies [per-enrollment registries](../http-pq.md#bind-public-routes-to-an-enrollment)
+in reverse order. Each has the same path and a distinct response. Missing,
+extra, duplicate and pin-mismatched entries must fail before bind. A failed
+activation must keep the first registry. A successful cutover must drain a
+held request before confirming the switch. The old client must receive no
+response, even with a header claiming the new identity. After revocation
+the second client loses access and a third enrollment gets its own response.
+
 **[Transport qualification](../release-plan.md#priorities-and-exit-criteria) remains open.**
-Both clients are test peers. The experiment covers two simultaneous public
+All clients are test peers. The experiment covers two simultaneous public
 reads on loopback. Production key custody, independent client review,
-authenticated handoff, a deployed ingress and sustained traffic remain
+authenticated handoff to private routes, a deployed ingress and sustained traffic remain
 open. General browser access, remote PostgreSQL and production serving
 remain outside this result.

@@ -1,13 +1,21 @@
 name: Framework checks
 on:
+  pull_request:
+    branches: [main]
+  merge_group:
   push:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Only updates of the same PR supersede one another. Keep exact revision runs.
+  group: framework-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
+    name: check (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:

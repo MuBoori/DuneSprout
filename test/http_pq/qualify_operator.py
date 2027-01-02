@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 import time
 
-from qualify import Fixture, issue
+from qualify import DNS, Fixture, issue
 from qualify_dispatch import head, response
 from qualify_listener import control, line, peer
 from startup import Startup, owned_probe
@@ -41,8 +41,10 @@ def generation(fixture, sequence, name, leaf):
 
 @contextmanager
 def operator(fixture, worker, helper, work, approvals, *,
-             floor="0", initial="1", environment="test", release_fault=False, retained=None):
+             floor="0", initial="1", environment="test", release_fault=False, retained=None,
+             enrolled_routes=False):
     env = fixture.env.copy()
+    env["FRAMEWORK_TEST_PQ_ENROLLED_ROUTES"] = "1" if enrolled_routes else "0"
     env.pop("FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY", None)
     if retained is not None:
         env["FRAMEWORK_TEST_PQ_FLOOR_DIRECTORY"] = str(retained)
@@ -107,6 +109,42 @@ def provision(fixture, worker, helper, work, approvals, directory):
         os.fchmod(output.fileno(), 0o600)
         output.write(data)
     return file
+
+
+def qualification_routes(fixture, worker, helper, work, approvals, snapshot):
+    with operator(fixture, worker, helper, work, approvals, enrolled_routes=True) as child:
+        port = readiness(child, snapshot=snapshot)
+
+        def check(credential, expected, claimed):
+            headers = (f"Host: {DNS}:{port}\r\nX-Client-Id: {claimed}\r\n"
+                       f"X-Forwarded-Client-Cert: {claimed}\r\n")
+            peer = fixture.client(port, request=head(port, "/health", headers=headers),
+                                  credential=credential)
+            if expected is None:
+                assert not peer.stdout
+            else:
+                response(peer.stdout, 200, f"enrolled-{expected}".encode())
+
+        check("client", 1, 2)
+        check("unenrolled", None, 1)
+        command(child, "ACTIVATE", 4, "ENROLLMENT_MISMATCH")
+        check("client", 1, 2)
+        with peer(fixture, port, "/hold", "hold-routes.trace") as pending:
+            assert line(child) == b"ENTER"
+            control(child, b"ACTIVATE 2")
+            assert line(child) == b"LEFT"
+            assert line(child) == b"ACTIVATE OK"
+            assert not pending.communicate(timeout=5)[0]
+        check("client", None, 2)
+        check("unenrolled", 2, 1)
+        command(child, "REVOKE", 2, "OK")
+        check("unenrolled", None, 3)
+        command(child, "ACTIVATE", 3, "OK")
+        check("third", 3, 1)
+        control(child, b"STOP")
+        outcome(child)
+    assert not list(work.iterdir())
+    print("Enrolled public routes followed three verified peers across cutover and revocation.", flush=True)
 
 
 def qualification_byte(fixture, worker, helper, work, approvals, snapshot):
@@ -299,9 +337,10 @@ def qualify(fixture, worker, helper, *, bytecode):
     assert reused[2] != first[2] and reused[3] == first[3]
     forged = (*reused[:3], "0" * 64)
     approvals = [first, second, third, forged]
+    snapshot = (work, helper.stat().st_size) if bytecode else None
+    qualification_routes(fixture, worker, helper, work, approvals, snapshot)
     if not bytecode:
         qualification_retained(fixture, worker, helper, work, approvals)
-    snapshot = (work, helper.stat().st_size) if bytecode else None
     qualification_concurrency(fixture, worker, helper, work, approvals, snapshot=snapshot)
     if bytecode:
         qualification_byte(fixture, worker, helper, work, approvals, snapshot)

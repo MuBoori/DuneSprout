@@ -58,6 +58,8 @@
  (action (with-stdout-to %{target}
    (run %{exe:gen_app_auth_sources.exe}
     AGENTS.md %{dep:scaffold_agents.md}
+    LICENSES/DuneSprout-Apache-2.0.txt %{dep:../LICENSE}
+    LICENSES/DuneSprout.md %{dep:scaffold_licensing.md}
     tools/embed_docs.ml %{dep:gen_app_auth_sources.ml}
     bootstrap/migration_status.ml %{dep:../examples/demo/migration_status.ml}
     bootstrap/snapshot_report.ml %{dep:../examples/demo/snapshot_report.ml}

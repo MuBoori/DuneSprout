@@ -197,11 +197,12 @@ let large ?(last = "0\r\n\r\n") size =
   Buffer.contents text
 
 let helper_limit = 65 * 1024 * 1024
-let large_case name ends size gives =
+let large_case ~planning name ends size gives =
   { name; listeners = ["api"]; gives = [gives]; head = false; at_once = false;
     scene = (fun port ->
       let endpoint = api ~body:(64 * 1024 * 1024) () ~port:(port "api") "api" in
-      { endpoints = [endpoint]; lookups = []; calls = [endpoint, request Get]; steps = [endpoint, ends (snd (large size) ())] }) }
+      let text = if planning then "" else snd (large size) () in
+      { endpoints = [endpoint]; lookups = []; calls = [endpoint, request Get]; steps = [endpoint, ends text] }) }
 
 (* An endpoint's name has no underscore. *)
 let named reason = String.map (fun c -> if c = '_' then '-' else c) (S.reason_label reason)
@@ -247,7 +248,10 @@ let redirects =
           (* A request that must not be repeated was sent, and the next hop fails. *)
           first, moved 307 (away "/v1/b"); second, Fault Fake.Ends_before_response] }) }
 
-let cases =
+(* The plan uses the kind of answer and its listener, never the wire bytes.
+   Avoid constructing every 65 MiB response in each concurrent driver startup. *)
+let cases ~planning =
+  let large_case = large_case ~planning in
   let lookup name lookups ?class_ ?resolve ?total rows = simple name ~lookup:lookups (api ?class_ ?resolve ?total ()) rows in
   let large_text = String.make 300_000 'b' in
   let extra text = whole ^ text in
@@ -353,7 +357,8 @@ let cases =
     { (large_case "a chunk's size that goes on across the helper's cap" (fun text -> Raw text) 0 "response_too_large") with
       scene = (fun port ->
         let endpoint = api ~body:(64 * 1024 * 1024) () ~port:(port "api") "api" in
-        let text = snd (large ~last:"" (helper_limit - 1023)) () ^ "1;" ^ String.make 40_000 'a' in
+        let text = if planning then "" else
+          snd (large ~last:"" (helper_limit - 1023)) () ^ "1;" ^ String.make 40_000 'a' in
         { endpoints = [endpoint]; lookups = []; calls = [endpoint, request Get]; steps = [endpoint, Raw text] }) };
     large_case "a response beyond the helper's cap, then silence" (fun text -> Fault (Fake.Silent_after text))
       (helper_limit + 16384) "malformed_response";
@@ -416,7 +421,7 @@ let plan () =
             "listeners", `List (List.map (listener case scene port) case.listeners);
             "names", `Assoc (List.map (fun endpoint ->
               E.name endpoint, `String (List.find (fun name -> port name = E.port endpoint) case.listeners)) scene.endpoints)] in
-  say ["table", `List (List.map row_json table); "cases", `List (List.map planned cases)]
+  say ["table", `List (List.map row_json table); "cases", `List (List.map planned (cases ~planning:true))]
 
 (* {2 Both sides} *)
 
@@ -544,7 +549,7 @@ let () = match Array.to_list Sys.argv with
   | [_; "plan"] -> plan ()
   | [_; side; spec] ->
       let spec = configuration spec in
-      let case = List.find (fun case -> case.name = string "case" spec) cases in
+      let case = List.find (fun case -> case.name = string "case" spec) (cases ~planning:false) in
       let port name = U.to_int (U.member name (U.member "ports" spec)) in
       let on_eio run = Eio_main.run (fun env ->
         say ["backend", `String (Eio.Stdenv.backend_id env)];

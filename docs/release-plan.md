@@ -1,6 +1,6 @@
 # DuneSprout production roadmap
 
-**Public development preview · production serving disabled · 31 December 2026**
+**Public development preview · production serving disabled · 1 January 2027**
 
 The [source preview](https://github.com/MuBoori/DuneSprout/commit/f3e13a596fdecc91b32cd3e0cc70b07a9a4b2ffa)
 is public under [Apache-2.0](../LICENSE) with [retained third-party terms](../THIRD_PARTY_NOTICES.md).
@@ -74,7 +74,7 @@ The P0 references preserve the original release checklist identifiers.
 
 | Order | Owner and status | Next change | Evidence required to finish |
 | --- | --- | --- | --- |
-| 1A | Release engineering (P0.4, P0.5, P0.10) · **blocked** | Run the full matrix from public history and qualify a reviewed OpenSSL update. | Both native advisory scans and both OCaml audits pass. Save the Linux installation run, full Linux and macOS results, component inventory and artifact digest. Demonstrate a failing check blocks merge. |
+| 1A | Release engineering (P0.4, P0.5, P0.10) · **blocked** | Verify [merge protection](continuous-integration.md#verify-merge-protection) and qualify a reviewed OpenSSL update. | Both native advisory scans and both OCaml audits pass. Save the Linux installation run, full Linux and macOS results, component inventory and artifact digest. Demonstrate a failing check blocks merge. |
 | 1B | Transport (P0.7) · **loopback only** | Qualify a supported client against the existing test listener, then a deployed ingress and authenticated local handoff. | Verify TLS 1.3, ML-KEM-768, ML-DSA-65, peer identities, presented certificates and trust anchors. Reject wrong identity, expiry, revocation, extra RSA material and fallback before dispatch. Show handshake limits and cleanup under load. |
 | 2 | HTTP and authentication (P0.8) · **blocked on 1B** | Add a distinct production bootstrap with typed configuration, authenticated ingress identity and protected form submissions. | Reject invalid configuration before bind. Exercise host, origin, cookie, CSRF, session rotation, revocation, account isolation, quotas and request bounds with the qualified client. Preserve production refusal on development entry points. |
 | 3 | Database and operations (P0.11) · **open** | Rehearse a migration, backup restore, worker crash and key rotation using disposable instances. | Restore to an empty database, compare ledger and rows, prove least privilege, verify one durable receipt after replay and reconcile uncertain commits. Document rollback or forward repair for each irreversible change. |
@@ -87,7 +87,7 @@ The P0 references preserve the original release checklist identifiers.
    installed generators. Separately built worker probes and current native
    and bytecode consumers passed on disposable PostgreSQL. The hosted
    [matrix and install](verification/production-preflight.md#verified-ci-revision)
-   passed on `bba3bac`. Repeat on the release candidate, including the
+   passed on `44582d6`. Repeat on the release candidate, including the
    [final native image checks](dependency-audit.md#verify-the-native-sources)
    in both profiles and the clean installation.
    [Procedure and limits](continuous-integration.md#public-compatibility-checks)
@@ -111,10 +111,17 @@ The P0 references preserve the original release checklist identifiers.
    Repeat the [private submission](verification/restore-drill.md#private-submission-through-sign-out)
    with competing edits and a second account through sign-out. Reconcile
    [both submission outcomes](verification/restore-drill.md#when-confirmation-is-lost)
-   by reading the owner's current state after a 503. Rehearse the
+   by reading the owner's current state after a 503. Verify that a
+   [post-backup edit and sign-out](verification/restore-drill.md#acknowledged-writes-after-the-base-backup)
+   survive physical recovery and a stale base image cannot reopen. Rehearse the
    [migration recovery decisions](verification/restore-drill.md#migration-recovery-decisions) without
    automatically retrying `commit_unknown`.
-4. **Refresh the native dependency as soon as a reviewed release is available.**
+4. **Agree on staging targets before running traffic.** Use the
+   [single-host measurement plan](verification/staging-metrics.md) to record
+   workload and artifact identity, latency and capacity budgets, recovery
+   targets and the approved plan digest. Compare observations offline and
+   review the raw evidence independently. Staging requires separate authorization.
+5. **Refresh the native dependency as soon as a reviewed release is available.**
    Keep the [interim backports](dependency-audit.md) until the replacement passes qualification.
    The [OpenSSL advisory](https://openssl-library.org/news/secadv/20261229.txt)
    schedules releases for 26 January 2027. Recheck availability and the

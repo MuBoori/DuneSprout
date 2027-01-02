@@ -235,7 +235,9 @@ let install_gates package = Printf.sprintf {|
 (install
  (package %s)
  (section share)
- (files policy-gates.stamp))
+ (files policy-gates.stamp
+   (LICENSES/DuneSprout-Apache-2.0.txt as LICENSES/DuneSprout-Apache-2.0.txt)
+   (LICENSES/DuneSprout.md as LICENSES/DuneSprout.md)))
 (rule
  (alias verify)
  (deps (alias_rec all) (alias_rec runtest) policy-gates.stamp (universe))

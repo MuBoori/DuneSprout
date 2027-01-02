@@ -424,7 +424,7 @@ def copy_project(project):
     # Installed packages include the audit guide and nested queue schemas.
     for path in ["bin", "config", "lib", "examples", "test", "database", "docs"]:
         shutil.copytree(ROOT / path, project / path)
-    for path in [ROOT / "dune", ROOT / "dune-project", *ROOT.glob("*.opam")]:
+    for path in [ROOT / "dune", ROOT / "dune-project", ROOT / "LICENSE", *ROOT.glob("*.opam")]:
         shutil.copyfile(path, project / path.name)
 
 
