@@ -23,8 +23,8 @@ module Rule = struct
   let equal_action (a : action) b = a = b
   let actions t = match t.status with
     | Open -> [Close; Cancel]
-    | Duplicate -> [Reopen]
-    | Closing | Resolved | Cancelled -> []
+    | Duplicate when t.revision < Int64.max_int -> [Reopen]
+    | Duplicate | Closing | Resolved | Cancelled -> []
 end
 
 module Ticket = Framework_core.Workflow.Make (Rule)
@@ -52,6 +52,11 @@ let submit ~load ~write ~target ~action =
    owner, identity, source state and revision in the conditional write.
    Dispatch any durable job in that same transaction. A stale write must
    roll back any dispatch.
+
+Reopening needs a new revision. Keeping the upper bound in `Rule.actions`
+withholds the button and denies a direct POST before the write callback.
+The [compiled example test](../test/service_desk/test_approvals.py) exercises
+both the last possible increment and an exhausted revision.
 
 An offer cannot be used as an approval and application code cannot
 construct either record directly. The type system does not make approvals

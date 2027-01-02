@@ -226,6 +226,32 @@ An earlier successful job retained during a partial retry counts only for the sa
 The install run must use manual dispatch because the pull request event
 can check out a synthetic merge with a different archive digest.
 
+To compare two clean installations, supply `--repeat-install-run "$SECOND_INSTALL_RUN"`
+alongside the three run IDs above. Use a second manual dispatch at the
+same commit. Retrying an existing run keeps its run ID and cannot count
+twice. The checker reads both job logs, verifies both Git archives and
+starter notices, and requires identical CLI, demo, installed file inventory,
+native inventory, linked libraries, package counts and package projections.
+On a mismatch it reports the differing fields and emits no candidate JSON.
+
+On success, `linux_install_repeat` records the second run, job, attempt,
+link and advisory revision. The advisory database can change between
+builds. Review both revisions before signing off. Without the option,
+the report omits this field and gives no evidence of a repeated build.
+Matching installation digests do not verify a deployment artifact or its
+signed provenance.
+
+Manual clean installs also log `install-file-v1` diagnostics for up to
+12,000 files. Each line contains the inventory kind, the SHA-256 of a
+UTF-8 path and the SHA-256 of its file record. The `prefix` paths are
+relative to the Dune installation. The `native` paths start with the
+component name and a slash before the relative file name. Match keys
+against a private inventory with
+`python3 -I scripts/ci/install_inventory.py fingerprints "$INVENTORY"`.
+The output omits paths and contents. Predictable paths can still be
+identified by hashing them. These diagnostics never replace either full
+inventory digest.
+
 The checker requires a separate `opam_audits` record for each platform job
 and the clean container. For the container, the installed package digest
 must match the Linux installation inventory. Earlier six-digest summaries

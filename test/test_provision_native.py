@@ -78,6 +78,34 @@ with tempfile.TemporaryDirectory(prefix="framework-provision-native-") as direct
 
     archive = native_dir / "phc-winner-argon2-20190702.tar.gz"
     archive.write_bytes(b"corrupt archive")
+    # PostgreSQL installs the absolute configure and build directories in PGXS.
+    # Exercise two attempts without building anything or fetching an archive.
+    install = helper["install"]
+    stages = []
+    def observe(pin, stage, source_dir):
+        assert stage.is_dir() and stage.stat().st_mode & 0o077 == 0
+        stages.append(stage)
+        (stage / "probe").touch(exist_ok=False)
+        raise InterruptedError("stop before download")
+
+    with patch.dict(install.__globals__, obtain_archive=observe):
+        for _ in range(2):
+            try:
+                install(native_dir, None, [object()], 1, False, fixes)
+            except InterruptedError:
+                assert not stages[-1].exists()
+            else:
+                raise AssertionError("injected interruption went missing")
+        assert stages[0] == stages[1], "random staging leaks into installed PGXS metadata"
+        lock = native_dir / ".provision-native.lock"
+        lock.symlink_to(outside, target_is_directory=True)
+        try:
+            install(native_dir, None, [object()], 1, False, fixes)
+        except FileExistsError:
+            assert lock.is_symlink() and len(stages) == 2
+        else:
+            raise AssertionError("existing staging lock was reused")
+        lock.unlink()
     for name in ("openssl", "install"):
         (native_dir / name).mkdir()
         (native_dir / name / "sentinel").write_text(name)
@@ -107,11 +135,13 @@ with tempfile.TemporaryDirectory(prefix="framework-provision-native-") as direct
     # Match the pinned Makefile's relative install variables without requiring
     # a downloaded archive for this focused installer regression.
     state = base / "stage"
-    source = state / "source"
+    source = state / "source with spaces"
     staged = state / "image" / "argon2"
     source.mkdir(parents=True)
     (source / "Makefile").write_text("""
+CFLAGS += -std=c89 -DARGON2_NO_THREADS
 all:
+	printf '%s\\n' $(CFLAGS) $(LDFLAGS) "$(ZERO_AR_DATE)" > build-flags
 	printf '%s\\n' "$(BINARY_REL)" "$(INCLUDE_REL)" "$(PKGCONFIG_REL)" > layout
 install:
 	mkdir -p $(DESTDIR)$(PREFIX)/lib
@@ -125,6 +155,7 @@ install:
     sentinel.write_text("owned marker")
     build = runpy.run_path(str(script))["build_argon2"]
     overrides = {
+        "CFLAGS": "-march=native", "ZERO_AR_DATE": "0", "LDFLAGS": "-unexpected",
         "BINARY_REL": "../../../outside/bin",
         "INCLUDE_REL": "../../../outside/include",
         "PKGCONFIG_REL": "../../../outside/lib",
@@ -139,6 +170,25 @@ install:
         raise SystemExit("Argon2 Make build did not pin the install layout.")
     if not (staged / "include" / "argon2.h").is_file():
         raise SystemExit("Argon2 header was not staged under its fixed include directory.")
+    flags = [f"-ffile-prefix-map={source.resolve()}=.", "-std=c89", "-DARGON2_NO_THREADS"]
+    if sys.platform == "darwin":
+        flags.append("-Wl,-S")
+    if (source / "build-flags").read_text().splitlines() != [*flags, "1"]:
+        raise SystemExit("Argon2 build did not normalize paths while preserving upstream C flags.")
 
+    # The pinned archive gives Configure a fixed modification time.
+    configure = source / "Configure"
+    configure.touch()
+    os.utime(configure, (1700000000, 1700000000))
+    with patch.dict(os.environ, SOURCE_DATE_EPOCH="9", ZERO_AR_DATE="0"), patch.object(subprocess, "run") as commands:
+        runpy.run_path(str(script))["build_openssl"](source, base / "openssl", state / "image", 1)
+        assert len(commands.call_args_list) == 3
+        for call in commands.call_args_list:
+            assert call.kwargs["env"]["SOURCE_DATE_EPOCH"] == "1700000000"
+            assert call.kwargs["env"]["ZERO_AR_DATE"] == "1"
+        assert os.environ["SOURCE_DATE_EPOCH"] == "9"
+        assert os.environ["ZERO_AR_DATE"] == "0"
+
+print("Verified isolated native build timestamps and Argon2 paths.")
 print("Verified native provisioning rejects corrupt archives, existing prefixes and symlink ancestors.")
 print("Verified Argon2 build and install use the fixed staging layout despite inherited overrides.")

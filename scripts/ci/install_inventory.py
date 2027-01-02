@@ -139,6 +139,34 @@ def unique_fields(pairs):
     return result
 
 
+def fingerprints(root):
+    # Auxiliary diagnostics only. Never print filenames, file metadata or
+    # contents. Both complete inventory digests still have to match.
+    if not stat.S_ISDIR(root.lstat().st_mode):
+        raise ValueError("expected inventory directory")
+    installed, native = (json.loads(read_record(root / name, 32 * 1024 * 1024),
+                                   object_pairs_hook=unique_fields)
+                         for name in ("installed.json", "native.cdx.json"))
+    entries = {}
+
+    def add(kind, path, record):
+        if len(entries) >= 12000:
+            raise ValueError("too many installation fingerprints")
+        key = kind, hashlib.sha256(path.encode("utf-8")).hexdigest()
+        if key in entries:
+            raise ValueError("duplicate installation fingerprint")
+        data = json.dumps(record, sort_keys=True, separators=(",", ":")).encode("ascii")
+        entries[key] = hashlib.sha256(data).hexdigest()
+
+    for path, record in installed.items():
+        add("prefix", path, record)
+    for package in native["components"]:
+        for record in package["components"]:
+            add("native", package["name"] + "/" + record["name"], record)
+    for (kind, key), value in sorted(entries.items()):
+        print("install-file-v1", kind, key, value)
+
+
 def verify(root, candidate, revision):
     # Use a trusted checkout for these scripts, never code from the review copy.
     checks = runpy.run_path(str(Path(__file__).with_name("candidate_checks.py")))
@@ -160,7 +188,7 @@ def verify(root, candidate, revision):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     operations = parser.add_subparsers(dest="operation", required=True)
-    for name in ("inventory", "summary", "starters", "verify"):
+    for name in ("inventory", "summary", "fingerprints", "starters", "verify"):
         command = operations.add_parser(name)
         command.add_argument("directory", type=Path)
         if name == "verify":
@@ -171,6 +199,8 @@ if __name__ == "__main__":
         if args.operation == "verify":
             verify(args.directory, args.candidate, args.revision)
             print("Linux installation matches candidate evidence.")
+        elif args.operation == "fingerprints":
+            fingerprints(args.directory)
         elif args.operation == "starters":
             sys.stdout.buffer.write(starter_notices(args.directory))
         else:

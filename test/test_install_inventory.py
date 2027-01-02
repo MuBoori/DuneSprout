@@ -73,6 +73,32 @@ class Inventory(unittest.TestCase):
             self.script["summary"](self.data)
         return stream.getvalue().strip()
 
+    def test_file_diagnostics_are_bounded_hashes_only(self):
+        marker = "private-path\n::error::untrusted"
+        (self.prefix / marker).write_bytes(b"private content")
+        def report():
+            self.record()
+            with contextlib.redirect_stdout(io.StringIO()) as stream:
+                self.script["fingerprints"](self.data)
+            lines = stream.getvalue().splitlines()
+            self.assertEqual(len(lines), 10)
+            for line in lines:
+                self.assertRegex(line, r"^install-file-v1 (native|prefix) [a-f0-9]{64} [a-f0-9]{64}$")
+            return set(lines)
+        before = report()
+        self.assertEqual(before, report())
+        (self.prefix / marker).chmod(0o755)
+        after = report()
+        self.assertEqual(len(before - after), 1)
+        self.assertIn(hashlib.sha256(marker.encode()).hexdigest(), (before - after).pop())
+        self.document.write_bytes(b'{"x":{},"x":{}}')
+        with self.assertRaises(ValueError), contextlib.redirect_stdout(io.StringIO()):
+            self.script["fingerprints"](self.data)
+        self.document.write_text(json.dumps({str(i): {} for i in range(12000)}))
+        with contextlib.redirect_stdout(io.StringIO()) as output, self.assertRaisesRegex(ValueError, "too many"):
+            self.script["fingerprints"](self.data)
+        self.assertEqual(output.getvalue(), "")
+
     def review_fixture(self):
         (self.prefix / "share").mkdir()
         (self.prefix / "share/notice").write_bytes(b"reviewed")

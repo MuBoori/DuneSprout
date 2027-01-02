@@ -69,6 +69,38 @@ construction or substitution of a page offer in typed code. This test
 does not cover operations that bypass the workflow or supply an incorrect
 loader. No code generator is involved.
 
+### Where the reopening rule lives
+
+A follow-up source review on 2 January 2027 checked the four starting
+snapshots and 20 submissions against the recorded manifest hashes, then
+compared each file with its manifest (1,671 file entries including repeats).
+The changed paths matched the [record](../../test/service_desk/replay.json)
+at every step. Each DuneSprout arm changed 3, 9, 5, 9 and 9 files in order,
+excluding the generated policy manifest at steps 2, 4 and 5. The corresponding
+counts were 3, 6, 5, 9 and 8 for Go and 3, 7, 6, 8 and 4 for Rust. These
+counts include tests, build registration and runbooks.
+
+For step 4, count independent definitions of “closed with a duplicate
+reason” on the page and POST paths. Count a shared function once. Track
+the database guard and migration separately because the write must still
+protect against concurrent changes.
+
+| Frozen submission | Eligibility definitions | Write guard | Step 4 migration |
+| --- | --- | --- | --- |
+| DuneSprout `1916a3d4` | 2. The page matches Ready and Duplicate. The repository rechecks the reason and receipt. | Conditional revision, reason and job changes | Revision and receipt history |
+| DuneSprout + Workflow `dc7e1dda` | 1. Both paths call `Rule.actions` through Workflow. | The writer still matches Closed and conditionally changes revision, reason and job | Revision and receipt history |
+| Laravel Go `1885651e` | 1. Both paths call `CanReopen`. | Lock the owned revision, recheck eligibility and update that revision | Revision and receipt history |
+| Laravel Rust `f1f3a485` | 2. The template checks state and reason. The model builds a predicate and reuses it for the read and write. | Conditional update with the same eligibility predicate | Revision and inline history |
+
+No migration encoded the reopening decision. Only Go included room for
+another revision in the shared eligibility test. Both DuneSprout writers
+and the Rust writer checked the upper bound separately, leaving a button
+that could never succeed at the largest signed 64-bit revision. This was a
+source observation outside the frozen grading rubric. No historical score
+changed. The [current compiled guide](../typed-workflows.md#the-shared-rule)
+now checks this boundary in the shared rule. Include the last valid edit
+and a direct POST after exhaustion in the next matched trial.
+
 ## First submissions
 
 | App | Compiler | Tests | Escaped | Red builds | Red tests | Calls | Tokens | Seconds |
