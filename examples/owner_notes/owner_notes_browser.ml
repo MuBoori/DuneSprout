@@ -7,25 +7,25 @@ let render ~pool grant form =
   let* notes = terminal (N.list ~pool grant) in
   let* body = text "body" "New note" in
   let* create = form "create" "Add note" [body] in
-  let rec actions readonly acc = function
+  let rec actions locked acc = function
     | [] ->
-        let paragraphs = match notes,readonly with
+        let lines = match notes,locked with
           | [],_ -> ["No notes."]
           | _,[] -> []
-          | _ -> "Read-only notes, listed from 1" :: List.rev readonly in
-        Ok (paragraphs, List.rev acc)
+          | _ -> "Read-only notes, listed from 1" :: List.rev locked in
+        Ok (lines, List.rev acc)
     | (note:N.note) :: rest ->
         let* id = hidden "id" note.id in
-        let* revision = hidden "revision" note.revision in
-        if N.can_update note then
+        let* rev = hidden "revision" note.revision in
+        let edit = N.can_update note in
+        let label = if edit then "Delete note" else
+          Printf.sprintf "Delete read-only note %d" (List.length locked + 1) in
+        let* delete = form "delete" label [id;rev] in
+        if edit then
           let* body = fixed (F.text ~name:"body" ~label:"Note" ~value:note.body ()) in
-          let* update = form "update" "Save note" [id;revision;body] in
-          let* delete = form "delete" "Delete note" [id;revision] in
-          actions readonly (delete::update::acc) rest
-        else
-          let label = Printf.sprintf "Delete read-only note %d" (List.length readonly + 1) in
-          let* delete = form "delete" label [id;revision] in
-          actions (note.body::readonly) (delete::acc) rest in
+          let* update = form "update" "Save note" [id;rev;body] in
+          actions locked (delete::update::acc) rest
+        else actions (note.body::locked) (delete::acc) rest in
   actions [] [create] notes
 
 let build_routes read_admission ~pool ~select ~with_frame ~current =
